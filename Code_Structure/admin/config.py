@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=977 original-lines=17447-17570 hash=079b9bb4662f7886
+# split-source: order=1025 original-lines=18174-18297 hash=13838a58747da93b
 
 
 def _admin_config_schema() -> list[dict]:
@@ -79,7 +79,7 @@ def _admin_config_schema() -> list[dict]:
         row("use_external_web_ui", "webui", "External WebUI mode", "tri_state", "inherit", true_flag="--use_external_web_ui", false_flag="--no_external_web_ui", choices=["inherit", "enabled", "disabled"]),
         row("export_web_ui", "webui", "Export built-in WebUI on start", "boolean", False, true_flag="--export_web_ui", false_flag=""),
         row("export_web_ui_force", "webui", "Overwrite WebUI export", "boolean", False, true_flag="--export_web_ui_force", false_flag=""),
-        row("language", "webui", "UI language", "enum", DEFAULT_UI_LANGUAGE, "--language", choices=["zh-CN", "zh-TW", "ja", "en"]),
+        row("language", "webui", "UI language", "enum", UI_LANGUAGE_AUTO, "--language", choices=[UI_LANGUAGE_AUTO, "zh-CN", "zh-TW", "ja", "en"]),
         row("ui_style", "webui", "Chat UI style", "enum", DEFAULT_UI_STYLE, "--ui-style", choices=["neo", "trad"]),
         row("show_upload_list", "webui", "Upload list", "tri_state", "inherit", true_flag="--show_upload_list", false_flag="--no_show_upload_list", choices=["inherit", "enabled", "disabled"]),
         row("download_js_lib", "webui", "Download offline JS libraries", "tri_state", "inherit", true_flag="--download_js_lib", false_flag="--no_download_js_lib", choices=["inherit", "enabled", "disabled"]),
@@ -131,13 +131,32 @@ def _admin_config_schema() -> list[dict]:
         row("rag_file_name", "runtime", "Use filenames as RAG entities", "boolean", False, true_flag="--RAG_File_Name=on", false_flag="--RAG_File_Name=off"),
     ]
 
-# split-source: order=978 original-lines=17571-17574 hash=40890890ea051821
+# split-source: order=1026 original-lines=18298-18301 hash=40890890ea051821
 
 
 def _admin_factory_config() -> dict:
     return {row["key"]: row.get("factory_default") for row in _admin_config_schema()}
 
-# split-source: order=979 original-lines=17575-17730 hash=e4ee3c750cce4f1e
+# split-source: order=1027 original-lines=18302-18318 hash=91442a49a475e8bc
+
+
+def _admin_upgrade_stored_config(stored: object) -> object:
+    """Read-time upgrade of a stored startup config.
+
+    Version 1 files were written while zh-CN was the factory UI language, so a
+    stored zh-CN cannot be told apart from an untouched default. It is read as
+    "auto" (follow the host OS). Version 2 files keep the saved language.
+    """
+    if not isinstance(stored, dict) or int(stored.get("version", 0) or 0) >= 2:
+        return stored
+    out = dict(stored)
+    for name in ("draft", "defaults"):
+        row = out.get(name)
+        if isinstance(row, dict) and str(row.get("language", "") or "") == LEGACY_DEFAULT_UI_LANGUAGE:
+            out[name] = {**row, "language": UI_LANGUAGE_AUTO}
+    return out
+
+# split-source: order=1028 original-lines=18319-18474 hash=e4ee3c750cce4f1e
 
 
 def _admin_coerce_config(raw: object) -> tuple[dict, list[dict]]:
@@ -295,7 +314,7 @@ def _admin_coerce_config(raw: object) -> tuple[dict, list[dict]]:
     out["_effective_ports"] = effective_ports
     return out, errors
 
-# split-source: order=980 original-lines=17731-17771 hash=63ed1152d4003ed4
+# split-source: order=1029 original-lines=18475-18515 hash=63ed1152d4003ed4
 
 
 def _admin_config_to_argv(config: dict) -> list[str]:
@@ -338,7 +357,7 @@ def _admin_config_to_argv(config: dict) -> list[str]:
                 argv.extend([flag, value_text])
     return argv
 
-# split-source: order=981 original-lines=17772-17787 hash=12dc636b75f461e9
+# split-source: order=1030 original-lines=18516-18531 hash=12dc636b75f461e9
 
 
 def _admin_restart_probe_url(config: dict, restart_nonce: str, restart_from_boot_id: str) -> str:
@@ -356,7 +375,7 @@ def _admin_restart_probe_url(config: dict, restart_nonce: str, restart_from_boot
     )
     return f"http://{host}:{port}/api/health?{query}"
 
-# split-source: order=982 original-lines=17788-17899 hash=f159b742e6d3f95a
+# split-source: order=1031 original-lines=18532-18643 hash=f159b742e6d3f95a
 
 
 def _admin_supervised_restart(
@@ -469,7 +488,7 @@ def _admin_supervised_restart(
     )
     return False
 
-# split-source: order=984 original-lines=17918-17941 hash=d71699ae2f57e772
+# split-source: order=1033 original-lines=18662-18685 hash=d71699ae2f57e772
 
 def _admin_argparse_defaults(config: dict) -> dict:
     """Map canonical Admin config keys to argparse destinations."""
@@ -495,7 +514,7 @@ def _admin_argparse_defaults(config: dict) -> dict:
     out.pop("evolution_schedule", None)
     return out
 
-# split-source: order=985 original-lines=17942-17962 hash=77b9b0b9223e21aa
+# split-source: order=1034 original-lines=18686-18706 hash=77b9b0b9223e21aa
 
 def _admin_config_from_namespace(args: argparse.Namespace) -> dict:
     values = _admin_factory_config()

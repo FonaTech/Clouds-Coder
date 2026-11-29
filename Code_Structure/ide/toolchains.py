@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=549 original-lines=6313-6319 hash=8c8357e7e09d961a
+# split-source: order=551 original-lines=6325-6331 hash=8c8357e7e09d961a
 
 # IDE toolchain discovery is an expensive filesystem operation on machines
 # with long PATHs (especially conda, nvm and cargo installations).  Keep one
@@ -14,16 +14,16 @@ from __future__ import annotations
 # changed environment is detected without platform-specific path assumptions.
 IDE_TOOLCHAIN_CACHE_TTL_SECONDS = 60.0
 
-# split-source: order=550 original-lines=6320-6320 hash=4a841df6f3dba311
+# split-source: order=552 original-lines=6332-6332 hash=4a841df6f3dba311
 _IDE_TOOLCHAIN_CACHE_LOCK = threading.RLock()
 
-# split-source: order=551 original-lines=6321-6321 hash=3a8791a2843f518c
+# split-source: order=553 original-lines=6333-6333 hash=3a8791a2843f518c
 _IDE_TOOLCHAIN_CACHE: dict[tuple[str, str, str, str], tuple[float, list[dict]]] = {}
 
-# split-source: order=552 original-lines=6322-6322 hash=070f53d216881e48
+# split-source: order=554 original-lines=6334-6334 hash=070f53d216881e48
 _IDE_TOOLCHAIN_REFRESHING: set[tuple[str, str, str, str]] = set()
 
-# split-source: order=1256 original-lines=125910-125920 hash=89ceac600e1f929f
+# split-source: order=1306 original-lines=127936-127946 hash=89ceac600e1f929f
 
 # Runtime composition root: wires models, skills, session managers, storage,
 # background services, and the browser-facing admin/chat surfaces together.
@@ -36,7 +36,7 @@ def _ide_toolchain_cache_key() -> tuple[str, str, str, str]:
         str(sys.executable or ""),
     )
 
-# split-source: order=1257 original-lines=125921-125964 hash=f75c16ab05bcbe27
+# split-source: order=1307 original-lines=127947-127990 hash=f75c16ab05bcbe27
 
 
 def _probe_ide_toolchains() -> list[dict]:
@@ -82,7 +82,7 @@ def _probe_ide_toolchains() -> list[dict]:
     )
     return rows
 
-# split-source: order=1258 original-lines=125965-125974 hash=1a20a319f39aaa6f
+# split-source: order=1308 original-lines=127991-128000 hash=1a20a319f39aaa6f
 
 
 def _refresh_ide_toolchains_in_background(cache_key: tuple[str, str, str, str]) -> None:

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1142 original-lines=32885-97596 hash=65c3e46908cf705b
+# split-source: order=1191 original-lines=33641-98444 hash=948fd4e0782de413
 
 
 class SessionState:
@@ -650,6 +650,8 @@ class SessionState:
         self._flow_tool_start_evidence: dict[str, str] = {}
         self._flow_event_lock = threading.RLock()
         self.runtime_task_level = 0
+        # The owning user's effort choices; SessionManager shares one dict per user.
+        self.user_effort_prefs: dict = clamp_effort_prefs({})
         self.user_task_level_override = 0
         self.runtime_execution_mode = ""
         self.runtime_assigned_expert = ""
@@ -22624,32 +22626,26 @@ body{padding:18px}
     def _resolve_effort_for_call(self, *, role_hint: str = "", explicit: str = "", coordination: bool = False) -> str:
         """Decide the reasoning effort for a model call.
 
-        Precedence: explicit arg > profile pin > task-level default. The result
-        is raised to any per-role floor (manager/reviewer reason >= HIGH) and
-        then clamped down to the profile's max_effort ceiling. L3-L5 default to
-        MAX via TASK_LEVEL_EFFORT.
-
-        coordination=True marks a pure routing/dispatch call (manager picking the
-        next agent). These bypass the role floor and default to COORDINATION_EFFORT
-        so the manager stops burning HIGH/MAX reasoning on a mechanical tool-pick
-        every round. A profile pin / explicit arg still wins, and the ceiling still
-        clamps.
+        Precedence: explicit argument, then the profile's pinned effort, then
+        the user's effort for the current task level. Built in, L1 is low, L2
+        and unclassified turns use the user's default effort, and L3-L5 are
+        medium, high and max; each user can change every level. An empty
+        result sends no reasoning fields, so the provider default applies.
+        Other results are clamped to the profile's max_effort. Every role,
+        routing calls included, follows the same gradient; role_hint and
+        coordination no longer change the result.
         """
         default_pin, ceiling = self._profile_effort_bounds()
-        if str(explicit or "").strip().lower() in EFFORT_ORDER:
-            effort = str(explicit).strip().lower()
+        requested = str(explicit or "").strip().lower()
+        if requested in EFFORT_ORDER:
+            effort = requested
         elif default_pin in EFFORT_ORDER:
             effort = default_pin
-        elif coordination:
-            effort = COORDINATION_EFFORT
         else:
             level = int(getattr(self, "runtime_task_level", 0) or 0)
-            effort = TASK_LEVEL_EFFORT.get(level, EFFORT_DEFAULT)
-        if not coordination:
-            role = str(role_hint or "").strip().lower()
-            floor = ROLE_EFFORT_FLOOR.get(role, EFFORT_OFF)
-            if EFFORT_ORDER.get(floor, 0) > EFFORT_ORDER.get(effort, 0):
-                effort = floor
+            effort = clamp_effort_for_level(level, getattr(self, "user_effort_prefs", None))
+        if not effort:
+            return ""
         return clamp_effort(effort, ceiling=ceiling)
 
     @staticmethod
@@ -28447,7 +28443,9 @@ body{padding:18px}
                     for key, limit in (("goal", 1000), ("state", 1600), ("skills", 1200),
                                        ("basis", 32), ("owner", 32), ("step_id", 40), ("goal_digest", 64))},
                  "ready": True,
-                 "ts": float(row.get("ts", 0)) if isinstance(row.get("ts", 0), (int, float)) else 0.0}
+                 "ts": float(row.get("ts", 0)) if isinstance(row.get("ts", 0), (int, float)) else 0.0,
+                 **({"open_gaps": [str(item)[:300] for item in row["open_gaps"][:12] if str(item).strip()]}
+                    if isinstance(row.get("open_gaps"), list) and row["open_gaps"] else {})}
                 for row in preparation_rows[-40:]
                 if isinstance(row, dict) and row.get("ready") is True
                 and row.get("basis") in {"user_context", "observed_context", "continuation"}
@@ -50324,23 +50322,36 @@ body{padding:18px}
     @staticmethod
     def _single_no_plan_todo_bash_is_read_only(command: object) -> bool:
         """Conservatively classify a shell command as observation-only."""
+        return not SessionState._single_no_plan_todo_bash_write_reason(command)
+
+    @staticmethod
+    def _single_no_plan_todo_bash_write_reason(command: object) -> str:
+        """Return why a shell command is not observation-only, or "" when it is."""
         text = str(command or "").strip()
         if not text:
-            return False
+            return "empty command"
         # Command substitution can hide a write behind an otherwise harmless
         # executable (for example, ``echo $(touch marker)``).
         if "$(" in text or "`" in text:
-            return False
+            return "command substitution"
+        # Discarding output (2>/dev/null, &>/dev/null) or merging streams
+        # (2>&1) writes no file, and models add these to most probes.
+        text = re.sub(
+            r"(?<![\w>&])(?:[012]?|&)>{1,2}\s*/dev/null(?![\w/.-])|(?<![\w>&])[012]?>&[012](?!\d)",
+            " ",
+            text,
+        )
         # Redirection and common mutation primitives make the whole command
         # ineligible, even when an earlier segment is a read.
         if re.search(r"(?:^|[^\\])(?:>>?|<<?|\|\s*tee\b)", text):
-            return False
-        if re.search(
+            return "redirects output to a file"
+        mutation = re.search(
             r"\b(?:rm|rmdir|mv|cp|mkdir|mkfile|touch|chmod|chown|ln|install|truncate|dd|sed\s+-i|perl\s+-i|python(?:3)?\s+-c|write|edit)\b",
             text,
             flags=re.IGNORECASE,
-        ):
-            return False
+        )
+        if mutation:
+            return f"{mutation.group(0)} can change files"
         allowed_commands = {
             "pwd", "ls", "find", "rg", "grep", "egrep", "fgrep", "cat", "head", "tail",
             "sed", "awk", "cut", "sort", "uniq", "wc", "file", "stat", "du", "tree",
@@ -50354,14 +50365,14 @@ body{padding:18px}
             try:
                 tokens = shlex.split(part)
             except Exception:
-                return False
+                return "unbalanced quoting"
             while tokens and tokens[0] in {"env", "command", "builtin", "sudo"}:
                 tokens.pop(0)
             if not tokens:
-                return False
+                return "empty command segment"
             executable = Path(tokens[0]).name.lower()
             if executable not in allowed_commands:
-                return False
+                return f"{executable} is not on the read-only command list"
             if executable == "find" and any(
                 str(token).lower() in {
                     "-delete", "-exec", "-execdir", "-ok", "-okdir",
@@ -50369,24 +50380,24 @@ body{padding:18px}
                 }
                 for token in tokens[1:]
             ):
-                return False
+                return "find can run or delete files"
             if executable == "sort" and any(
                 str(token).lower() == "-o"
                 or str(token).lower().startswith("--output")
                 for token in tokens[1:]
             ):
-                return False
+                return "sort -o writes a file"
             if executable == "git":
                 if len(tokens) < 2 or str(tokens[1]).lower() not in {
                     "status", "diff", "log", "show", "ls-files", "rev-parse",
                 }:
-                    return False
+                    return f"git {tokens[1]} is not read-only" if len(tokens) > 1 else "git needs a read-only subcommand"
                 if any(
                     str(token).lower().startswith(("--output", "--ext-diff", "--textconv"))
                     for token in tokens[2:]
                 ):
-                    return False
-        return True
+                    return "git output options can run programs"
+        return ""
 
     @staticmethod
     def _single_no_plan_todo_browser_is_read_only(name: object, args: object = None) -> bool:
@@ -50418,6 +50429,7 @@ body{padding:18px}
         if name in {
             "read_file", "list_files", "search_files", "context_recall", "tool_memory",
             "task_get", "task_list", "read_from_blackboard", "check_background", "read_inbox",
+            "list_background_processes",
             "list_teammates", "worktree_list", "worktree_status", "worktree_events",
             "query_code_library", "query_knowledge_library", "agent_web_search",
             "list_skills", "list_skill_providers", "list_skill_protocols",
@@ -50503,6 +50515,40 @@ body{padding:18px}
                 tools.append(spec)
         return tools
 
+    def _single_no_plan_todo_filter_bootstrap_calls(self, tool_calls: object) -> tuple[list, list[str]]:
+        """Split a bootstrap response into calls to run and calls to drop.
+
+        One TodoWrite/TodoWriteRescue, ask_user and read-only observation run.
+        Side-effect calls and extra writers are dropped by name, so a single
+        stray call no longer discards the read-only probes beside it.
+        """
+        kept: list = []
+        dropped: list[str] = []
+        todo_seen = False
+        for call in tool_calls if isinstance(tool_calls, list) else []:
+            fn = call.get("function", {}) if isinstance(call, dict) else {}
+            call_name = canonicalize_tool_name(fn.get("name", ""))
+            if call_name in {"TodoWrite", "TodoWriteRescue"}:
+                if todo_seen:
+                    dropped.append(f"{call_name} (only one writer per turn)")
+                else:
+                    kept.append(call)
+                    todo_seen = True
+                continue
+            raw_args = fn.get("arguments", {}) if isinstance(fn, dict) else {}
+            parsed_args = raw_args if isinstance(raw_args, dict) else parse_tool_arguments(raw_args)
+            if call_name == "ask_user" or self._single_no_plan_todo_is_perception_result(
+                {"name": call_name, "args": parsed_args, "ok": True}
+            ):
+                kept.append(call)
+            elif call_name in {"bash", "worktree_run"}:
+                command = str((parsed_args or {}).get("command", "") or "") if isinstance(parsed_args, dict) else ""
+                reason = self._single_no_plan_todo_bash_write_reason(command)
+                dropped.append(f"{call_name}: {trim(command, 120)} ({reason})" if reason else f"{call_name}: {trim(command, 120)}")
+            else:
+                dropped.append(call_name or "unknown-tool")
+        return kept, dropped
+
     def _deterministic_bootstrap_todo_call(self) -> dict | None:
         """Retired compatibility hook: task understanding must come from the model.
 
@@ -50514,7 +50560,10 @@ body{padding:18px}
     def _single_no_plan_todo_remove_bootstrap_hints(self) -> None:
         if not isinstance(getattr(self, "messages", None), list):
             return
-        prefixes = ("<single-no-plan-todo-bootstrap>", "<single-no-plan-todo-bootstrap-retry>")
+        prefixes = (
+            "<single-no-plan-todo-bootstrap>", "<single-no-plan-todo-bootstrap-retry>",
+            "<single-no-plan-todo-bootstrap-dropped>",
+        )
         self.messages = [
             row for row in self.messages
             if not (
@@ -52406,8 +52455,26 @@ body{padding:18px}
         if not isinstance(missing, list) or not all(isinstance(item, str) for item in missing):
             return self._plan_control_feedback("task_preparation_invalid", "preparation.missing must be a list of actual unresolved context gaps.")
         missing = [item.strip() for item in missing if item.strip()]
+        goal_digest = hashlib.sha256(goal.encode("utf-8", errors="backslashreplace")).hexdigest()
+        if str(getattr(self, "todo_preparation_gap_goal", "") or "") != goal_digest:
+            self.todo_preparation_gap_goal = goal_digest
+            self.todo_preparation_gap_rejections = 0
+        open_gaps: list[str] = []
         if ready is not True or missing:
-            return self._plan_control_feedback("task_preparation_pending", "Do not create a Todo graph yet. Resolve the stated gaps through observation or ask_user: " + json_dumps(missing))
+            rejections = int(getattr(self, "todo_preparation_gap_rejections", 0) or 0)
+            if rejections < TODO_PREPARATION_GAP_MAX_REJECTIONS:
+                self.todo_preparation_gap_rejections = rejections + 1
+                return self._plan_control_feedback(
+                    "task_preparation_pending",
+                    "Do not create a Todo graph yet. Close the stated gaps now with the read-only tools "
+                    "available in this turn, or ask_user when only the user can answer. If a gap can only "
+                    "be closed during execution, resubmit with ready=true, missing=[] and make the step "
+                    f"that closes it the in_progress row (gap check {rejections + 1}/"
+                    f"{TODO_PREPARATION_GAP_MAX_REJECTIONS}): " + json_dumps(missing),
+                )
+            # Bounded: the list starts, and the gaps stay on record for the
+            # model's own first rows to close.
+            open_gaps = missing or ["preparation reported ready=false without naming a gap"]
         if not all((goal_summary, state_summary, skill_decision)) or basis not in {"user_context", "observed_context", "continuation"}:
             return self._plan_control_feedback("task_preparation_invalid", "Supply brief goal/state/skills summaries and a valid basis; do not substitute a generic planning slogan.")
         gaps = self._selected_skill_reading_gaps(owner)
@@ -52417,10 +52484,20 @@ body{padding:18px}
         record = {"goal": trim(goal_summary, 1000), "state": trim(state_summary, 1600),
                   "skills": trim(skill_decision, 1200), "basis": basis, "ready": True,
                   "owner": owner, "step_id": str(step.get("id", "") or ""),
-                  "goal_digest": hashlib.sha256(goal.encode("utf-8", errors="backslashreplace")).hexdigest(), "ts": now_ts()}
+                  "goal_digest": goal_digest, "ts": now_ts()}
+        if open_gaps:
+            record["open_gaps"] = [trim(item, 300) for item in open_gaps[:12]]
         rows = [row for row in board.get("preparation_decisions", []) if isinstance(row, dict)]
         board["preparation_decisions"] = (rows + [record])[-40:]
         self.blackboard = board
+        self.todo_preparation_gap_rejections = 0
+        if open_gaps:
+            try:
+                self._emit("status", {"summary": (
+                    f"Todo list accepted after {TODO_PREPARATION_GAP_MAX_REJECTIONS} gap checks; "
+                    "open gaps kept for the first steps: " + trim(json_dumps(open_gaps), 300))})
+            except Exception:
+                pass
         return ""
 
     def _dispatch_todo_update_inner(self, args: dict, *, role: str = "", resume: bool = False) -> str:
@@ -61403,38 +61480,18 @@ body{padding:18px}
                         thinking_text = str(self.live_thinking_text or "").strip()
                 tool_calls = response.get("tool_calls", [])
                 bootstrap_invalid_tool_call = False
+                bootstrap_dropped_calls: list[str] = []
                 if bootstrap_waiting_for_turn:
-                    raw_bootstrap_calls = tool_calls if isinstance(tool_calls, list) else []
-                    valid_bootstrap_calls = []
-                    invalid_bootstrap_calls = []
-                    todo_seen = False
-                    for call in raw_bootstrap_calls:
-                        fn = call.get("function", {}) if isinstance(call, dict) else {}
-                        call_name = canonicalize_tool_name(fn.get("name", ""))
-                        if call_name in {"TodoWrite", "TodoWriteRescue"}:
-                            if not todo_seen:
-                                valid_bootstrap_calls.append(call)
-                                todo_seen = True
-                            continue
-                        raw_args = fn.get("arguments", {}) if isinstance(fn, dict) else {}
-                        parsed_args = raw_args
-                        if not isinstance(parsed_args, dict):
-                            parsed_args = parse_tool_arguments(raw_args)
-                        if call_name == "ask_user" or self._single_no_plan_todo_is_perception_result(
-                            {"name": call_name, "args": parsed_args, "ok": True}
-                        ):
-                            # Read-only calls are deliberately allowed during
-                            # the adaptive bootstrap.  This lets the model
-                            # gather missing evidence instead of being trapped
-                            # by a shallow first directory probe.
-                            valid_bootstrap_calls.append(call)
-                        else:
-                            invalid_bootstrap_calls.append(call_name or "unknown-tool")
-                    if invalid_bootstrap_calls or len(valid_bootstrap_calls) != len(raw_bootstrap_calls):
-                        bootstrap_invalid_tool_call = True
-                        tool_calls = []
-                    else:
-                        tool_calls = valid_bootstrap_calls
+                    # Read-only calls are deliberately allowed during the
+                    # adaptive bootstrap so the model can gather missing
+                    # evidence. Only side-effect calls are dropped.
+                    tool_calls, bootstrap_dropped_calls = self._single_no_plan_todo_filter_bootstrap_calls(tool_calls)
+                    if bootstrap_dropped_calls:
+                        bootstrap_invalid_tool_call = not tool_calls
+                        self._emit(
+                            "status",
+                            {"summary": "Todo bootstrap dropped side-effect calls: " + trim("; ".join(bootstrap_dropped_calls), 300)},
+                        )
                     if not tool_calls and not str(text or "").strip() and not str(thinking_text or "").strip():
                         text = "Todo bootstrap turn produced no TodoWrite action."
                 if force_single_tool_rounds > 0 and isinstance(tool_calls, list) and len(tool_calls) > 1:
@@ -61711,7 +61768,10 @@ body{padding:18px}
                         pass
                 if bootstrap_waiting_for_turn and not tool_calls:
                     bootstrap_reason = (
-                        "model emitted a non-Todo tool call"
+                        "these calls have side effects and were not run before the Todo list exists: "
+                        + "; ".join(bootstrap_dropped_calls)
+                        + ". Use read-only tools; shell probes may not write files or redirect output "
+                        "anywhere except /dev/null"
                         if bootstrap_invalid_tool_call
                         else "model did not call TodoWrite/TodoWriteRescue"
                     )
@@ -62307,6 +62367,7 @@ body{padding:18px}
                 single_round_has_todo = False
                 bootstrap_todo_success = False
                 bootstrap_todo_failure_reason = ""
+                bootstrap_preparation_pending = False
                 bootstrap_started = False
                 single_watchdog_before_fp = self._watchdog_state_fingerprint(self._ensure_blackboard())
                 round_tool_fp = self._tool_calls_fingerprint(tool_calls)
@@ -62577,6 +62638,8 @@ body{padding:18px}
                         if bootstrap_waiting_for_turn:
                             if state == "ok" and self._single_no_plan_todo_has_rows():
                                 bootstrap_todo_success = True
+                            elif "Control[task_preparation_pending]" in str(output or ""):
+                                bootstrap_preparation_pending = True
                             else:
                                 bootstrap_todo_failure_reason = trim(
                                     str(reason or "TodoWrite did not create a usable list"),
@@ -62783,8 +62846,37 @@ body{padding:18px}
                 if interrupted_in_tools:
                     break
                 if bootstrap_waiting_for_turn:
+                    if bootstrap_dropped_calls and not bootstrap_invalid_tool_call:
+                        # The runtime envelope keeps this model-facing notice
+                        # out of the user's own messages; the UI shows it as a
+                        # structured card listing each held-back call.
+                        self.messages.append(
+                            self._runtime_control_message(
+                                "<single-no-plan-todo-bootstrap-dropped>\n"
+                                "Not run, because side effects wait until the Todo list exists: "
+                                + trim("; ".join(bootstrap_dropped_calls), 600)
+                                + "\n</single-no-plan-todo-bootstrap-dropped>",
+                                control_tag="single-no-plan-todo-bootstrap-dropped",
+                                ui_data={
+                                    "dropped_calls": [trim(str(row), 240) for row in bootstrap_dropped_calls[:12]],
+                                    "dropped_total": len(bootstrap_dropped_calls),
+                                    "default_collapsed": True,
+                                },
+                            )
+                        )
                     if bootstrap_todo_success:
                         self._single_no_plan_todo_bootstrap_succeeded()
+                    elif bootstrap_preparation_pending and not single_round_has_mutation:
+                        # The model's own assessment still names gaps. That is
+                        # a preparation outcome, not a protocol failure, so it
+                        # does not use the bounded retry budget; the
+                        # preparation guard bounds how often gaps return it.
+                        consecutive_empty_action_rounds = 0
+                        bootstrap_thinking_signal = ""
+                        self._emit(
+                            "status",
+                            {"summary": "Todo bootstrap kept open: model reported preparation gaps; observation continues"},
+                        )
                     elif single_round_has_perception and not single_round_has_mutation:
                         # The adaptive bootstrap may legitimately contain one
                         # or more read-only calls before the writer call. Keep

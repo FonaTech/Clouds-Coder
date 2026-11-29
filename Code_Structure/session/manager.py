@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=750 original-lines=8740-8745 hash=86ab07aacf89e33f
+# split-source: order=767 original-lines=8878-8883 hash=86ab07aacf89e33f
 
 
 class SessionCreationLimitExceeded(RuntimeError):
@@ -13,7 +13,7 @@ class SessionCreationLimitExceeded(RuntimeError):
         self.status = dict(status or {})
         super().__init__(str(self.status.get("message", "daily session limit reached")))
 
-# split-source: order=1143 original-lines=97597-100140 hash=5c184718916c7f65
+# split-source: order=1192 original-lines=98445-101087 hash=203608630a0222b0
 
 class SessionManager:
     def __init__(
@@ -202,6 +202,13 @@ class SessionManager:
         self.collaboration_llm_source_user_id = ""
         self.collaboration_llm_source_kind = ""
         self.user_language = normalize_ui_language(default_language)
+        # System language this user follows until they pick one (see apply_system_language).
+        self.system_language = self.user_language
+        # Time of the user's own language choice; 0 means "follow the system language".
+        self.user_language_explicit_at = 0.0
+        # Effort per task level for this user. Sessions hold this same dict,
+        # so it is always updated in place.
+        self.effort_prefs: dict = clamp_effort_prefs({})
         self._load_user_prefs()
         self._load_existing()
 
@@ -302,6 +309,8 @@ class SessionManager:
             "ollama_base": self.ollama_base,
             "thinking": self.thinking,
             "ui_language": self.user_language,
+            "ui_language_explicit_at": float(getattr(self, "user_language_explicit_at", 0.0) or 0.0),
+            "effort_prefs": clamp_effort_prefs(getattr(self, "effort_prefs", {})),
             "read_context_policy": normalize_read_context_policy(
                 getattr(self, "read_context_policy", DEFAULT_READ_CONTEXT_POLICY)
             ),
@@ -389,7 +398,22 @@ class SessionManager:
         loaded = False
         if self.user_prefs_path.exists():
             raw = self.crypto.read_json(self.user_prefs_path, {})
-            self.user_language = normalize_ui_language(raw.get("ui_language", self.user_language))
+            stored_language = str(raw.get("ui_language", "") or "").strip()
+            if "ui_language_explicit_at" in raw:
+                try:
+                    explicit_at = max(0.0, float(raw.get("ui_language_explicit_at") or 0.0))
+                except (TypeError, ValueError):
+                    explicit_at = 0.0
+            else:
+                # Older prefs always stored ui_language. A value other than the old
+                # built-in default or the current system language was a real choice.
+                legacy = normalize_ui_language(stored_language) if stored_language else ""
+                explicit_at = 1.0 if legacy and legacy not in {LEGACY_DEFAULT_UI_LANGUAGE, self.user_language} else 0.0
+            self.user_language_explicit_at = explicit_at
+            if explicit_at > 0 and stored_language:
+                self.user_language = normalize_ui_language(stored_language)
+            if isinstance(raw.get("effort_prefs"), dict):
+                self._replace_effort_prefs(raw.get("effort_prefs"))
             self.read_context_policy = normalize_read_context_policy(
                 raw.get("read_context_policy", getattr(self, "read_context_policy", DEFAULT_READ_CONTEXT_POLICY))
             )
@@ -536,6 +560,7 @@ class SessionManager:
             sess.multimodal_capability_cache = {}
             sess.ollama.clear_probe_cache()
         sess._set_ui_language(self.user_language, relabel_todos=True)
+        sess.user_effort_prefs = self.effort_prefs
         sess.auto_model_switch = bool(self.auto_model_switch)
         sess.arbiter_enabled = bool(self.arbiter_enabled)
         sess.arbiter_model = str(self.arbiter_model or "").strip()
@@ -612,7 +637,8 @@ class SessionManager:
         active_profile = self._active_profile()
         self._sync_ollama_defaults(active_profile)
         self.thinking = False
-        self.user_language = normalize_ui_language(getattr(sess, "ui_language", self.user_language))
+        if float(getattr(self, "user_language_explicit_at", 0.0) or 0.0) > 0:
+            self.user_language = normalize_ui_language(getattr(sess, "ui_language", self.user_language))
         self.single_no_plan_todo_enabled = bool(
             getattr(sess, "single_no_plan_todo_enabled", getattr(self, "single_no_plan_todo_enabled", False))
         )
@@ -2309,8 +2335,80 @@ class SessionManager:
         lang = normalize_ui_language(language)
         with self.lock:
             self.user_language = lang
+            self.user_language_explicit_at = now_ts()
             self._persist_user_prefs()
-        return {"ok": True, "language": lang, "existing_sessions_unchanged": True}
+        return {"ok": True, "language": lang, "existing_sessions_unchanged": True, "follows_system": False}
+
+    def _replace_effort_prefs(self, raw: object) -> None:
+        # In place: open sessions read this same dict on their next model call.
+        clean = clamp_effort_prefs(raw)
+        if not isinstance(getattr(self, "effort_prefs", None), dict):
+            self.effort_prefs = {}
+        self.effort_prefs.clear()
+        self.effort_prefs.update(clean)
+
+    def effort_prefs_payload(self) -> dict:
+        with self.lock:
+            return {"ok": True, **clamp_effort_prefs_payload(self.effort_prefs)}
+
+    def set_effort_prefs(self, payload: dict) -> dict:
+        """Save this user's default effort and per-level effort; omitted parts stay as they are."""
+        row = payload if isinstance(payload, dict) else {}
+        with self.lock:
+            merged = clamp_effort_prefs(self.effort_prefs)
+            if "default" in row:
+                value = str(row.get("default") or "").strip().lower()
+                if value and value not in EFFORT_ORDER:
+                    raise ValueError(f"unknown effort: {value}")
+                merged["default"] = value
+            if "levels" in row:
+                levels = row.get("levels")
+                if not isinstance(levels, dict):
+                    raise ValueError("levels must be an object")
+                for key, value in levels.items():
+                    choice = str(value or "").strip().lower()
+                    if choice in ("", "builtin"):
+                        merged["levels"].pop(str(key).strip().lstrip("Ll"), None)
+                    elif choice == EFFORT_USER_DEFAULT or choice in EFFORT_ORDER:
+                        merged["levels"][str(key).strip().lstrip("Ll")] = choice
+                    else:
+                        raise ValueError(f"unknown effort for level {key}: {choice}")
+            self._replace_effort_prefs(merged)
+            self._persist_user_prefs()
+            return {"ok": True, **clamp_effort_prefs_payload(self.effort_prefs)}
+
+    def start_reasoning_probe(self, selection: str = "", *, session_id: str = "", force: bool = False) -> dict:
+        """Probe the reasoning levels of a model selection ("profile::model") in the background."""
+        with self.lock:
+            sess = self._load_session_locked(session_id) if session_id else None
+            profiles = dict(sess.model_profiles if sess else self.user_model_profiles)
+            active = str(sess.active_profile_id if sess else self.user_active_profile_id)
+        raw = str(selection or "").strip()
+        pid, _, model = raw.partition("::") if "::" in raw else (raw or active, "", "")
+        profile = dict(profiles.get(pid) or {})
+        if not profile:
+            raise KeyError(f"model profile not found: {pid}")
+        model = str(model or profile.get("model", "") or "").strip()
+        key = model_reasoning_probe_key(profile, model)
+        if not key:
+            raise ValueError("selection has no model")
+        config = model_reasoning_probe_config(profile, model, default_base_url=self.ollama_base)
+        entry = model_reasoning_probe_start(key, config, force=bool(force))
+        return {"ok": True, "selection": f"{pid}::{model}", "probe": model_reasoning_probe_public(entry)}
+
+    def apply_system_language(self, language: str, override_at: float = 0.0) -> bool:
+        """Adopt the system language unless the user chose one after override_at. Returns True when following."""
+        lang = normalize_ui_language(language)
+        with self.lock:
+            self.system_language = lang
+            if float(self.user_language_explicit_at or 0.0) > float(override_at or 0.0):
+                return False
+            self.user_language_explicit_at = 0.0
+            self.user_language = lang
+            return True
+
+    def language_follows_system(self) -> bool:
+        return float(getattr(self, "user_language_explicit_at", 0.0) or 0.0) <= 0
 
     def set_session_language(self, session_id: str, language: str, set_user_default: bool = False) -> dict:
         lang = normalize_ui_language(language)
@@ -2333,6 +2431,7 @@ class SessionManager:
             self.session_index[sess.id] = row
             if set_user_default:
                 self.user_language = lang
+                self.user_language_explicit_at = now_ts()
                 self._persist_user_prefs()
         return {"ok": True, "session_id": session_id, "language": lang, "set_user_default": bool(set_user_default)}
 

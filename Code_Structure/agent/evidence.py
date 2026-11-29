@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1140 original-lines=32545-32881 hash=fa9c6aa541bbe962
+# split-source: order=1189 original-lines=33301-33637 hash=fa9c6aa541bbe962
 
 # Per-session orchestrator: maintains conversation state, plan state, tool
 # routing, todo synchronization, completion checks, and agent coordination.
@@ -344,7 +344,7 @@ class EvidenceRetrievalController:
                 db.execute('UPDATE memories SET accessed=? WHERE id=?', (time.time(), row['id']))
             return rows
 
-# split-source: order=1141 original-lines=32882-32884 hash=22f840f3dcad02ce
+# split-source: order=1190 original-lines=33638-33640 hash=22f840f3dcad02ce
 
 
 _EVIDENCE_CONTROLLER_INIT_LOCK = threading.Lock()

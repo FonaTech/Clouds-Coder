@@ -255,6 +255,10 @@ DEFAULT_LAYOUT: dict[str, list[str]] = {
         "_log_benign_socket_error_limited", "swallow_benign_socket_error",
         "normalize_timeout_seconds", "detect_local_lan_ip", "detect_local_lan_ip_cached",
         "_LOCAL_LAN_IP_CACHE", "_benign_socket_log_lock", "_benign_socket_log_state",
+        "is_network_change_socket_error", "_NETWORK_CHANGE_STATE", "_network_change_lock",
+        "NETWORK_CHANGE_RECHECK_DELAYS", "NETWORK_CHANGE_NOTICE_INTERVAL_SECONDS",
+        "register_network_change_listeners", "_network_change_urls", "_network_change_watch",
+        "_report_network_change",
     ],
 
     "llm/__init__.py": [],
@@ -608,7 +612,10 @@ class AutoLayoutGenerator:
                 return module
         if name == "main" or node.kind == "main_guard":
             return "app/main.py"
-        if name == "agent_language_preference_payload":
+        if name in {
+            "agent_language_preference_payload", "ui_language_from_locale_tag", "detect_system_ui_language",
+            "_SYSTEM_UI_LANGUAGE_CACHE",
+        } or name.startswith("_locale_tags_from_"):
             return "config/settings.py"
         if name in {
             "_EMBEDDED_LIQUID_KERNEL_PACKAGE_B64", "_ensure_embedded_liquid_kernel_package",

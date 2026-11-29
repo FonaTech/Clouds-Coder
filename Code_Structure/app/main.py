@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1275 original-lines=144583-146583 hash=275e8532810b66a5
+# split-source: order=1325 original-lines=146901-148953 hash=00054fbdb144c8e3
 
 
 def main():
@@ -317,8 +317,8 @@ def main():
         "--lang",
         "--language",
         dest="language",
-        default=DEFAULT_UI_LANGUAGE,
-        help="Default UI/model language (zh-CN|zh-TW|ja|en)",
+        default=UI_LANGUAGE_AUTO,
+        help="Default UI/model language (auto|zh-CN|zh-TW|ja|en); auto follows the host OS language, else English",
     )
     parser.add_argument(
         "--UI_Style",
@@ -609,7 +609,7 @@ def main():
     skip_admin_defaults = str(os.environ.pop("CLOUDS_CODER_SKIP_ADMIN_DEFAULTS", "") or "").strip().lower() in {"1", "true", "yes", "on"}
     admin_default_keys: set[str] = set()
     if not skip_admin_defaults:
-        stored_admin = _read_json_file(WORKDIR / ADMIN_STATE_DIRNAME / ADMIN_CONFIG_FILENAME, {})
+        stored_admin = _admin_upgrade_stored_config(_read_json_file(WORKDIR / ADMIN_STATE_DIRNAME / ADMIN_CONFIG_FILENAME, {}))
         stored_defaults = stored_admin.get("defaults") if isinstance(stored_admin, dict) else None
         if isinstance(stored_defaults, dict):
             schema_keys = {str(spec["key"]) for spec in _admin_config_schema()}
@@ -1208,7 +1208,14 @@ def main():
         or web_evolution.get("restart_policy", "")
         or "inherit"
     )
-    resolved_language = normalize_ui_language(getattr(args, "language", DEFAULT_UI_LANGUAGE))
+    language_choice = str(getattr(args, "language", "") or "").strip()
+    if not language_choice or language_choice.lower() == UI_LANGUAGE_AUTO:
+        detected_language = detect_system_ui_language()
+        resolved_language = detected_language["language"]
+        resolved_language_source = "system:" + str(detected_language["source"])
+    else:
+        resolved_language = normalize_ui_language(language_choice)
+        resolved_language_source = "launch"
     skills_root, skills_root_source = select_preferred_skills_root(
         WORKDIR,
         explicit=str(getattr(args, "skills_root", "") or ""),
@@ -1285,6 +1292,7 @@ def main():
         ide_password_login_enabled=bool(getattr(args, "ide_password_login_enabled", False)),
         max_run_tokens=max(0, int(args.max_run_tokens)), max_task_tokens=max(0, int(args.max_task_tokens)),
     )
+    app.configure_startup_language(resolved_language, resolved_language_source)
     startup_evolution = app.restore_liquid_kernel_startup(
         resolved_liquid_kernel_mode, resolved_evolution_schedule,
         explicit_mode=explicit_evolution_mode, explicit_schedule=explicit_evolution_schedule,
@@ -1417,7 +1425,7 @@ def main():
         "skills_root": str(skills_root),
         "web_ui_config": str(web_ui_config_path),
         "web_ui_dir": str(resolved_web_ui_dir),
-        "language": str(resolved_language),
+        "language": str(resolved_language if resolved_language_source == "launch" else UI_LANGUAGE_AUTO),
         "ui_style": str(resolved_ui_style),
         "read_context_policy": str(resolved_read_context_policy),
         "tool_memory_policy": str(resolved_tool_memory_policy),
@@ -1744,15 +1752,37 @@ def main():
         print(
             "[web-agent] web_ui_export="
             f"ok={bool(exp.get('ok', False))} "
-            f"written={len(exp.get('written', []))} skipped={len(exp.get('skipped', []))} "
-            f"errors={len(exp.get('errors', []))}"
+            f"written={len(exp.get('written', []))} "
+            f"(new={len(exp.get('created', []))} refreshed={len(exp.get('updated', []))}) "
+            f"unchanged={len(exp.get('unchanged', []))} kept={len(exp.get('skipped', []))} "
+            f"errors={len(exp.get('errors', []))} dir={exp.get('dir', '')}"
         )
+        if exp.get("skipped"):
+            kept_names = ", ".join(Path(str(p)).name for p in exp.get("skipped", [])[:6])
+            print(
+                "[web-agent] web_ui_export kept edited or pre-manifest files "
+                f"({kept_names}); rerun with --export_web_ui_force to replace them "
+                f"(originals are copied to {WEB_UI_EXPORT_BACKUP_DIR}/)"
+            )
+        if exp.get("backups"):
+            print(f"[web-agent] web_ui_export backed up {len(exp.get('backups', []))} file(s) before overwrite")
     web_ui_validation = web_ui_state.get("validation", {}) if isinstance(web_ui_state, dict) else {}
     if bool(web_ui_state.get("external_requested", False)) and not bool(web_ui_state.get("external_enabled", False)):
         print(
             "[web-agent] external web ui validation failed; fallback to built-in UI "
             f"(missing={len(web_ui_validation.get('missing_files', []))}, "
             f"errors={len(web_ui_validation.get('errors', []))})"
+        )
+    web_ui_export_state = web_ui_validation.get("export_state", {}) if isinstance(web_ui_validation, dict) else {}
+    if (
+        bool(web_ui_state.get("external_enabled", False))
+        and isinstance(web_ui_export_state, dict)
+        and web_ui_export_state.get("outdated")
+    ):
+        print(
+            "[web-agent] external web ui has "
+            f"{len(web_ui_export_state.get('outdated', []))} unedited file(s) from an older export; "
+            "run with --export_web_ui to refresh them"
         )
     js_summary = app.offline_js_summary if isinstance(app.offline_js_summary, dict) else {}
     print(
@@ -1789,7 +1819,9 @@ def main():
             print(f"[web-agent] llm_config persisted to {config_apply_result.get('persisted_path')}")
         if config_apply_result.get("persist_warning"):
             print(f"[web-agent] llm_config persist warning: {config_apply_result.get('persist_warning')}")
-    print(f"[web-agent] language={resolved_language} ({UI_LANGUAGE_LABELS.get(resolved_language, resolved_language)})")
+    print(f"[web-agent] language={resolved_language} ({UI_LANGUAGE_LABELS.get(resolved_language, resolved_language)}) source={resolved_language_source}")
+    if app.system_language_setting != UI_LANGUAGE_AUTO:
+        print(f"[web-agent] system_language={app.default_language} (set in Admin)")
     print(f"[web-agent] UI_Style={UI_STYLE_LABELS.get(resolved_ui_style, 'Neo')}")
     print(f"[web-agent] ctx_limit={resolved_ctx_limit}")
     print(f"[web-agent] ctx_limit_lock={'on' if ctx_limit_locked else 'off'}")
@@ -1902,6 +1934,26 @@ def main():
             print(f"[collaboration] open lan:   {collab_scheme}://{collab_host}:{collab_port}")
     else:
         print(f"[collaboration] unavailable on {collab_host}:{collab_port}")
+    # Remember the LAN-facing ports so a later network change prints each
+    # service's new address with its port (see _network_change_watch).
+    network_listeners = [("web-agent", "http", int(args.port), "")]
+    for label, listener, port in (
+        ("skills-studio", skills_server, skills_port),
+        ("rag-admin", rag_admin_server, rag_admin_port),
+        ("code-admin", code_admin_server, code_admin_port),
+        ("ide", ide_server, ide_port),
+        ("mcp-service", mcp_service_server, mcp_service_port),
+    ):
+        if listener:
+            network_listeners.append((label, "http", int(port), ""))
+    if collaboration_server and collab_host.strip() in {"0.0.0.0", "::"}:
+        network_listeners.append(("collaboration", "https" if _collab_tls_ready else "http", int(collab_port), ""))
+    network_bind_host = str(args.host).strip()
+    register_network_change_listeners(
+        network_listeners,
+        bind_host=network_bind_host,
+        lan_ip=detect_local_lan_ip_cached() if network_bind_host in {"0.0.0.0", "::"} else network_bind_host,
+    )
     _start_offline_js_warmup(app)
     try:
         server.serve_forever()
@@ -2008,7 +2060,7 @@ def main():
             error_path=app.admin_restart_error_path,
         )
 
-# split-source: order=1276 original-lines=146584-146586 hash=032e6922518465de
+# split-source: order=1326 original-lines=148954-148956 hash=032e6922518465de
 
 if __name__ == "__main__":
     main()

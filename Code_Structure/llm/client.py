@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1080 original-lines=27784-27825 hash=a96e2959358e40d8
+# split-source: order=1129 original-lines=28528-28569 hash=a96e2959358e40d8
 
 
 class OllamaError(RuntimeError):
@@ -49,7 +49,7 @@ class OllamaError(RuntimeError):
                 **({'last_http_status': causal_status, 'cause_code': 'model_rate_limited' if causal_status == 429 else 'model_http_error'}
                    if deadline and causal_status else {})}
 
-# split-source: order=1100 original-lines=28262-31121 hash=266f6065082e5b6d
+# split-source: order=1149 original-lines=29006-31877 hash=a273a266b1e29ad9
 
 
 class OllamaClient:
@@ -89,6 +89,8 @@ class OllamaClient:
         self.capabilities = default_multimodal_capabilities()
         self.reasoning_supported: bool | None = None
         self.reasoning_style: str = ""
+        # Base URL the reasoning-probe key uses; taken from the profile, not from fallbacks.
+        self.reasoning_probe_base: str = self.base_url
         self.media_endpoints: dict[str, str] = {}
         self.embed_model: str = ""  # embedding model name, e.g. "nomic-embed-text"
         self.telemetry_callback = None
@@ -562,9 +564,22 @@ class OllamaClient:
         )
         self.reasoning_supported = profile.get("reasoning_supported") if isinstance(profile.get("reasoning_supported"), bool) else None
         self.reasoning_style = str(profile.get("reasoning_style", "") or "").strip().lower()
+        self.reasoning_probe_base = str(profile.get("base_url", "") or profile.get("endpoint", "") or "")
         self.media_endpoints = parse_media_endpoints(profile.get("media_endpoints", {}))
         if "embed_model" in profile:
             self.embed_model = str(profile.get("embed_model") or "").strip()
+
+    def reasoning_probe_key(self) -> str:
+        return model_reasoning_probe_key(
+            {"provider": self.provider, "base_url": self.reasoning_probe_base, "model": self.model}
+        )
+
+    def _reasoning_capabilities(self) -> dict:
+        """Reasoning capabilities for the next call: a finished probe wins over profile hints."""
+        proven = model_reasoning_probe_capabilities(self.reasoning_probe_key())
+        if proven:
+            return proven
+        return {"reasoning_supported": self.reasoning_supported, "reasoning_style": self.reasoning_style}
 
     def embed(self, *, model: str, input: str | list) -> dict:
         """Get embedding vector(s) from the model.
@@ -2437,8 +2452,8 @@ class OllamaClient:
             payload["options"]["num_ctx"] = int(self.context_token_limit)
         if getattr(self, "structured_json_output", False):
             payload["format"] = "json"
-        if self.reasoning_supported is not False:
-            payload["think"] = bool(think)
+        if self._reasoning_capabilities().get("reasoning_supported") is not False:
+            payload["think"] = think if isinstance(think, str) and think else bool(think)
         if tools:
             payload["tools"] = tools
         full_content: list[str] = []
@@ -2546,10 +2561,7 @@ class OllamaClient:
             self.model,
             effort,
             max_tokens=max_tokens,
-            capabilities={
-                "reasoning_supported": self.reasoning_supported,
-                "reasoning_style": self.reasoning_style,
-            },
+            capabilities=self._reasoning_capabilities(),
         )
         strict = bool(getattr(self, "strict_output_token_limit", False) or getattr(self._request_local(), "strict_output_token_limit", False))
         if strict and int(reasoning.get("max_tokens", 0) or 0) > max_tokens:
@@ -2566,7 +2578,7 @@ class OllamaClient:
         if reasoning.get("temperature") is not None:
             temperature = float(reasoning["temperature"])
         if reasoning.get("think"):
-            think = True
+            think = reasoning["think"] if isinstance(reasoning["think"], str) else True
         req_messages = self._prepare_request_messages(messages, provider, media_inputs=media_inputs)
         if probe_mode:
             tools = None
@@ -2642,7 +2654,7 @@ class OllamaClient:
                     tools=tools,
                     max_tokens=max_tokens,
                     temperature=temperature,
-                    think=bool(think),
+                    think=think if isinstance(think, str) and think else bool(think),
                     on_thinking_chunk=on_thinking_chunk,
                     on_content_delta=on_content_delta if response_stream else None,
                     max_attempts=http_retry_attempts,
@@ -2694,12 +2706,12 @@ class OllamaClient:
         # thinking by default when the field is omitted.  Send the explicit
         # boolean for models that advertise the native switch so a bounded
         # no-thinking compatibility turn can actually produce a tool call.
-        if provider == "ollama" and self.reasoning_supported is not False:
+        if provider == "ollama" and self._reasoning_capabilities().get("reasoning_supported") is not False:
             # Ollama accepts an explicit boolean on native chat. Unknown
             # capability metadata stays conservative because the caller's
             # ``think`` value defaults to false; no model-name inference is
             # used to turn reasoning on.
-            native_payload["think"] = bool(think)
+            native_payload["think"] = think if isinstance(think, str) and think else bool(think)
         if tools:
             native_payload["tools"] = tools
         raw = self._post_json("/api/chat", native_payload, **ollama_retry_kwargs)

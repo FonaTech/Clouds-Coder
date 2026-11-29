@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1229 original-lines=122820-122975 hash=f490e3d524fccc73
+# split-source: order=1279 original-lines=124846-125001 hash=f490e3d524fccc73
 
 IDE_INDEX_HTML = """<!doctype html>
 <html lang="zh-CN">
@@ -163,7 +163,7 @@ IDE_INDEX_HTML = """<!doctype html>
 </html>
 """
 
-# split-source: order=1230 original-lines=122976-123017 hash=d2602799710d1614
+# split-source: order=1280 original-lines=125002-125043 hash=d2602799710d1614
 
 IDE_CSS = """
 .icons-fallback .codicon::before{display:inline-block;min-width:1em;font-family:"Segoe UI Symbol","Apple Symbols",Arial,sans-serif!important;font-style:normal;font-weight:400;line-height:1;text-align:center;content:"□"!important}
@@ -207,7 +207,7 @@ input,select,textarea{border:1px solid transparent;border-radius:2px;background:
 .session-history-badge{box-sizing:border-box;position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:15px;height:15px;padding:0;overflow:hidden;border:1px solid #252526;border-radius:50%;background:#c586c0;color:#fff;pointer-events:none}.session-history-badge>.codicon{position:relative;display:block;width:9px;height:9px;margin:0;font-size:0;line-height:9px;text-align:center}.session-history-badge>.codicon::before{content:"";position:absolute;inset:0;border:1px solid currentColor;border-radius:50%;box-sizing:border-box}.session-history-badge>.codicon::after{content:"";position:absolute;left:4px;top:2px;width:1px;height:4px;background:currentColor;box-shadow:2px 3px 0 -0.25px currentColor;transform-origin:50% 100%;transform:rotate(0deg)}.new-session-button{position:relative}.session-history-menu{min-width:250px;max-width:min(340px,calc(100vw - 16px));padding:5px}.session-history-heading{display:flex;align-items:center;gap:6px;padding:5px 8px 6px;border-bottom:1px solid #454545;color:#ccc;font-size:11px}.session-history-heading small{margin-left:auto;color:#858585}.session-history-row{height:auto!important;min-height:34px!important;display:grid!important;grid-template-columns:minmax(0,1fr) 24px;align-items:center;gap:4px!important;padding:2px 4px!important}.session-history-row>button:first-child{min-width:0;width:100%;height:30px;display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:6px;border:0;background:transparent;color:inherit;text-align:left;padding:5px 4px}.session-history-row>button:first-child:hover{background:#30343a}.session-history-delete{width:24px;height:26px;display:grid;place-items:center;border:0;background:transparent;color:#858585;padding:0}.session-history-delete:hover{background:#4a2525;color:#f48771}.session-history-row .session-history-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.session-history-row small{color:#858585;font-size:10px}.session-history-row.is-current{color:#75beff}.session-history-empty{padding:10px 8px;color:#858585;font-size:11px}
     """
 
-# split-source: order=1231 original-lines=123018-123211 hash=8de1c72f24ea8922
+# split-source: order=1281 original-lines=125044-125237 hash=8de1c72f24ea8922
 
 IDE_JS = """
 const E=id=>document.getElementById(id);
@@ -403,7 +403,7 @@ function bind(){
 window.addEventListener('DOMContentLoaded',async()=>{bind();try{await refreshConfig();setStatus('ready')}catch(err){setStatus(err.message,true)}});
 """
 
-# split-source: order=1232 original-lines=123212-123233 hash=ba7e0f8e7fe1d311
+# split-source: order=1282 original-lines=125238-125259 hash=ba7e0f8e7fe1d311
 
 IDE_CSS += r"""
 .session-history-badge{display:flex;align-items:center;justify-content:center}.session-history-badge>.codicon{box-sizing:border-box;position:relative;display:block;flex:0 0 9px;width:9px;height:9px;margin:0;border:1px solid currentColor;border-radius:50%;font-size:0;line-height:0;text-align:center}.session-history-badge>.codicon::before{content:"";position:absolute;left:3px;top:1px;width:1px;height:3px;background:currentColor;transform-origin:50% 100%;transform:rotate(0deg)}.session-history-badge>.codicon::after{content:"";position:absolute;left:4px;top:4px;width:3px;height:1px;background:currentColor;transform-origin:left center;transform:rotate(35deg)}
@@ -427,7 +427,7 @@ html,body{scrollbar-gutter:stable}
 .agent-model-menu button{color:#ddd}.agent-model-menu button:hover{color:#fff}.agent-model-config .codicon,.agent-model-config .codicon:before{font-size:18px!important}.agent-model-config{color:#d4d4d4!important}
 """
 
-# split-source: order=1233 original-lines=123234-123497 hash=48206e7f02916b09
+# split-source: order=1283 original-lines=125260-125523 hash=48206e7f02916b09
 
 IDE_JS = r"""
 const E=id=>document.getElementById(id);
@@ -693,7 +693,7 @@ function downloadWorkspacePath(path=''){triggerDownload(workspaceArchiveUrl(path
 function downloadExplorerEntry(row){if(row.type==='dir')downloadWorkspacePath(row.path);else triggerDownload(workspaceRawDownloadUrl(row.path),row.name||'')}
 """
 
-# split-source: order=1234 original-lines=123498-123626 hash=eda79106c584d24e
+# split-source: order=1284 original-lines=125524-125652 hash=eda79106c584d24e
 
 IDE_JS += r"""
 function scheduleDiagnostics(file){clearTimeout(S.diagnosticTimer);if(file&&languageFor(file.path)==='python')S.diagnosticTimer=setTimeout(()=>runDiagnostics(file).catch(error=>logOutput(error.message)),450)}
@@ -824,7 +824,7 @@ async function handleDebugMessage(msg){if(msg.type==='response'&&msg.command==='
 async function stopDebug(closeRemote=true){clearTimeout(S.debugPoll);const current=S.debug;S.debug=null;if(closeRemote&&current)try{await api(`/api/ide/v2/debug/${qs(current.id)}`,{method:'DELETE',body:'{}'})}catch(error){logDebug(error.message)}}
 """
 
-# split-source: order=1235 original-lines=123627-123850 hash=22d85d18712cd488
+# split-source: order=1285 original-lines=125653-125876 hash=1f36b71873e0bbd1
 
 IDE_JS += r"""
 async function refreshExtensions(query=''){if(query.trim()){const out=await api(`/api/ide/v2/extensions/search?query=${qs(query)}&size=40`);renderExtensions(out.extensions||[],false);E('extensionSummary').textContent=`${out.totalSize||0} Open VSX results`}else{const out=await api('/api/ide/v2/extensions');S.installedExtensions=out.extensions||[];renderExtensions(S.installedExtensions,true);E('extensionSummary').textContent=`${S.installedExtensions.length} installed`}}
@@ -876,7 +876,7 @@ function renderFilePatchCard(data,role=''){const path=String(data.session_rel_pa
 function renderCommandCard(data,role=''){const code=data.exit_code,failed=code!=null&&Number(code)!==0,command=String(data.command||''),summary=command.split('\n')[0].slice(0,90),changed=Array.isArray(data.changed_files)&&data.changed_files.length?`Changed files:\n${data.changed_files.map(path=>`  ${path}`).join('\n')}`:'';const output=[command?`Command:\n${command}`:'',data.cwd?`Working directory: ${data.cwd}`:'',data.output||data.result||'',changed].filter(Boolean).join('\n\n');const card=agentToolCard({kind:'command',name:data.name||'command',title:`${String(data.name||'Command').replace(/^bash$/i,'Bash')}${summary?` · ${summary}`:''}`,state:code==null?'Running':`Exit ${code}${data.duration_ms!=null?` · ${data.duration_ms}ms`:''}`,stateTone:failed?'error':code==null?'':'success',output,role,expanded:failed});card.dataset.commandComplete=String(code!=null);return card}
 function parseAgentControl(text){const value=String(text||'').trim();let match=value.match(/^<([a-z0-9_-]+)(?:\s+[^>]*)?>([\s\S]*)<\/\1>$/i);if(match)return{tag:match[1],body:match[2].trim(),kind:'runtime instruction'};match=value.match(/^\[([^\]\n]{2,100})\](?:\s*([\s\S]*))?$/);if(match&&/^(skill loaded|tool calls|auto-continue|command|file_patch|system|manager|developer|explorer|planner|reviewer)(?::|$)/i.test(match[1]))return{tag:match[1],body:String(match[2]||'').trim(),kind:'control event'};return null}
 function renderAgentControl(text,role='User'){const parsed=parseAgentControl(text);if(!parsed)return null;const skill=parsed.tag.match(/^skill loaded:\s*(.*)$/i);return agentToolCard({kind:'control',name:skill?'skill':parsed.tag,title:skill?`Skill loaded · ${skill[1]}`:`${parsed.kind} · ${parsed.tag}`,state:'Structured',stateTone:'success',output:parsed.body,role,expanded:!!parsed.body})}
-function renderAgentRuntimeHint(row){const data=row&&typeof row.data==='object'?row.data:{},tag=String(data.control_tag||'runtime').trim(),labels={'auto-context-recall':'Context recall','auto-continue':'Auto continue','failure-recovery':'Failure recovery','thinking-empty-recovery':'Thinking recovery','single-no-plan-todo-bootstrap':'Todo initialization','single-no-plan-todo-bootstrap-retry':'Todo initialization retry'},title=String(data.title||labels[tag]||tag.replace(/-/g,' ')),parts=[];if(data.query)parts.push(`Query: ${data.query}`);if(data.returned!=null)parts.push(`Returned: ${data.returned}`);if(data.matched_rows!=null)parts.push(`Matches: ${data.matched_rows}`);if(data.archive_segment)parts.push(`Archive: ${data.archive_segment}`);if(data.reason)parts.push(`Reason: ${data.reason}`);const details=String(data.details||row.text||''),output=[parts.join('\n'),details].filter(Boolean).join('\n\n'),card=agentToolCard({kind:'control',name:tag,title,state:'Runtime',stateTone:'success',output,role:'System',expanded:data.default_collapsed===false});card.dataset.runtimeHint=tag;return card}
+function renderAgentRuntimeHint(row){const data=row&&typeof row.data==='object'?row.data:{},tag=String(data.control_tag||'runtime').trim(),labels={'auto-context-recall':'Context recall','auto-continue':'Auto continue','failure-recovery':'Failure recovery','thinking-empty-recovery':'Thinking recovery','single-no-plan-todo-bootstrap':'Todo initialization','single-no-plan-todo-bootstrap-retry':'Todo initialization retry','single-no-plan-todo-bootstrap-dropped':'Held until the Todo list exists'},title=String(data.title||labels[tag]||tag.replace(/-/g,' ')),parts=[];if(data.query)parts.push(`Query: ${data.query}`);if(data.returned!=null)parts.push(`Returned: ${data.returned}`);if(data.matched_rows!=null)parts.push(`Matches: ${data.matched_rows}`);if(data.archive_segment)parts.push(`Archive: ${data.archive_segment}`);if(data.reason)parts.push(`Reason: ${data.reason}`);const details=String(data.details||row.text||''),output=[parts.join('\n'),details].filter(Boolean).join('\n\n'),card=agentToolCard({kind:'control',name:tag,title,state:'Runtime',stateTone:'success',output,role:'System',expanded:data.default_collapsed===false});card.dataset.runtimeHint=tag;return card}
 function renderCompactCard(data){const before=Number(data.context_used_before||0),after=Number(data.context_used_after||0),reduction=Number(data.context_used_reduction||Math.max(0,before-after)),output=[data.reason?`Reason: ${data.reason}`:'',`Context used: ${before.toLocaleString()} → ${after.toLocaleString()}`,`Freed: ${reduction.toLocaleString()} tokens`,data.archived_messages!=null?`Archived messages: ${Number(data.archived_messages).toLocaleString()}`:'',data.archive_segment?`Archive: ${data.archive_segment}`:'',data.next_call_label?`Next: ${data.next_call_label}`:''].filter(Boolean).join('\n');return agentToolCard({kind:'compact',name:'compact',title:'Context compacted',state:data.effective===false?'Limited effect':'Completed',stateTone:data.effective===false?'':'success',output,role:data.agent_role||data.role||'System',expanded:false})}
 function replaceTrackedAgentToolCard(existing,card){if(existing?.isConnected)existing.replaceWith(card);for(const[key,value]of S.agentToolCards)if(value===existing)S.agentToolCards.set(key,card)}
 function clearTrackedAgentToolCard(card){for(const[key,value]of S.agentToolCards)if(value===card)S.agentToolCards.delete(key)}
@@ -1050,7 +1050,7 @@ const MENUS={file:['file.new','file.open','file.uploadFolder','file.downloadWork
 function showError(error){const message=error?.message||String(error);toast(message,error?.status===403?'warning':'error');setStatus(message,'error');logOutput(message)}
 """
 
-# split-source: order=1236 original-lines=123851-123977 hash=d676dc3af5870885
+# split-source: order=1286 original-lines=125877-126003 hash=d676dc3af5870885
 
 IDE_JS += r"""
 function collaborationDeviceKey(){let key=localStorage.getItem('clouds_collab_device_key')||'';if(key.length<32){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);key='device_'+Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');localStorage.setItem('clouds_collab_device_key',key)}return key}

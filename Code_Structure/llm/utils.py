@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=879 original-lines=13439-13453 hash=b6bc62480e297d33
+# split-source: order=905 original-lines=13713-13727 hash=b6bc62480e297d33
 
 def probe_ollama_environment(base_url: str, timeout: int = 4) -> tuple[bool, list[str], str]:
     url = f"{str(base_url or '').rstrip('/')}/api/tags"
@@ -22,7 +22,7 @@ def probe_ollama_environment(base_url: str, timeout: int = 4) -> tuple[bool, lis
     except Exception as exc:
         return False, [], str(exc)
 
-# split-source: order=881 original-lines=13477-13510 hash=57be9b471851f92b
+# split-source: order=907 original-lines=13751-13784 hash=57be9b471851f92b
 
 
 def probe_ollama_model_records(
@@ -58,21 +58,21 @@ def probe_ollama_model_records(
             continue
     return records
 
-# split-source: order=882 original-lines=13511-13515 hash=a4f53fc70863cd38
+# split-source: order=908 original-lines=13785-13789 hash=a4f53fc70863cd38
 
 
 def list_ollama_models(base_url: str, timeout: int = 4) -> list[str]:
     ok, tags, _ = probe_ollama_environment(base_url, timeout=timeout)
     return tags if ok else []
 
-# split-source: order=883 original-lines=13516-13517 hash=5336afa576b84f38
+# split-source: order=909 original-lines=13790-13791 hash=5336afa576b84f38
 
 _OLLAMA_TAG_CACHE_LOCK = threading.Lock()
 
-# split-source: order=884 original-lines=13518-13518 hash=0e9c32a2e7390246
+# split-source: order=910 original-lines=13792-13792 hash=0e9c32a2e7390246
 _OLLAMA_TAG_CACHE: dict[str, dict] = {}
 
-# split-source: order=887 original-lines=13527-13552 hash=91d4292d35ee6bfb
+# split-source: order=913 original-lines=13801-13826 hash=91d4292d35ee6bfb
 
 def _fetch_ollama_models_cached(key: str, base_url: str, cached_tags: list[str]) -> None:
     """Fetch Ollama tags and publish one cache snapshot.
@@ -100,7 +100,7 @@ def _fetch_ollama_models_cached(key: str, base_url: str, cached_tags: list[str])
                 else:
                     _OLLAMA_TAG_CACHE[key] = {"ts": time.time(), "tags": []}
 
-# split-source: order=888 original-lines=13553-13598 hash=0a5b233c8dd8fde4
+# split-source: order=914 original-lines=13827-13872 hash=0a5b233c8dd8fde4
 
 
 def list_ollama_models_cached(
@@ -148,7 +148,7 @@ def list_ollama_models_cached(
         tags = row.get("tags", []) if isinstance(row, dict) else []
     return list(tags) if isinstance(tags, list) else list(cached_tags)
 
-# split-source: order=889 original-lines=13599-13610 hash=bf4350913a845978
+# split-source: order=915 original-lines=13873-13884 hash=bf4350913a845978
 
 def resolve_ollama_model(base_url: str, preferred: str) -> str:
     models = list_ollama_models(base_url)
@@ -162,13 +162,13 @@ def resolve_ollama_model(base_url: str, preferred: str) -> str:
             return m
     return models[0]
 
-# split-source: order=890 original-lines=13611-13614 hash=fd13dc6907d09805
+# split-source: order=916 original-lines=13885-13888 hash=fd13dc6907d09805
 
 def infer_thinking_model(model: str) -> bool:
     # Thinking control is disabled globally: do not infer or force it by model name.
     return False
 
-# split-source: order=891 original-lines=13615-13659 hash=4ddd5e6f214805f3
+# split-source: order=917 original-lines=13889-13933 hash=4ddd5e6f214805f3
 
 def split_thinking_content(text: str) -> tuple[str, str]:
     if not text:
@@ -215,12 +215,12 @@ def split_thinking_content(text: str) -> tuple[str, str]:
     thinking = "\n\n".join(part for part in thinking_parts if part).strip()
     return body, thinking
 
-# split-source: order=892 original-lines=13660-13662 hash=84300145b305a8f9
+# split-source: order=918 original-lines=13934-13936 hash=84300145b305a8f9
 
 def strip_thinking_content(text: str) -> str:
     return split_thinking_content(text)[0]
 
-# split-source: order=893 original-lines=13663-13688 hash=e845ed59fe308055
+# split-source: order=919 original-lines=13937-13962 hash=e845ed59fe308055
 
 def check_ollama_model_ready(base_url: str, model: str, timeout: int = 10) -> tuple[bool, str]:
     if not model:
@@ -248,7 +248,7 @@ def check_ollama_model_ready(base_url: str, model: str, timeout: int = 10) -> tu
     except Exception as exc:
         return False, str(exc)
 
-# split-source: order=894 original-lines=13689-13703 hash=0e6bd9e34bd84ee7
+# split-source: order=920 original-lines=13963-13977 hash=0e6bd9e34bd84ee7
 
 def list_loaded_ollama_models(base_url: str, timeout: int = 5) -> list[str]:
     url = f"{str(base_url or '').rstrip('/')}/api/ps"
@@ -265,7 +265,7 @@ def list_loaded_ollama_models(base_url: str, timeout: int = 5) -> list[str]:
     except Exception:
         return []
 
-# split-source: order=895 original-lines=13704-13735 hash=7ccf257d507745b6
+# split-source: order=921 original-lines=13978-14009 hash=7ccf257d507745b6
 
 def wake_ollama_model(base_url: str, model: str, timeout: int = 30) -> tuple[bool, str]:
     target = str(model or "").strip()
@@ -299,7 +299,7 @@ def wake_ollama_model(base_url: str, model: str, timeout: int = 30) -> tuple[boo
     except Exception as exc:
         return False, trim(str(exc), 180)
 
-# split-source: order=896 original-lines=13736-13754 hash=593b4b2efdfdfc26
+# split-source: order=922 original-lines=14010-14028 hash=593b4b2efdfdfc26
 
 def try_pull_ollama_model(model: str, timeout: int = 180) -> tuple[bool, str]:
     cli = shutil.which("ollama")
@@ -320,7 +320,7 @@ def try_pull_ollama_model(model: str, timeout: int = 180) -> tuple[bool, str]:
     except Exception as exc:
         return False, f"pull failed for '{model}': {exc}"
 
-# split-source: order=897 original-lines=13755-13774 hash=5e190838582bfe71
+# split-source: order=923 original-lines=14029-14048 hash=5e190838582bfe71
 
 def ordered_model_candidates(base_url: str, preferred: str, exclude: set[str] | None = None) -> list[str]:
     blocked = set(exclude or set())
@@ -342,7 +342,7 @@ def ordered_model_candidates(base_url: str, preferred: str, exclude: set[str] | 
         dedup.append(item)
     return dedup
 
-# split-source: order=898 original-lines=13775-13792 hash=94d20ab520ec1fcb
+# split-source: order=924 original-lines=14049-14066 hash=94d20ab520ec1fcb
 
 def pick_working_ollama_model(
     base_url: str,
@@ -362,7 +362,7 @@ def pick_working_ollama_model(
             errors.append(f"{candidate}: {err}")
     return None, "; ".join(errors)
 
-# split-source: order=905 original-lines=13950-14001 hash=9b954f5f51150a0c
+# split-source: order=931 original-lines=14224-14275 hash=9b954f5f51150a0c
 
 
 def evolution_worker_chat_messages(messages: list[dict]) -> list[dict]:
@@ -416,7 +416,7 @@ def evolution_worker_chat_messages(messages: list[dict]) -> list[dict]:
             out.append({"role": "user", "content": "Retained tool observations: " + str(row.get("content", ""))})
     return compact_successful_write_history(out)
 
-# split-source: order=907 original-lines=14027-14036 hash=9f92f7c16525f0e2
+# split-source: order=933 original-lines=14301-14310 hash=9f92f7c16525f0e2
 
 def extract_base_url(endpoint_or_base: str) -> str:
     s = (endpoint_or_base or "").strip()
@@ -428,7 +428,7 @@ def extract_base_url(endpoint_or_base: str) -> str:
             return s[: -len(suffix)] or s
     return s
 
-# split-source: order=908 original-lines=14037-14047 hash=5cd2e8ebe2b3c672
+# split-source: order=934 original-lines=14311-14321 hash=5cd2e8ebe2b3c672
 
 def complete_chat_endpoint(endpoint_or_base: str) -> str:
     s = (endpoint_or_base or "").strip()
@@ -441,7 +441,7 @@ def complete_chat_endpoint(endpoint_or_base: str) -> str:
         return s.rstrip("/") + "/chat/completions"
     return s.rstrip("/") + "/v1/chat/completions"
 
-# split-source: order=914 original-lines=14113-14129 hash=155ddbecefe13b19
+# split-source: order=940 original-lines=14387-14403 hash=155ddbecefe13b19
 
 def normalize_openai_compat_provider_name(raw: str) -> str:
     value = str(raw or "").strip().lower().replace("-", "_")
@@ -460,17 +460,17 @@ def normalize_openai_compat_provider_name(raw: str) -> str:
     }
     return aliases.get(value, value or "openai_compat")
 
-# split-source: order=917 original-lines=14142-14144 hash=35e7f0d901bff49a
+# split-source: order=943 original-lines=14416-14418 hash=35e7f0d901bff49a
 
 def is_openai_compat_provider(provider: str) -> bool:
     return normalize_openai_compat_provider_name(provider) in OPENAI_COMPAT_PROVIDER_NAMES
 
-# split-source: order=918 original-lines=14145-14147 hash=13cd547ebeda1f0d
+# split-source: order=944 original-lines=14419-14421 hash=13cd547ebeda1f0d
 
 def is_openai_like_provider(provider: str) -> bool:
     return normalize_openai_compat_provider_name(provider) in OPENAI_LIKE_PROVIDER_NAMES
 
-# split-source: order=932 original-lines=14202-14213 hash=18bd1763e9c788d2
+# split-source: order=965 original-lines=14484-14495 hash=18bd1763e9c788d2
 
 
 def clamp_effort(effort: str, *, ceiling: str = EFFORT_MAX, floor: str = EFFORT_OFF) -> str:
@@ -484,7 +484,80 @@ def clamp_effort(effort: str, *, ceiling: str = EFFORT_MAX, floor: str = EFFORT_
         hi = lo
     return EFFORT_LEVELS[min(max(EFFORT_ORDER[e], lo), hi)]
 
-# split-source: order=933 original-lines=14214-14256 hash=da8e3c5f5941b610
+# split-source: order=966 original-lines=14496-14519 hash=05c40c4c12405ca4
+
+
+def clamp_effort_prefs(raw: object) -> dict:
+    """Normalize one user's effort preferences.
+
+    Shape: {"default": "" | off..max, "levels": {"1".."5": "default" | off..max}}.
+    An empty default sends no reasoning fields. A level missing from
+    "levels" uses TASK_LEVEL_EFFORT.
+    """
+    row = raw if isinstance(raw, dict) else {}
+    default = str(row.get("default", "") or "").strip().lower()
+    if default not in EFFORT_ORDER:
+        default = ""
+    levels: dict[str, str] = {}
+    source = row.get("levels")
+    for key, value in source.items() if isinstance(source, dict) else ():
+        try:
+            level = int(str(key).strip().lstrip("Ll"))
+        except (TypeError, ValueError):
+            continue
+        choice = str(value or "").strip().lower()
+        if level in EFFORT_TASK_LEVELS and (choice == EFFORT_USER_DEFAULT or choice in EFFORT_ORDER):
+            levels[str(level)] = choice
+    return {"default": default, "levels": levels}
+
+# split-source: order=967 original-lines=14520-14530 hash=e074932b0b18bbbe
+
+
+def clamp_effort_for_level(level: object, prefs: object = None) -> str:
+    """Return the effort for a task level after the user's choices; "" sends no fields."""
+    p = clamp_effort_prefs(prefs)
+    try:
+        lvl = int(level or 0)
+    except (TypeError, ValueError):
+        lvl = 0
+    choice = p["levels"].get(str(lvl)) or TASK_LEVEL_EFFORT.get(lvl, EFFORT_USER_DEFAULT)
+    return p["default"] if choice == EFFORT_USER_DEFAULT else choice
+
+# split-source: order=968 original-lines=14531-14542 hash=771077dd2b00e39e
+
+
+def clamp_effort_prefs_payload(prefs: object = None) -> dict:
+    """Public view of a user's effort preferences for the GUI."""
+    p = clamp_effort_prefs(prefs)
+    return {
+        "default": p["default"],
+        "levels": dict(p["levels"]),
+        "builtin": {str(lvl): TASK_LEVEL_EFFORT[lvl] for lvl in EFFORT_TASK_LEVELS},
+        "effective": {str(lvl): clamp_effort_for_level(lvl, p) for lvl in EFFORT_TASK_LEVELS},
+        "choices": list(EFFORT_LEVELS),
+    }
+
+# split-source: order=969 original-lines=14543-14560 hash=ed973583435118d9
+
+
+def clamp_effort_to_native(effort: str, native: object) -> str:
+    """Map an effort label to the nearest level the probe accepted.
+
+    Search downward first so a cap is never exceeded, then upward. "off"
+    stays "off"; it has its own handling per dialect.
+    """
+    table = native if isinstance(native, dict) else {}
+    eff = str(effort or "").strip().lower()
+    if not table or eff not in EFFORT_ORDER or eff == EFFORT_OFF or eff in table:
+        return eff
+    usable = [name for name in EFFORT_LEVELS[1:] if name in table]
+    lower = [name for name in usable if EFFORT_ORDER[name] < EFFORT_ORDER[eff]]
+    if lower:
+        return lower[-1]
+    higher = [name for name in usable if EFFORT_ORDER[name] > EFFORT_ORDER[eff]]
+    return higher[0] if higher else eff
+
+# split-source: order=970 original-lines=14561-14603 hash=da8e3c5f5941b610
 
 
 def model_reasoning_style(
@@ -529,7 +602,7 @@ def model_reasoning_style(
         return "none"
     return "none"
 
-# split-source: order=934 original-lines=14257-14319 hash=c07f7d2a315edc22
+# split-source: order=971 original-lines=14604-14679 hash=c32e02143ab066a8
 
 
 def resolve_reasoning_payload(
@@ -557,6 +630,11 @@ def resolve_reasoning_payload(
     if eff not in EFFORT_ORDER:
         return {}
     style = model_reasoning_style(provider, model, capabilities)
+    # A probe records the native value each effort level maps to. Levels the
+    # model rejected fall back to the nearest accepted one.
+    native = capabilities.get("effort_native") if isinstance(capabilities, dict) else None
+    native = dict(native) if isinstance(native, dict) and native else {}
+    eff = clamp_effort_to_native(eff, native)
     if eff == EFFORT_OFF:
         # Hybrid DeepSeek/GLM models think by default when the switch is
         # omitted. The transport's think=False is not an OpenAI body field.
@@ -569,6 +647,8 @@ def resolve_reasoning_payload(
         return {}
     if style == "anthropic":
         budget = EFFORT_ANTHROPIC_BUDGET.get(eff, EFFORT_ANTHROPIC_BUDGET[EFFORT_MEDIUM])
+        if isinstance(native.get(eff), int) and int(native[eff]) >= 1024:
+            budget = int(native[eff])
         # Anthropic requires max_tokens > budget_tokens; keep healthy headroom.
         out_max = max(int(max_tokens or 0), budget + 4_096)
         return {
@@ -580,8 +660,11 @@ def resolve_reasoning_payload(
     if style in ("openai", "deepseek"):
         # DeepSeek-reasoner ignores reasoning_effort but reasons by default; still
         # send it for o-series/gpt-5 and newer deepseek that honor the field.
+        value = native.get(eff)
+        if not isinstance(value, str) or not value:
+            value = EFFORT_OPENAI_REASONING.get(eff, "medium")
         return {
-            "payload": {"reasoning_effort": EFFORT_OPENAI_REASONING.get(eff, "medium")},
+            "payload": {"reasoning_effort": value},
             "strip_keys": ["reasoning_effort"],
         }
     if style == "glm":
@@ -591,10 +674,393 @@ def resolve_reasoning_payload(
             "strip_keys": ["thinking"],
         }
     if style == "ollama":
-        return {"think": True}
+        # Some Ollama models take a level string ("low" | "medium" | "high");
+        # the probe records it. Others take only the boolean.
+        value = native.get(eff)
+        return {"think": value if isinstance(value, str) and value in ("low", "medium", "high") else True}
     return {}
 
-# split-source: order=935 original-lines=14320-14338 hash=295e33cfad729bd0
+# split-source: order=972 original-lines=14680-14705 hash=083ae60e022e3aeb
+
+
+def model_reasoning_http_post(url: str, payload: dict, headers: dict, timeout: float) -> tuple[int, object, str]:
+    """POST once without retries or field stripping. Returns (status, json, error_text).
+
+    Status 0 means the request never got an HTTP answer.
+    """
+    req_headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    req_headers.update({str(k): str(v) for k, v in (headers or {}).items() if str(v or "")})
+    req = Request(str(url), data=json.dumps(payload).encode("utf-8"), headers=req_headers, method="POST")
+    try:
+        with urlopen(req, timeout=max(1.0, float(timeout or EFFORT_PROBE_TIMEOUT_SECONDS))) as resp:
+            raw = resp.read(4 * 1024 * 1024)
+            status = int(getattr(resp, "status", 200) or 200)
+        try:
+            return status, json.loads(raw.decode("utf-8", errors="replace") or "{}"), ""
+        except ValueError:
+            return status, None, trim(raw.decode("utf-8", errors="replace"), 300)
+    except HTTPError as exc:
+        try:
+            text = exc.read(64 * 1024).decode("utf-8", errors="replace")
+        except Exception:
+            text = ""
+        return int(exc.code or 0), None, trim(text or str(exc), 300)
+    except Exception as exc:
+        return 0, None, trim(f"{type(exc).__name__}: {exc}", 300)
+
+# split-source: order=973 original-lines=14706-14736 hash=080181b79cd2369c
+
+
+def model_reasoning_evidence(dialect: str, body: object) -> str:
+    """Name the sign of reasoning in a probe response, or "" when there is none."""
+    if not isinstance(body, dict):
+        return ""
+    if dialect == "anthropic":
+        for block in body.get("content") or []:
+            if isinstance(block, dict) and block.get("type") in ("thinking", "redacted_thinking"):
+                return "thinking_block"
+        return ""
+    if dialect == "ollama":
+        message = body.get("message") if isinstance(body.get("message"), dict) else {}
+        return "thinking_text" if str(message.get("thinking") or "").strip() else ""
+    usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
+    details = usage.get("completion_tokens_details") or usage.get("output_tokens_details") or {}
+    for raw in (details.get("reasoning_tokens") if isinstance(details, dict) else 0, usage.get("reasoning_tokens")):
+        try:
+            if int(raw or 0) > 0:
+                return "reasoning_tokens"
+        except (TypeError, ValueError):
+            pass
+    for choice in body.get("choices") or []:
+        message = choice.get("message") if isinstance(choice, dict) and isinstance(choice.get("message"), dict) else {}
+        for key in ("reasoning_content", "reasoning", "thinking"):
+            value = message.get(key)
+            if (isinstance(value, str) and value.strip()) or (isinstance(value, (dict, list)) and value):
+                return "reasoning_content"
+        if "<think>" in str(message.get("content") or ""):
+            return "think_tag"
+    return ""
+
+# split-source: order=974 original-lines=14737-14745 hash=570c668b112c0c3c
+
+
+def model_reasoning_probe_key(profile: object, model: str = "") -> str:
+    """Cache key provider|base_url|model, built from profile fields only."""
+    row = profile if isinstance(profile, dict) else {}
+    provider = str(row.get("provider", "") or "").strip().lower()
+    base = str(row.get("base_url", "") or row.get("endpoint", "") or "").strip().rstrip("/").lower()
+    target = str(model or row.get("model", "") or "").strip().lower()
+    return "|".join((provider, base, target)) if target else ""
+
+# split-source: order=975 original-lines=14746-14767 hash=09e6cd11c47846a3
+
+
+def model_reasoning_probe_config(profile: object, model: str = "", *, default_base_url: str = "") -> dict:
+    """Connection settings for a probe. The API key goes only to the profile's own URL."""
+    row = profile if isinstance(profile, dict) else {}
+    api_key = str(row.get("api_key", "") or "").strip()
+    raw_headers = row.get("headers") if isinstance(row.get("headers"), dict) else {}
+    try:
+        timeout = float(row.get("request_timeout") or EFFORT_PROBE_TIMEOUT_SECONDS)
+    except (TypeError, ValueError):
+        timeout = EFFORT_PROBE_TIMEOUT_SECONDS
+    provider = str(row.get("provider", "") or "ollama").strip().lower()
+    fallback_base = default_base_url if provider == "ollama" else ""
+    return {
+        "provider": provider,
+        "base_url": str(row.get("base_url", "") or fallback_base or "").strip().rstrip("/"),
+        "endpoint": str(row.get("endpoint", "") or "").strip(),
+        "model": str(model or row.get("model", "") or "").strip(),
+        "api_key": api_key,
+        "headers": {str(k): str(v).replace("${api_key}", api_key) for k, v in raw_headers.items()},
+        "timeout": max(15.0, min(120.0, timeout)),
+    }
+
+# split-source: order=976 original-lines=14768-14904 hash=71bc47885e753321
+
+
+def model_reasoning_probe(config: dict, *, post=None) -> dict:
+    """Measure which effort levels a model accepts by sending short requests.
+
+    OpenAI-compatible endpoints are asked with reasoning_effort low, then
+    medium, high and xhigh once low is confirmed; GLM-style thinking switches
+    are tried when reasoning_effort is not. Anthropic gets one extended
+    thinking request and Ollama gets think=true, then think="high". A level
+    counts only when the request succeeds; reasoning is confirmed by
+    reasoning tokens or text in the reply, or by the endpoint rejecting an
+    invalid reasoning_effort. Auth, network and server errors leave the
+    result as "error" rather than "none". Typical cost: 3 to 5 requests.
+    """
+    send = post or model_reasoning_http_post
+    cfg = config if isinstance(config, dict) else {}
+    provider = str(cfg.get("provider", "") or "ollama").strip().lower()
+    model = str(cfg.get("model", "") or "").strip()
+    base = str(cfg.get("base_url", "") or "").strip().rstrip("/")
+    endpoint = str(cfg.get("endpoint", "") or "").strip()
+    api_key = str(cfg.get("api_key", "") or "").strip()
+    timeout = float(cfg.get("timeout") or EFFORT_PROBE_TIMEOUT_SECONDS)
+    trail: list[dict] = []
+    result = {"status": "error", "style": "none", "supported": False, "native": {}, "levels": [],
+              "evidence": "", "always_reasons": False, "trail": trail, "provider": provider,
+              "model": model, "probed_at": now_ts(), "error": ""}
+    messages = [{"role": "user", "content": EFFORT_PROBE_PROMPT}]
+
+    def attempt(label: str, url: str, payload: dict, headers: dict, dialect: str) -> tuple[str, str, str]:
+        status, body, text = send(url, payload, headers, timeout)
+        status = int(status or 0)
+        accepted = 200 <= status < 300
+        evidence = model_reasoning_evidence(dialect, body) if accepted else ""
+        outcome = "accepted" if accepted else ("rejected" if status in (400, 422) else "error")
+        row = {"try": label, "status": status, "outcome": outcome, "evidence": evidence}
+        if not accepted and text:
+            row["error"] = trim(text, 200)
+        trail.append(row)
+        return outcome, evidence, str(text or "")
+
+    def done(style: str, native: dict, evidence: str, *, always: bool = False) -> dict:
+        result.update(status="ok", style=style, supported=style != "none", native=dict(native),
+                      levels=[name for name in EFFORT_LEVELS if name in native], evidence=evidence,
+                      always_reasons=bool(always), error="", probed_at=now_ts())
+        return result
+
+    def fail(text: str) -> dict:
+        result.update(status="error", error=trim(text or "probe request failed", 240), probed_at=now_ts())
+        return result
+
+    if not model:
+        return fail("no model selected")
+    if provider == "anthropic":
+        url = endpoint or (f"{base}/v1/messages" if base else "https://api.anthropic.com/v1/messages")
+        headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
+        thinking = {"model": model, "max_tokens": 1280, "messages": messages,
+                    "thinking": {"type": "enabled", "budget_tokens": 1024}}
+        outcome, evidence, text = attempt("thinking.budget_tokens=1024", url, thinking, headers, "anthropic")
+        if outcome == "accepted" and evidence:
+            return done("anthropic", {name: EFFORT_ANTHROPIC_BUDGET[name] for name in EFFORT_LEVELS[1:]}, evidence)
+        if outcome == "error":
+            return fail(text)
+        plain_outcome, _, plain_text = attempt("plain", url, {"model": model, "max_tokens": 32, "messages": messages},
+                                               headers, "anthropic")
+        return done("none", {}, "") if plain_outcome == "accepted" else fail(plain_text or text)
+    if provider == "ollama":
+        url = f"{base or DEFAULT_OLLAMA_BASE_URL}/api/chat"
+        headers = dict(cfg.get("headers") or {})
+        think = {"model": model, "messages": messages, "stream": False, "think": True,
+                 "options": {"num_predict": EFFORT_PROBE_OUTPUT_TOKENS}}
+        outcome, evidence, text = attempt("think=true", url, think, headers, "ollama")
+        if outcome == "accepted" and evidence:
+            native: dict = {name: True for name in EFFORT_LEVELS[1:]}
+            level_outcome, level_evidence, _ = attempt("think=high", url, {**think, "think": "high"}, headers, "ollama")
+            if level_outcome == "accepted" and level_evidence:
+                native = {"low": "low", "medium": "medium", "high": "high", "max": "high"}
+            return done("ollama", native, evidence)
+        if outcome == "error":
+            return fail(text)
+        plain = {key: value for key, value in think.items() if key != "think"}
+        plain_outcome, plain_evidence, plain_text = attempt("plain", url, plain, headers, "ollama")
+        if plain_outcome == "accepted":
+            return done("none", {}, plain_evidence, always=bool(plain_evidence))
+        return fail(plain_text or text)
+    if not is_openai_compat_provider(provider):
+        return fail(f"provider {provider or '(unknown)'} has no reasoning probe")
+    url = endpoint or complete_chat_endpoint(base)
+    if not url:
+        return fail("no endpoint configured")
+    headers = dict(cfg.get("headers") or {})
+    if api_key and "authorization" not in {key.lower() for key in headers}:
+        headers["Authorization"] = f"Bearer {api_key}"
+    token_field = ["max_tokens"]
+
+    def ask(label: str, extra: dict) -> tuple[str, str, str]:
+        payload = {"model": model, "messages": messages, "stream": False,
+                   token_field[0]: EFFORT_PROBE_OUTPUT_TOKENS, **extra}
+        outcome, evidence, text = attempt(label, url, payload, headers, "openai")
+        if outcome == "rejected" and token_field[0] == "max_tokens" and "max_tokens" in text.lower():
+            # Some reasoning models only take max_completion_tokens.
+            token_field[0] = "max_completion_tokens"
+            payload.pop("max_tokens", None)
+            payload["max_completion_tokens"] = EFFORT_PROBE_OUTPUT_TOKENS
+            outcome, evidence, text = attempt(label + " (max_completion_tokens)", url, payload, headers, "openai")
+        return outcome, evidence, text
+
+    glm_first = normalize_openai_compat_provider_name(provider) == "glm"
+    for dialect in (("glm", "openai") if glm_first else ("openai", "glm")):
+        if dialect == "openai":
+            outcome, evidence, text = ask("reasoning_effort=low", {"reasoning_effort": "low"})
+            if outcome == "error":
+                return fail(text)
+            if outcome != "accepted":
+                continue
+            if not evidence:
+                invalid_outcome, _, invalid_text = ask("reasoning_effort=invalid", {"reasoning_effort": "clouds-coder-invalid"})
+                if invalid_outcome == "error":
+                    return fail(invalid_text)
+                evidence = "validated_field" if invalid_outcome == "rejected" else ""
+            if not evidence:
+                continue
+            native: dict = {"low": "low"}
+            for level, value in (("medium", "medium"), ("high", "high"), ("max", "xhigh")):
+                if ask(f"reasoning_effort={value}", {"reasoning_effort": value})[0] == "accepted":
+                    native[level] = value
+            if "max" not in native and "high" in native:
+                native["max"] = "high"
+            return done("openai", native, evidence)
+        outcome, evidence, text = ask("thinking.type=enabled", {"thinking": {"type": "enabled"}})
+        if outcome == "error":
+            return fail(text)
+        if outcome == "accepted" and evidence:
+            return done("glm", {"off": "disabled", **{name: "enabled" for name in EFFORT_LEVELS[1:]}}, evidence)
+    plain_outcome, plain_evidence, plain_text = ask("plain", {})
+    if plain_outcome == "accepted":
+        return done("none", {}, plain_evidence, always=bool(plain_evidence))
+    return fail(plain_text)
+
+# split-source: order=977 original-lines=14905-14921 hash=2aa00ae0ca2497f4
+
+
+def model_reasoning_probe_configure(path: object) -> None:
+    """Load saved probe results and save new ones to ``path`` (None keeps them in memory)."""
+    target = Path(path) if path else None
+    entries: dict = {}
+    if target is not None and target.is_file():
+        try:
+            raw = json.loads(target.read_text(encoding="utf-8"))
+            rows = raw.get("entries") if isinstance(raw, dict) else {}
+            entries = {str(k): dict(v) for k, v in (rows or {}).items() if isinstance(v, dict)}
+        except Exception:
+            entries = {}
+    with EFFORT_PROBE_LOCK:
+        EFFORT_PROBE_STATE["path"] = str(target) if target is not None else ""
+        EFFORT_PROBE_STATE["entries"] = entries
+        EFFORT_PROBE_STATE["running"] = {}
+
+# split-source: order=978 original-lines=14922-14932 hash=819b68c6459830fb
+
+
+def model_reasoning_probe_lookup(key: str) -> dict:
+    """Return a copy of the saved result for ``key``; "running" marks a probe in flight."""
+    with EFFORT_PROBE_LOCK:
+        entry = EFFORT_PROBE_STATE["entries"].get(str(key or ""))
+        running = str(key or "") in EFFORT_PROBE_STATE["running"]
+    out = dict(entry) if isinstance(entry, dict) else {}
+    if running:
+        out["running"] = True
+    return out
+
+# split-source: order=979 original-lines=14933-14961 hash=a6d0becedf53228c
+
+
+def model_reasoning_probe_record(key: str, result: dict) -> dict:
+    """Save a finished probe. A failed re-check keeps the last good result."""
+    key = str(key or "")
+    with EFFORT_PROBE_LOCK:
+        entries = EFFORT_PROBE_STATE["entries"]
+        previous = entries.get(key) if isinstance(entries.get(key), dict) else {}
+        if result.get("status") != "ok" and previous.get("status") == "ok":
+            entry = {**previous, "last_error": str(result.get("error", "") or ""),
+                     "last_error_at": float(result.get("probed_at") or now_ts())}
+        else:
+            entry = dict(result)
+        entries[key] = entry
+        if len(entries) > EFFORT_PROBE_MAX_ENTRIES:
+            for old in sorted(entries, key=lambda k: float(entries[k].get("probed_at") or 0.0))[:len(entries) - EFFORT_PROBE_MAX_ENTRIES]:
+                entries.pop(old, None)
+        path = EFFORT_PROBE_STATE["path"]
+        if path:
+            try:
+                target = Path(path)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                tmp = target.with_name(target.name + ".tmp")
+                tmp.write_text(json.dumps({"version": 1, "entries": entries}, ensure_ascii=False, indent=1), encoding="utf-8")
+                os.chmod(tmp, 0o600)
+                os.replace(tmp, target)
+            except Exception:
+                pass
+    return dict(entry)
+
+# split-source: order=980 original-lines=14962-14997 hash=7181a257de028d74
+
+
+def model_reasoning_probe_start(key: str, config: dict, *, force: bool = False, post=None, wait: bool = False) -> dict:
+    """Start one background probe for ``key`` unless a result exists (or one is running).
+
+    ``force`` re-checks a model that already has a result. ``wait`` runs the
+    probe in the calling thread, for tests and scripts.
+    """
+    key = str(key or "")
+    if not key:
+        return {}
+    with EFFORT_PROBE_LOCK:
+        busy = key in EFFORT_PROBE_STATE["running"]
+        known = isinstance(EFFORT_PROBE_STATE["entries"].get(key), dict)
+        start = not busy and (force or not known)
+        if start:
+            EFFORT_PROBE_STATE["running"][key] = now_ts()
+    if not start:
+        return model_reasoning_probe_lookup(key)
+
+    def worker() -> None:
+        try:
+            result = model_reasoning_probe(config, post=post)
+        except Exception as exc:
+            result = {"status": "error", "error": trim(f"{type(exc).__name__}: {exc}", 240), "probed_at": now_ts()}
+        try:
+            model_reasoning_probe_record(key, result)
+        finally:
+            with EFFORT_PROBE_LOCK:
+                EFFORT_PROBE_STATE["running"].pop(key, None)
+
+    if wait:
+        worker()
+    else:
+        threading.Thread(target=worker, name="reasoning-probe", daemon=True).start()
+    return model_reasoning_probe_lookup(key)
+
+# split-source: order=981 original-lines=14998-15023 hash=ca0eeb9c2f8f93c8
+
+
+def model_reasoning_probe_public(entry: object) -> dict:
+    """GUI view of a probe result. Holds no credentials."""
+    row = entry if isinstance(entry, dict) else {}
+    if not row:
+        return {"status": "unknown"}
+    out = {
+        "status": "running" if row.get("running") and not row.get("status") else str(row.get("status") or "unknown"),
+        "running": bool(row.get("running")),
+        "style": str(row.get("style") or "none"),
+        "supported": bool(row.get("supported")),
+        "levels": [str(x) for x in (row.get("levels") or []) if str(x) in EFFORT_ORDER],
+        "native": {str(k): v for k, v in (row.get("native") or {}).items() if str(k) in EFFORT_ORDER},
+        "evidence": str(row.get("evidence") or ""),
+        "always_reasons": bool(row.get("always_reasons")),
+        "probed_at": float(row.get("probed_at") or 0.0),
+        "error": trim(str(row.get("error") or ""), 240),
+        "last_error": trim(str(row.get("last_error") or ""), 240),
+        "requests": len(row.get("trail") or []),
+        "trail": [
+            {"try": str(x.get("try", "")), "status": int(x.get("status") or 0), "outcome": str(x.get("outcome", ""))}
+            for x in (row.get("trail") or [])[:12] if isinstance(x, dict)
+        ],
+    }
+    return out
+
+# split-source: order=982 original-lines=15024-15037 hash=1a7bd952d5b02124
+
+
+def model_reasoning_probe_capabilities(key: str) -> dict:
+    """Capabilities a finished probe proved for ``key``; {} when there is no usable result."""
+    entry = model_reasoning_probe_lookup(key) if key else {}
+    if entry.get("status") != "ok":
+        return {}
+    style = str(entry.get("style") or "none")
+    return {
+        "reasoning_supported": style != "none",
+        "reasoning_style": style,
+        "effort_native": dict(entry.get("native") or {}),
+        "effort_levels": [str(x) for x in (entry.get("levels") or [])],
+    }
+
+# split-source: order=983 original-lines=15038-15056 hash=295e33cfad729bd0
 
 def openai_compat_probe_headers(provider: str, api_key: str = "") -> dict[str, str]:
     raw_provider = str(provider or "").strip().lower().replace("-", "_")
@@ -615,7 +1081,7 @@ def openai_compat_probe_headers(provider: str, api_key: str = "") -> dict[str, s
         headers.setdefault("X-Title", "Clouds Coder")
     return headers
 
-# split-source: order=936 original-lines=14339-14372 hash=1abf019732b65984
+# split-source: order=984 original-lines=15057-15090 hash=1abf019732b65984
 
 def openai_compat_model_list_urls(endpoint_or_base: str, provider: str = "") -> list[str]:
     base = extract_base_url(endpoint_or_base).rstrip("/")
@@ -651,7 +1117,7 @@ def openai_compat_model_list_urls(endpoint_or_base: str, provider: str = "") -> 
         out.append(url)
     return out
 
-# split-source: order=937 original-lines=14373-14387 hash=c9c6503140863a55
+# split-source: order=985 original-lines=15091-15105 hash=c9c6503140863a55
 
 
 def anthropic_model_list_url(endpoint_or_base: str) -> str:
@@ -668,7 +1134,7 @@ def anthropic_model_list_url(endpoint_or_base: str) -> str:
         return base + "/models"
     return base + "/v1/models"
 
-# split-source: order=938 original-lines=14388-14422 hash=62d57a511ae77d05
+# split-source: order=986 original-lines=15106-15140 hash=62d57a511ae77d05
 
 def extract_openai_compat_model_ids(payload: object) -> list[str]:
     out: list[str] = []
@@ -705,7 +1171,7 @@ def extract_openai_compat_model_ids(payload: object) -> list[str]:
     _walk(payload, 0)
     return out
 
-# split-source: order=939 original-lines=14423-14502 hash=39722d42d270d76c
+# split-source: order=987 original-lines=15141-15220 hash=39722d42d270d76c
 
 
 def extract_openai_compat_model_records(payload: object) -> list[dict]:
@@ -787,15 +1253,15 @@ def extract_openai_compat_model_records(payload: object) -> list[dict]:
     walk(payload)
     return records
 
-# split-source: order=940 original-lines=14503-14505 hash=f510f7fa62bb9c96
+# split-source: order=988 original-lines=15221-15223 hash=f510f7fa62bb9c96
 
 
 _PROVIDER_MODEL_CACHE_LOCK = threading.Lock()
 
-# split-source: order=941 original-lines=14506-14506 hash=fd12c2e776ffc328
+# split-source: order=989 original-lines=15224-15224 hash=fd12c2e776ffc328
 _PROVIDER_MODEL_CACHE: dict[str, dict] = {}
 
-# split-source: order=942 original-lines=14507-14580 hash=bd11795609769247
+# split-source: order=990 original-lines=15225-15298 hash=bd11795609769247
 
 
 def _fetch_provider_models_cached(
@@ -871,7 +1337,7 @@ def _fetch_provider_models_cached(
                 "models": records or previous.get("models", cached_models),
             }
 
-# split-source: order=943 original-lines=14581-14648 hash=c7683721fb27e656
+# split-source: order=991 original-lines=15299-15366 hash=c7683721fb27e656
 
 
 def probe_provider_models(
@@ -941,7 +1407,7 @@ def probe_provider_models(
         models = row.get("models", []) if isinstance(row, dict) else []
     return [dict(x) for x in models if isinstance(x, dict)]
 
-# split-source: order=951 original-lines=14825-14838 hash=267da5b275a37edb
+# split-source: order=999 original-lines=15552-15565 hash=267da5b275a37edb
 
 # ============================================================================
 # Architecture / 架构 / アーキテクチャ
@@ -957,7 +1423,7 @@ def _is_http_url(text: str) -> bool:
     except Exception:
         return False
 
-# split-source: order=952 original-lines=14839-14856 hash=cf2e2cc8977a7264
+# split-source: order=1000 original-lines=15566-15583 hash=cf2e2cc8977a7264
 
 def _resolve_local_path(raw: str, base_dir: Path) -> Path:
     src = str(raw or "").strip()

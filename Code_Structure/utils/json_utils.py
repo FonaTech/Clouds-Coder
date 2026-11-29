@@ -8,13 +8,13 @@ from __future__ import annotations
 # split-source: order=175 original-lines=5279-5279 hash=48865d9a7490efb5
 JSON_FSYNC_ENABLED = str(os.getenv("AGENT_JSON_FSYNC", "true") or "true").strip().lower() not in {"0", "false", "no", "off"}
 
-# split-source: order=795 original-lines=9536-9539 hash=e1513981a13c723f
+# split-source: order=821 original-lines=9810-9813 hash=e1513981a13c723f
 
 def json_dumps(obj: object, *, indent: int | None = None, ensure_ascii: bool = False) -> str:
     raw = json.dumps(obj, ensure_ascii=ensure_ascii, indent=indent)
     return escape_invalid_utf8_text(raw)
 
-# split-source: order=873 original-lines=13266-13276 hash=5307c5450c8ad587
+# split-source: order=899 original-lines=13540-13550 hash=5307c5450c8ad587
 
 def parse_tool_arguments(raw: object) -> dict:
     if isinstance(raw, dict):
@@ -27,7 +27,7 @@ def parse_tool_arguments(raw: object) -> dict:
             return {}
     return {}
 
-# split-source: order=874 original-lines=13277-13331 hash=ba4ea688566de9b0
+# split-source: order=900 original-lines=13551-13605 hash=ba4ea688566de9b0
 
 def repair_truncated_json_object(raw: object) -> str:
     src = str(raw or "").strip()
@@ -84,7 +84,7 @@ def repair_truncated_json_object(raw: object) -> str:
     src = re.sub(r",(\s*[}\]])", r"\1", src)
     return src.strip()
 
-# split-source: order=875 original-lines=13332-13363 hash=7d2fb800ce2aba73
+# split-source: order=901 original-lines=13606-13637 hash=7d2fb800ce2aba73
 
 def parse_tool_arguments_with_error(raw: object) -> tuple[dict, str]:
     if isinstance(raw, dict):
@@ -118,7 +118,7 @@ def parse_tool_arguments_with_error(raw: object) -> tuple[dict, str]:
             return {}, f"arguments JSON parse failed: {exc}; raw={brief}"
     return {}, f"unsupported arguments type: {type(raw).__name__}"
 
-# split-source: order=876 original-lines=13364-13369 hash=0edae7a6e375829d
+# split-source: order=902 original-lines=13638-13643 hash=0edae7a6e375829d
 
 def _is_valid_json_object(text: object) -> bool:
     try:
@@ -126,7 +126,7 @@ def _is_valid_json_object(text: object) -> bool:
     except Exception:
         return False
 
-# split-source: order=877 original-lines=13370-13393 hash=fd22a71d21becf3d
+# split-source: order=903 original-lines=13644-13667 hash=fd22a71d21becf3d
 
 def _scan_top_level_json_objects(text: str) -> list[str]:
     """Return every top-level {...} substring in text that decodes to an object.
@@ -152,7 +152,7 @@ def _scan_top_level_json_objects(text: str) -> list[str]:
             i = end if end > i else i + 1
     return out
 
-# split-source: order=878 original-lines=13394-13438 hash=a020af34209979c8
+# split-source: order=904 original-lines=13668-13712 hash=a020af34209979c8
 
 def reconstruct_streamed_tool_args(fragments: object) -> str:
     """Rebuild a tool call's argument JSON from the per-delta fragments captured
@@ -199,7 +199,7 @@ def reconstruct_streamed_tool_args(fragments: object) -> str:
     # (5) genuinely truncated/garbled: hand the concatenation to repair downstream.
     return joined
 
-# split-source: order=899 original-lines=13793-13799 hash=107b133e877d9d78
+# split-source: order=925 original-lines=14067-14073 hash=107b133e877d9d78
 
 def parse_json_object(text: str, default: dict | None = None) -> dict:
     try:
@@ -208,7 +208,7 @@ def parse_json_object(text: str, default: dict | None = None) -> dict:
     except Exception:
         return default or {}
 
-# split-source: order=900 original-lines=13800-13834 hash=c23580720ab4cb1e
+# split-source: order=926 original-lines=14074-14108 hash=c23580720ab4cb1e
 
 def decode_model_json_object(text: object) -> dict:
     """Accept one complete JSON object; never salvage a nested partial object."""
@@ -245,7 +245,7 @@ def decode_model_json_object(text: object) -> dict:
         raise ValueError("json_root_is_not_object")
     return result
 
-# split-source: order=902 original-lines=13839-13902 hash=6e462b325f50cf41
+# split-source: order=928 original-lines=14113-14176 hash=6e462b325f50cf41
 
 
 def standard_model_json_object(text: object) -> dict:
@@ -311,7 +311,7 @@ def standard_model_json_object(text: object) -> dict:
     # Reject NaN/Infinity and non-JSON types instead of silently converting them.
     return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
 
-# split-source: order=903 original-lines=13903-13919 hash=bcfb704406cb7e1b
+# split-source: order=929 original-lines=14177-14193 hash=bcfb704406cb7e1b
 
 
 def semantic_json_repair_request(contract: str, damaged: str, reason: str) -> tuple[str, list[dict]]:
@@ -330,7 +330,7 @@ def semantic_json_repair_request(contract: str, damaged: str, reason: str) -> tu
         "request": str(contract), "damaged_output": str(damaged), "parse_diagnostic": str(reason)[:200],
     })}]
 
-# split-source: order=904 original-lines=13920-13949 hash=a73fa2d0c685698b
+# split-source: order=930 original-lines=14194-14223 hash=a73fa2d0c685698b
 
 
 def validate_semantic_json_repair(text: object, damaged: object = "", *, preserve_all_values: bool = False) -> dict:
@@ -362,7 +362,7 @@ def validate_semantic_json_repair(text: object, damaged: object = "", *, preserv
     preserve(value)
     return value
 
-# split-source: order=906 original-lines=14002-14026 hash=7a158faf4c06a6e0
+# split-source: order=932 original-lines=14276-14300 hash=7a158faf4c06a6e0
 
 
 def extract_json_object_from_text(text: str, default: dict | None = None) -> dict:
@@ -389,7 +389,7 @@ def extract_json_object_from_text(text: str, default: dict | None = None) -> dic
             return obj
     return default or {}
 
-# split-source: order=962 original-lines=16297-16303 hash=447a2de5bc82a133
+# split-source: order=1010 original-lines=17024-17030 hash=447a2de5bc82a133
 
 def _json_default_copy(default: object) -> object:
     if isinstance(default, dict):
@@ -398,7 +398,7 @@ def _json_default_copy(default: object) -> object:
         return list(default)
     return default
 
-# split-source: order=963 original-lines=16304-16325 hash=3bf3649f6416e766
+# split-source: order=1011 original-lines=17031-17052 hash=3bf3649f6416e766
 
 def _read_json_file(path: Path, default: object) -> object:
     bak = path.with_name(f"{path.name}.bak")
@@ -422,7 +422,7 @@ def _read_json_file(path: Path, default: object) -> object:
         return obj
     return _json_default_copy(default)
 
-# split-source: order=964 original-lines=16326-16354 hash=a8537823069e1ffa
+# split-source: order=1012 original-lines=17053-17081 hash=a8537823069e1ffa
 
 def _write_json_file(path: Path, obj: object):
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1259 original-lines=125975-137563 hash=1f816a1e61e286f3
+# split-source: order=1309 original-lines=128001-139827 hash=c8f1553bcb72e3b6
 
 
 class AppContext:
@@ -1135,6 +1135,17 @@ class AppContext:
         except Exception:
             pass
         self.admin_config_path = self.admin_state_root / ADMIN_CONFIG_FILENAME
+        self.system_language_path = self.admin_state_root / SYSTEM_LANGUAGE_FILENAME
+        self.system_language_lock = threading.Lock()
+        # Reasoning-probe results are shared by all users of one server.
+        model_reasoning_probe_configure(self.admin_state_root / EFFORT_PROBE_FILENAME)
+        # Precedence: Admin system language > --language > host OS language > English.
+        self.startup_language = self.default_language
+        self.startup_language_source = "launch"
+        self.system_language_setting = UI_LANGUAGE_AUTO
+        self.system_language_updated_at = 0.0
+        self.system_language_override_at = 0.0
+        self._load_system_language_setting()
         self.admin_token_path = self.admin_state_root / "admin.token"
         self.admin_auth = AdminAuthStore(self.admin_state_root / ADMIN_AUTH_FILENAME)
         self.skills_studio = SkillsStudioStore(
@@ -1535,7 +1546,7 @@ class AppContext:
 
     def admin_config_payload(self) -> dict:
         with self.admin_config_lock:
-            stored = _read_json_file(self.admin_config_path, {})
+            stored = _admin_upgrade_stored_config(_read_json_file(self.admin_config_path, {}))
             draft_raw = stored.get("draft", self.admin_active_config) if isinstance(stored, dict) else self.admin_active_config
             defaults_raw = stored.get("defaults", self.admin_initial_config) if isinstance(stored, dict) else self.admin_initial_config
             draft, draft_errors = _admin_coerce_config(draft_raw)
@@ -1572,7 +1583,7 @@ class AppContext:
         if errors:
             return {"ok": False, "errors": errors, "config": clean, "effective_ports": ports}
         with self.admin_config_lock:
-            current = _read_json_file(self.admin_config_path, {})
+            current = _admin_upgrade_stored_config(_read_json_file(self.admin_config_path, {}))
             current_draft, _ = _admin_coerce_config(current.get("draft", self.admin_active_config) if isinstance(current, dict) else self.admin_active_config)
             current_defaults, _ = _admin_coerce_config(current.get("defaults", self.admin_initial_config) if isinstance(current, dict) else self.admin_initial_config)
             current_draft.pop("_effective_ports", None)
@@ -1585,7 +1596,8 @@ class AppContext:
             if expected_revision and not hmac.compare_digest(str(expected_revision), current_revision):
                 return {"ok": False, "conflict": True, "error": "startup config changed; reload before saving", "revision": current_revision}
             defaults = current.get("defaults", self.admin_initial_config) if isinstance(current, dict) else self.admin_initial_config
-            payload = {"version": 1, "draft": clean, "defaults": clean if set_default else defaults, "updated_at": now_ts()}
+            # Version 2: a saved "language" is an explicit Admin choice.
+            payload = {"version": 2, "draft": clean, "defaults": clean if set_default else defaults, "updated_at": now_ts()}
             _write_json_file(self.admin_config_path, payload)
         try:
             os.chmod(self.admin_config_path, 0o600)
@@ -1614,7 +1626,7 @@ class AppContext:
         return self.save_admin_config(values, expected_revision=expected_revision)
 
     def reset_admin_config(self, target: str = "initial") -> dict:
-        current = _read_json_file(self.admin_config_path, {})
+        current = _admin_upgrade_stored_config(_read_json_file(self.admin_config_path, {}))
         if target == "default":
             values = current.get("defaults", self.admin_initial_config) if isinstance(current, dict) else self.admin_initial_config
         else:
@@ -1779,9 +1791,100 @@ class AppContext:
             "skills.html": SKILLS_INDEX_HTML,
             "skills.js": SKILLS_APP_JS,
             "skills-extra.css": SKILLS_EXTRA_CSS,
+            "ide/index.html": IDE_INDEX_HTML,
+            "ide/ide.css": IDE_CSS,
+            "ide/ide.js": IDE_JS,
         }
         self._builtin_web_ui_assets_cache = assets
         return assets
+
+    @staticmethod
+    def _web_ui_content_sha256(data: bytes) -> str:
+        """sha256 with CRLF folded to LF, so a git autocrlf checkout on Windows
+        still counts as an unedited export."""
+        return hashlib.sha256(bytes(data or b"").replace(b"\r\n", b"\n")).hexdigest()
+
+    def _builtin_web_ui_export_payloads(self) -> dict[str, tuple[bytes, str]]:
+        """Return {name: (utf-8 bytes, sha256)} for every exportable built-in file.
+
+        Built on demand and not kept, so the server does not hold a second
+        copy of the UI bytes; only the hashes are cached.
+        """
+        payloads: dict[str, tuple[bytes, str]] = {}
+        for name, content in self._builtin_web_ui_assets().items():
+            data = safe_utf8_bytes(content)
+            payloads[name] = (data, self._web_ui_content_sha256(data))
+        self._builtin_web_ui_export_hash_cache = {n: h for n, (_d, h) in payloads.items()}
+        return payloads
+
+    def _builtin_web_ui_export_hashes(self) -> dict[str, str]:
+        cached = getattr(self, "_builtin_web_ui_export_hash_cache", None)
+        if isinstance(cached, dict) and cached:
+            return cached
+        return {n: h for n, (_d, h) in self._builtin_web_ui_export_payloads().items()}
+
+    @staticmethod
+    def _web_ui_file_role(name: str) -> str:
+        if name.startswith("ide/"):
+            return "ide"
+        if name.startswith("skills"):
+            return "skills"
+        return "agent"
+
+    @staticmethod
+    def _web_ui_file_sha256(fp: Path) -> str:
+        try:
+            return hashlib.sha256(fp.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        except Exception:
+            return ""
+
+    def _read_web_ui_export_manifest(self, root: Path) -> dict:
+        txt = try_read_text(root / WEB_UI_EXPORT_MANIFEST, max_bytes=1_000_000)
+        if not txt:
+            return {}
+        try:
+            data = json.loads(txt)
+        except Exception:
+            return {}
+        if not isinstance(data, dict) or not isinstance(data.get("files"), dict):
+            return {}
+        return data
+
+    def web_ui_export_state(self, ui_dir: Path | str | None = None) -> dict:
+        """Compare an exported WebUI folder with the built-in assets.
+
+        Each file is "current" (same as built-in), "outdated" (an unmodified
+        older export that --export_web_ui refreshes), "customized" (edited, or
+        exported before manifests existed) or "missing".
+        """
+        root = resolve_web_ui_dir_path(str(ui_dir or getattr(self, "web_ui_dir", "") or DEFAULT_WEB_UI_DIR), self.workspace)
+        manifest = self._read_web_ui_export_manifest(root) if root.is_dir() else {}
+        baseline = manifest.get("files", {}) if manifest else {}
+        files: dict[str, str] = {}
+        for name, current_hash in self._builtin_web_ui_export_hashes().items():
+            fp = self._resolve_external_web_ui_file(root, name) if root.is_dir() else None
+            if not fp:
+                files[name] = "missing"
+                continue
+            disk_hash = self._web_ui_file_sha256(fp)
+            prev = baseline.get(name) if isinstance(baseline.get(name), dict) else {}
+            if disk_hash == current_hash:
+                files[name] = "current"
+            elif prev and disk_hash == str(prev.get("sha256", "")):
+                files[name] = "outdated"
+            else:
+                files[name] = "customized"
+        return {
+            "dir": str(root),
+            "manifest": bool(manifest),
+            "manifest_app_version": str(manifest.get("app_version", "") or "") if manifest else "",
+            "manifest_shell": str(manifest.get("shell", "") or "") if manifest else "",
+            "builtin_shell": WEB_UI_SHELL_VERSION,
+            "files": files,
+            "outdated": [n for n, s in files.items() if s == "outdated"],
+            "customized": [n for n, s in files.items() if s == "customized"],
+            "missing": [n for n, s in files.items() if s == "missing"],
+        }
 
     def _resolve_external_web_ui_file(self, root: Path, name: str) -> Path | None:
         candidates = [root / name, root / "frontend" / name]
@@ -1834,6 +1937,10 @@ class AppContext:
             if txt is None or any(marker not in txt for marker in markers):
                 out["errors"].append(f"missing_application_store_contract:{name}")
         out["ok"] = not out["missing_files"] and not out["errors"]
+        try:
+            out["export_state"] = self.web_ui_export_state(root)
+        except Exception as exc:
+            out["export_state"] = {"error": str(exc)}
         return out
 
     def _load_external_web_ui_assets(self, resolved_files: dict) -> tuple[dict[str, str], list[str]]:
@@ -1849,28 +1956,91 @@ class AppContext:
         return assets, errs
 
     def export_builtin_web_ui(self, ui_dir: Path, overwrite: bool = False) -> dict:
+        """Export the built-in agent, skills and IDE pages to ui_dir.
+
+        web_ui.manifest.json records the sha256 of the built-in content last
+        written to each path. A later export refreshes files that still match
+        that hash, so an unedited export follows the built-in UI without
+        --export_web_ui_force. Files that were edited, or that predate the
+        manifest, are kept unless overwrite is set; a forced overwrite first
+        copies them to .export_backups/<timestamp>/.
+        """
         root = resolve_web_ui_dir_path(str(ui_dir), self.workspace)
         root.mkdir(parents=True, exist_ok=True)
-        assets = self._builtin_web_ui_assets()
-        written: list[str] = []
+        payloads = self._builtin_web_ui_export_payloads()
+        old_manifest = self._read_web_ui_export_manifest(root)
+        baseline = old_manifest.get("files", {}) if old_manifest else {}
+        created: list[str] = []
+        updated: list[str] = []
+        unchanged: list[str] = []
         skipped: list[str] = []
+        backups: list[str] = []
         errors: list[str] = []
-        for name, content in assets.items():
+        manifest_files: dict[str, dict] = {}
+        backup_root = root / WEB_UI_EXPORT_BACKUP_DIR / time.strftime("%Y%m%d-%H%M%S")
+        for name, (data, new_hash) in payloads.items():
             fp = root / name
+            prev = baseline.get(name) if isinstance(baseline.get(name), dict) else {}
+            entry = {"sha256": new_hash, "bytes": len(data), "role": self._web_ui_file_role(name)}
             try:
-                if fp.exists() and not overwrite:
-                    skipped.append(str(fp))
-                    continue
-                fp.parent.mkdir(parents=True, exist_ok=True)
-                fp.write_text(escape_invalid_utf8_text(content), encoding="utf-8")
-                written.append(str(fp))
+                if fp.exists():
+                    disk_hash = self._web_ui_file_sha256(fp)
+                    if disk_hash == new_hash:
+                        unchanged.append(str(fp))
+                        manifest_files[name] = entry
+                        continue
+                    pristine = bool(prev) and disk_hash == str(prev.get("sha256", ""))
+                    if not pristine and not overwrite:
+                        skipped.append(str(fp))
+                        if prev:
+                            manifest_files[name] = dict(prev)
+                        continue
+                    if not pristine:
+                        bak = backup_root / name
+                        bak.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(fp, bak)
+                        backups.append(str(bak))
+                    fp.write_bytes(data)
+                    updated.append(str(fp))
+                else:
+                    fp.parent.mkdir(parents=True, exist_ok=True)
+                    fp.write_bytes(data)
+                    created.append(str(fp))
+                manifest_files[name] = entry
             except Exception as exc:
                 errors.append(f"{name}:{exc}")
+                if prev:
+                    manifest_files[name] = dict(prev)
+        manifest = {
+            "format": WEB_UI_EXPORT_FORMAT_VERSION,
+            "generator": "Clouds-Coder",
+            "app_version": APP_VERSION,
+            "contract": WEB_UI_APPLICATION_CONTRACT_VERSION,
+            "shell": WEB_UI_SHELL_VERSION,
+            "exported_at": now_ts(),
+            "files": manifest_files,
+            "note": (
+                "sha256 is the built-in content last exported to each path. "
+                "--export_web_ui refreshes files that still match it and keeps files you edited; "
+                "--export_web_ui_force overwrites edited files after copying them to "
+                f"{WEB_UI_EXPORT_BACKUP_DIR}/."
+            ),
+        }
+        manifest_path = root / WEB_UI_EXPORT_MANIFEST
+        try:
+            manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        except Exception as exc:
+            errors.append(f"{WEB_UI_EXPORT_MANIFEST}:{exc}")
         return {
             "ok": not errors,
             "dir": str(root),
-            "written": written,
+            "manifest": str(manifest_path),
+            "written": created + updated,
+            "created": created,
+            "updated": updated,
+            "unchanged": unchanged,
             "skipped": skipped,
+            "backups": backups,
             "errors": errors,
         }
 
@@ -1956,8 +2126,8 @@ class AppContext:
         return self.web_ui_status()
 
     def _web_ui_asset(self, name: str) -> str:
-        if self.web_ui_external_enabled:
-            v = str(self.web_ui_assets_override.get(name, "") or "")
+        if getattr(self, "web_ui_external_enabled", False):
+            v = str((getattr(self, "web_ui_assets_override", None) or {}).get(name, "") or "")
             if v:
                 return v
         return str(self._builtin_web_ui_assets().get(name, "") or "")
@@ -2008,19 +2178,19 @@ class AppContext:
 
     def web_ui_ide_index_html(self) -> str:
         revision = hashlib.sha256(
-            safe_utf8_bytes(f"{IDE_CSS}\0{IDE_JS}")
+            safe_utf8_bytes(f"{self.web_ui_ide_style_css()}\0{self.web_ui_ide_js()}")
         ).hexdigest()[:12]
         return (
-            IDE_INDEX_HTML
+            (self._web_ui_asset("ide/index.html") or IDE_INDEX_HTML)
             .replace('href="/assets/ide.css"', f'href="/assets/ide.css?v={revision}"')
             .replace('src="/assets/ide.js"', f'src="/assets/ide.js?v={revision}"')
         )
 
     def web_ui_ide_style_css(self) -> str:
-        return IDE_CSS
+        return self._web_ui_asset("ide/ide.css") or IDE_CSS
 
     def web_ui_ide_js(self) -> str:
-        return IDE_JS
+        return self._web_ui_asset("ide/ide.js") or IDE_JS
 
     def _ide_mounts_path(self, user_id: str) -> Path:
         return self.user_root(user_id) / "ide_mounts.json"
@@ -10045,6 +10215,73 @@ document.addEventListener('DOMContentLoaded', function(){{
         )
         return True
 
+    def _load_system_language_setting(self) -> None:
+        raw = _read_json_file(self.system_language_path, {})
+        raw = raw if isinstance(raw, dict) else {}
+        choice = str(raw.get("language", "") or "").strip()
+        self.system_language_setting = choice if choice in UI_LANGUAGE_LABELS else UI_LANGUAGE_AUTO
+        try:
+            self.system_language_updated_at = max(0.0, float(raw.get("updated_at") or 0.0))
+            self.system_language_override_at = max(0.0, float(raw.get("override_at") or 0.0))
+        except (TypeError, ValueError):
+            self.system_language_updated_at = 0.0
+            self.system_language_override_at = 0.0
+        self.default_language = self._effective_system_language()[0]
+
+    def _effective_system_language(self) -> tuple[str, str]:
+        if self.system_language_setting in UI_LANGUAGE_LABELS:
+            return self.system_language_setting, "admin"
+        return normalize_ui_language(self.startup_language), str(self.startup_language_source or "launch")
+
+    def _distribute_system_language(self) -> None:
+        self.default_language = self._effective_system_language()[0]
+        with self._lock:
+            managers = list(self._session_mgrs.values())
+        for mgr in managers:
+            mgr.apply_system_language(self.default_language, self.system_language_override_at)
+
+    def configure_startup_language(self, language: str, source: str) -> None:
+        self.startup_language = normalize_ui_language(language)
+        self.startup_language_source = str(source or "launch")
+        self._distribute_system_language()
+
+    def set_system_language(self, language: object, *, apply_to_all: bool = False) -> dict:
+        choice = str(language or "").strip()
+        if choice.lower() == UI_LANGUAGE_AUTO:
+            choice = UI_LANGUAGE_AUTO
+        elif choice not in UI_LANGUAGE_LABELS:
+            raise ValueError("language must be auto or one of: " + ", ".join(UI_LANGUAGE_LABELS))
+        with self.system_language_lock:
+            now = now_ts()
+            override_at = now if apply_to_all else self.system_language_override_at
+            _write_json_file(self.system_language_path, {"language": choice, "updated_at": now, "override_at": override_at})
+            self.system_language_setting = choice
+            self.system_language_updated_at = now
+            self.system_language_override_at = override_at
+            self._distribute_system_language()
+        return self.system_language_payload()
+
+    def system_language_payload(self) -> dict:
+        language, source = self._effective_system_language()
+        with self._lock:
+            managers = list(self._session_mgrs.values())
+        following = sum(1 for mgr in managers if mgr.language_follows_system())
+        return {
+            "ok": True,
+            "language": language,
+            "setting": self.system_language_setting,
+            "source": source,
+            "startup_language": normalize_ui_language(self.startup_language),
+            "startup_source": str(self.startup_language_source or "launch"),
+            "detected": detect_system_ui_language(),
+            "updated_at": float(self.system_language_updated_at),
+            "override_at": float(self.system_language_override_at),
+            "users_loaded": len(managers),
+            "users_following": following,
+            "users_own_choice": len(managers) - following,
+            "supported_languages": supported_ui_languages_payload(),
+        }
+
     def manager_for_user(self, user_id: str) -> SessionManager:
         with self._lock:
             if user_id in self._session_mgrs:
@@ -10139,6 +10376,7 @@ document.addEventListener('DOMContentLoaded', function(){{
                     "[web-agent] lazy user LLM config sync failed "
                     f"(user={user_id}, error={trim(str(exc), 180)})"
                 )
+            mgr.apply_system_language(self.default_language, self.system_language_override_at)
             self._session_mgrs[user_id] = mgr
             return mgr
 

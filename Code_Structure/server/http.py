@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=713 original-lines=7536-7547 hash=6073888fd5937940
+# split-source: order=730 original-lines=7674-7685 hash=6073888fd5937940
 
 
 def admin_language_payload(manager: object) -> dict:
@@ -19,12 +19,12 @@ def admin_language_payload(manager: object) -> dict:
         "supported_languages": supported_ui_languages_payload(),
     }
 
-# split-source: order=828 original-lines=10182-10184 hash=ad30cdd414ee4b37
+# split-source: order=854 original-lines=10456-10458 hash=ad30cdd414ee4b37
 
 
 _UI_TRUNCATION_MARKER = "\n…(truncated for UI)"
 
-# split-source: order=829 original-lines=10185-10193 hash=aba447d2c530d053
+# split-source: order=855 original-lines=10459-10467 hash=aba447d2c530d053
 
 
 def _ui_trim_text(value: object, limit: int) -> tuple[str, bool]:
@@ -35,7 +35,7 @@ def _ui_trim_text(value: object, limit: int) -> tuple[str, bool]:
     keep = max(1, limit - len(_UI_TRUNCATION_MARKER))
     return text[:keep] + _UI_TRUNCATION_MARKER, True
 
-# split-source: order=830 original-lines=10194-10254 hash=7ab38ccadacd41cf
+# split-source: order=856 original-lines=10468-10528 hash=7ab38ccadacd41cf
 
 
 def _bounded_ui_value(
@@ -98,7 +98,7 @@ def _bounded_ui_value(
         return out_list, truncated
     return _ui_trim_text(value, text_limit)
 
-# split-source: order=831 original-lines=10255-10306 hash=9ea54ca7928bbed7
+# split-source: order=857 original-lines=10529-10580 hash=9ea54ca7928bbed7
 
 
 def _bounded_ui_row(
@@ -152,7 +152,7 @@ def _bounded_ui_row(
         projected["ui_truncated"] = True
     return projected
 
-# split-source: order=832 original-lines=10307-10355 hash=6a2ea4d9d7a02580
+# split-source: order=858 original-lines=10581-10629 hash=6a2ea4d9d7a02580
 
 
 def _bounded_ui_rows(
@@ -203,7 +203,7 @@ def _bounded_ui_rows(
         selected.reverse()
     return selected, len(selected) < len(source)
 
-# split-source: order=833 original-lines=10356-10400 hash=3b11e1a68491cd75
+# split-source: order=859 original-lines=10630-10674 hash=3b11e1a68491cd75
 
 
 def _enforce_ui_payload_budget(payload: dict, byte_budget: int) -> dict:
@@ -250,7 +250,7 @@ def _enforce_ui_payload_budget(payload: dict, byte_budget: int) -> dict:
                 payload[f"{key}_truncated"] = True
     return payload
 
-# split-source: order=834 original-lines=10401-10456 hash=02abec25163d8472
+# split-source: order=860 original-lines=10675-10730 hash=02abec25163d8472
 
 
 def _apply_lite_snapshot_bounds(payload: dict) -> dict:
@@ -308,7 +308,7 @@ def _apply_lite_snapshot_bounds(payload: dict) -> dict:
     payload["ui_payload_limit_bytes"] = int(LITE_SNAPSHOT_MAX_BYTES)
     return _enforce_ui_payload_budget(payload, LITE_SNAPSHOT_MAX_BYTES)
 
-# split-source: order=1260 original-lines=137564-137603 hash=72f9d812840a61ba
+# split-source: order=1310 original-lines=139828-139867 hash=72f9d812840a61ba
 
 # ============================================================================
 # Architecture / 架构 / アーキテクチャ
@@ -350,7 +350,7 @@ class AgentHTTPServer(ThreadingHTTPServer):
                 return
             raise
 
-# split-source: order=1263 original-lines=138805-140736 hash=58bc8e0ad086ccb2
+# split-source: order=1313 original-lines=141069-143054 hash=3d51944183ef5d0a
 
 
 # Request router: serves chat APIs, admin APIs, SSE streams, asset endpoints,
@@ -408,6 +408,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def _session_mgr(self) -> SessionManager:
         return self.app.manager_for_user(self._user_id())
+
+    @staticmethod
+    def _start_reasoning_probe_quietly(mgr: SessionManager, selection: str, *, session_id: str = "") -> dict:
+        # Selecting a model probes it once in the background; a probe problem
+        # never fails the model switch itself.
+        try:
+            return mgr.start_reasoning_probe(selection, session_id=session_id).get("probe", {})
+        except Exception as exc:
+            return {"status": "error", "error": trim(str(exc), 240)}
 
     def _bearer_token(self) -> str:
         auth = str(self.headers.get("Authorization", "") or "").strip()
@@ -706,6 +715,10 @@ class Handler(BaseHTTPRequestHandler):
             if not self._require_admin(query):
                 return
             return self._send_json(self.app.admin_config_payload())
+        if path == "/api/admin/system-language":
+            if not self._require_admin(query):
+                return
+            return self._send_json(self.app.system_language_payload())
         if path == "/api/admin/evolution/models":
             if not self._require_admin():
                 return
@@ -862,6 +875,8 @@ class Handler(BaseHTTPRequestHandler):
             notice = self.app.liquid_kernel.registry.notice(self._user_id(), device_id or "web-default", "webui")
             return self._send_json({"ok": True, "notice": notice, "active_kernel_version": self.app.liquid_kernel.registry.active_version()})
         mgr = self._session_mgr()
+        if path == "/api/config/effort":
+            return self._send_json(mgr.effort_prefs_payload())
         if path == "/api/config":
             config_lite = _to_bool_like((query.get("lite", ["0"]) or ["0"])[0], default=False)
             skills_port = int(getattr(self.app, "skills_port", 0) or 0)
@@ -898,6 +913,8 @@ class Handler(BaseHTTPRequestHandler):
                         "user_memory_mode": normalize_user_memory_mode(
                             getattr(mgr, "user_memory_mode", DEFAULT_USER_MEMORY_MODE)
                         ),
+                        "language": normalize_ui_language(getattr(mgr, "user_language", DEFAULT_UI_LANGUAGE)),
+                        "language_follows_system": bool(mgr.language_follows_system()),
                     }
                 )
             if config_lite:
@@ -935,6 +952,8 @@ class Handler(BaseHTTPRequestHandler):
                     "thinking": model_cat.get("thinking", mgr.thinking),
                     "response_stream": bool(model_cat.get("response_stream", False)),
                     "language": normalize_ui_language(getattr(mgr, "user_language", DEFAULT_UI_LANGUAGE)),
+                    "language_follows_system": bool(mgr.language_follows_system()),
+                    "system_language": normalize_ui_language(getattr(self.app, "default_language", DEFAULT_UI_LANGUAGE)),
                     "agent_language_preference": agent_language_preference_payload(
                         getattr(mgr, "user_language", DEFAULT_UI_LANGUAGE)
                     ),
@@ -1000,6 +1019,7 @@ class Handler(BaseHTTPRequestHandler):
                     "session_creation_limit": session_creation_limit,
                     "download_js_lib_enabled": bool(getattr(self.app, "js_lib_download_enabled", True)),
                     "chat_upload_frontend_wait_ms": int(CHAT_UPLOAD_FRONTEND_WAIT_MS),
+                    "chat_upload_max_bytes": int(CHAT_UPLOAD_MAX_BYTES),
                     "active_kernel_version": self.app.liquid_kernel.registry.active_version(),
                     "kernel_canary": self.app.liquid_kernel.registry.active_state().get("canary"),
                 }
@@ -1653,6 +1673,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json({"error": str(exc), "session_creation_limit": dict(exc.status or {})}, status=429)
             except Exception as exc:
                 return self._send_json({"error": str(exc)}, status=400)
+        if path == "/api/admin/system-language":
+            if not self._require_admin():
+                return
+            payload = self._read_json()
+            try:
+                return self._send_json(self.app.set_system_language(
+                    payload.get("language", payload.get("lang", "")),
+                    apply_to_all=_to_bool_like(payload.get("apply_to_all", False), default=False),
+                ))
+            except ValueError as exc:
+                return self._send_json({"error": str(exc)}, status=400)
         if path == "/api/admin/config":
             if not self._require_admin():
                 return
@@ -1884,8 +1915,27 @@ class Handler(BaseHTTPRequestHandler):
             if not model:
                 return self._send_json({"error": "model required"}, status=400)
             try:
-                return self._send_json(mgr.set_runtime_model(model, None, normalize_model_runtime_settings(payload)))
+                out = mgr.set_runtime_model(model, None, normalize_model_runtime_settings(payload))
             except Exception as exc:
+                return self._send_json({"error": str(exc)}, status=400)
+            out["reasoning_probe"] = self._start_reasoning_probe_quietly(mgr, model)
+            return self._send_json(out)
+        if path == "/api/config/effort":
+            try:
+                return self._send_json(mgr.set_effort_prefs(self._read_json()))
+            except ValueError as exc:
+                return self._send_json({"error": str(exc)}, status=400)
+        if path == "/api/model-reasoning/probe":
+            payload = self._read_json()
+            try:
+                return self._send_json(mgr.start_reasoning_probe(
+                    str(payload.get("selection", "") or ""),
+                    session_id=str(payload.get("session_id", "") or ""),
+                    force=bool(payload.get("force", False)),
+                ))
+            except KeyError as exc:
+                return self._send_json({"error": str(exc)}, status=404)
+            except ValueError as exc:
                 return self._send_json({"error": str(exc)}, status=400)
         if path == "/api/config/language":
             payload = self._read_json()
@@ -1965,6 +2015,7 @@ class Handler(BaseHTTPRequestHandler):
                 mgr._sync_from_session(sess, apply_to_all=True)
             except Exception as exc:
                 return self._send_json({"error": str(exc)}, status=400)
+            out["reasoning_probe"] = self._start_reasoning_probe_quietly(mgr, selection, session_id=sess.id)
             return self._send_json(out)
         m = re.match(r"^/api/sessions/([^/]+)/config/language$", path)
         if m:
@@ -2064,8 +2115,11 @@ class Handler(BaseHTTPRequestHandler):
                 raw = base64.b64decode(content_b64.encode("ascii"), validate=True)
             except Exception:
                 return self._send_json({"error": "invalid base64 payload"}, status=400)
-            if len(raw) > 20 * 1024 * 1024:
-                return self._send_json({"error": "max upload size is 20MB"}, status=413)
+            if len(raw) > CHAT_UPLOAD_MAX_BYTES:
+                return self._send_json(
+                    {"error": f"max upload size is {CHAT_UPLOAD_MAX_BYTES // (1024 * 1024)}MB"},
+                    status=413,
+                )
             meta = sess.add_upload(filename, raw, mime)
             if isinstance(meta.get("model_catalog"), dict) and not bool(meta.get("model_catalog", {}).get("queued")):
                 try:
@@ -2284,7 +2338,7 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             sess.events.unsubscribe(sub)
 
-# split-source: order=1266 original-lines=141545-141658 hash=79a78cd04af97eeb
+# split-source: order=1316 original-lines=143863-143976 hash=79a78cd04af97eeb
 
 
 class SkillsReviewHandler(_RagAdminAuthMixin, BaseHTTPRequestHandler):
@@ -2400,7 +2454,7 @@ class SkillsReviewHandler(_RagAdminAuthMixin, BaseHTTPRequestHandler):
         if not self._handle_admin_auth_post(path):
             return self._send_json({"error": "not found"}, 404)
 
-# split-source: order=1270 original-lines=143716-144186 hash=e5c3c84a1d0a44ec
+# split-source: order=1320 original-lines=146034-146504 hash=e5c3c84a1d0a44ec
 
 class CollaborationHandler(IdeHandler):
     server_version = "CloudsCoderCollaboration/1.0"

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1149 original-lines=105791-105946 hash=d6b2f4627cd4c34c
+# split-source: order=1199 original-lines=107787-107942 hash=d6b2f4627cd4c34c
 
 SKILLS_INDEX_HTML = """<!doctype html>
 <html lang="zh-CN">
@@ -163,7 +163,7 @@ SKILLS_INDEX_HTML = """<!doctype html>
 </html>
 """
 
-# split-source: order=1150 original-lines=105947-106046 hash=f638f2c553f584a8
+# split-source: order=1200 original-lines=107943-108042 hash=f638f2c553f584a8
 
 SKILLS_EXTRA_CSS = """
 .skills-main{display:grid;grid-template-columns:minmax(280px,330px) minmax(560px,1fr) minmax(390px,500px);gap:12px;height:78vh;min-height:680px;max-height:78vh;align-items:stretch}
@@ -265,7 +265,7 @@ SKILLS_EXTRA_CSS = """
 }
 """
 
-# split-source: order=1151 original-lines=106047-106192 hash=b9236cd0942f4735
+# split-source: order=1201 original-lines=108043-108188 hash=4779c658e82b6d68
 
 SKILLS_APP_JS = """const S={config:null,rules:null,skillScan:{skills_count:0,skills:[],tree:{type:'dir',name:'skills',path:'',children:[]},warnings:[]},flow:{nodes:[],edges:[]},flowZoom:1,selectedNodeId:null,drag:null,linkDrag:null,pan:null,skillMap:{},activeSkillFile:'',uploadReports:[]};
 const ADMIN_TOKEN_KEY='clouds_coder_admin_token';
@@ -324,7 +324,7 @@ Object.assign(I18N['ja'],{
   flow_goal_desc:'対象 Skill の振る舞いを定義します。',flow_inputs_desc:'ユーザー意図、制約、文脈を整理します。',flow_process_desc:'確定的なワークフローへ変換します。',flow_checks_desc:'品質と失敗時処理を検証します。',flow_output_desc:'SKILL.md を生成し ./skills へ注入します。',
   parse_goal_fallback:'目標の振る舞いを定義します。',parse_input_fallback:'ユーザー意図、制約、必要ファイルを収集します。',parse_process_fallback:'明確なツール利用と出力を伴う確定的ワークフローを実行します。',parse_checks_fallback:'出力を検証し、失敗経路を処理し、品質ゲートを適用します。',parse_output_fallback:'最終回答と追跡可能な成果物を生成します。'
 });
-function currentLang(){const c=String(S.config?.language||'').trim();if(c&&I18N[c])return c;return 'zh-CN'}
+function currentLang(){const c=String(S.config?.language||'').trim();if(c&&I18N[c])return c;return 'en'}
 function t(key,vars){const lang=currentLang();const pack=I18N[lang]||I18N['en'];let txt=String((pack&&pack[key])??(I18N['en']&&I18N['en'][key])??key);if(vars&&typeof vars==='object'){for(const [k,v] of Object.entries(vars)){txt=txt.replaceAll('{'+k+'}',String(v??''))}}return txt}
 function setText(id,key){const el=E(id);if(el)el.textContent=t(key)}
 function setPlaceholder(id,key){const el=E(id);if(el)el.placeholder=t(key)}

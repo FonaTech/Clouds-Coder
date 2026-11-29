@@ -5,20 +5,47 @@
 
 from __future__ import annotations
 
-# split-source: order=768 original-lines=9122-9124 hash=745dbe7e9c6ea772
+# split-source: order=785 original-lines=9260-9262 hash=745dbe7e9c6ea772
 
 def now_ts() -> float:
     return time.time()
 
-# split-source: order=769 original-lines=9125-9127 hash=a8196f2cb960defc
+# split-source: order=786 original-lines=9263-9265 hash=a8196f2cb960defc
 
 
 _benign_socket_log_lock = threading.Lock()
 
-# split-source: order=770 original-lines=9128-9128 hash=aae2eb4df5cce110
+# split-source: order=787 original-lines=9266-9266 hash=aae2eb4df5cce110
 _benign_socket_log_state: dict[str, dict[str, float | int]] = {}
 
-# split-source: order=772 original-lines=9144-9164 hash=90391ee449871b43
+# split-source: order=789 original-lines=9282-9306 hash=26688a84c92110ec
+
+
+def is_network_change_socket_error(exc: BaseException | None) -> bool:
+    """Return true when the network under an open connection went away.
+
+    Wi-Fi reconnects, sleep and wake, and DHCP or VPN address changes end
+    open connections with these codes; macOS reports it on recv as
+    EADDRNOTAVAIL (errno 49).  Listening sockets are bound before the socket
+    helpers run, so a wrong --host still fails loudly at startup.
+    """
+    if not isinstance(exc, OSError):
+        return False
+    winerror = int(getattr(exc, "winerror", 0) or 0)
+    if winerror in {10049, 10050, 10051, 10052, 10065}:
+        return True
+    err = int(getattr(exc, "errno", 0) or 0)
+    codes = {
+        int(code)
+        for code in (
+            getattr(errno, name, None)
+            for name in ("EADDRNOTAVAIL", "ENETDOWN", "ENETUNREACH", "ENETRESET", "EHOSTUNREACH", "EHOSTDOWN")
+        )
+        if code
+    }
+    return err in codes
+
+# split-source: order=790 original-lines=9307-9331 hash=e228125e8dd9ae7c
 
 
 def is_benign_socket_error(exc: BaseException | None) -> bool:
@@ -31,6 +58,10 @@ def is_benign_socket_error(exc: BaseException | None) -> bool:
     winerror = int(getattr(exc, "winerror", 0) or 0)
     if winerror in {10038, 10053, 10054, 10057, 10093}:  # 10093 = WSANOTINITIALISED (selector on pipe)
         return True
+    # The client reconnects after a network change, so the connection is
+    # dropped like a reset; swallow_benign_socket_error prints the new address.
+    if is_network_change_socket_error(exc):
+        return True
     err = int(getattr(exc, "errno", 0) or 0)
     benign_errno = {
         int(getattr(errno, "EPIPE", 32)),
@@ -41,7 +72,7 @@ def is_benign_socket_error(exc: BaseException | None) -> bool:
     }
     return err in benign_errno
 
-# split-source: order=773 original-lines=9165-9176 hash=172cf9bd7c8ecaf5
+# split-source: order=791 original-lines=9332-9343 hash=172cf9bd7c8ecaf5
 
 
 def _socket_error_code(exc: BaseException | None) -> str:
@@ -55,7 +86,7 @@ def _socket_error_code(exc: BaseException | None) -> str:
         return f"errno:{err}"
     return str(type(exc).__name__ if exc is not None else "OSError")
 
-# split-source: order=774 original-lines=9177-9213 hash=67186d8b6ed904ee
+# split-source: order=792 original-lines=9344-9380 hash=67186d8b6ed904ee
 
 
 def _log_benign_socket_error_limited(exc: BaseException | None, where: str = ""):
@@ -94,16 +125,18 @@ def _log_benign_socket_error_limited(exc: BaseException | None, where: str = "")
             msg = f"{msg} (+{suppressed} suppressed)"
         print(msg, file=sys.stderr)
 
-# split-source: order=775 original-lines=9214-9220 hash=d0ad563a0b5da477
+# split-source: order=793 original-lines=9381-9389 hash=34738138117df79e
 
 
 def swallow_benign_socket_error(exc: BaseException | None, where: str = "") -> bool:
     if not is_benign_socket_error(exc):
         return False
     _log_benign_socket_error_limited(exc, where)
+    if is_network_change_socket_error(exc):
+        _report_network_change(exc)
     return True
 
-# split-source: order=776 original-lines=9221-9236 hash=1ca16ae8018ba100
+# split-source: order=794 original-lines=9390-9405 hash=1ca16ae8018ba100
 
 
 def normalize_timeout_seconds(
@@ -121,7 +154,7 @@ def normalize_timeout_seconds(
         value = min(value, int(maximum))
     return max(int(minimum), int(value))
 
-# split-source: order=777 original-lines=9237-9248 hash=4e362612a8706766
+# split-source: order=795 original-lines=9406-9417 hash=4e362612a8706766
 
 def detect_local_lan_ip() -> str:
     try:
@@ -135,11 +168,11 @@ def detect_local_lan_ip() -> str:
         pass
     return "127.0.0.1"
 
-# split-source: order=778 original-lines=9249-9250 hash=e4278afeb56c9b4f
+# split-source: order=796 original-lines=9418-9419 hash=e4278afeb56c9b4f
 
 _LOCAL_LAN_IP_CACHE: dict[str, object] = {"ts": 0.0, "ip": ""}
 
-# split-source: order=779 original-lines=9251-9264 hash=ecee909e6f5285b0
+# split-source: order=797 original-lines=9420-9433 hash=ecee909e6f5285b0
 
 def detect_local_lan_ip_cached(max_age_seconds: float = 300.0) -> str:
     now = now_ts()
@@ -155,18 +188,138 @@ def detect_local_lan_ip_cached(max_age_seconds: float = 300.0) -> str:
     _LOCAL_LAN_IP_CACHE["ip"] = ip
     return ip
 
-# split-source: order=799 original-lines=9571-9573 hash=dfed892a107f1c65
+# split-source: order=798 original-lines=9434-9439 hash=4a84023f672d5a44
+
+# Listening ports registered at startup, so a network-change notice can print
+# each service's new LAN address with its port.
+_NETWORK_CHANGE_STATE: dict[str, object] = {
+    "listeners": [], "bind_host": "", "last_ip": "", "watching": False, "notice_ts": 0.0,
+}
+
+# split-source: order=799 original-lines=9440-9440 hash=c506bb68a21ea59d
+_network_change_lock = threading.Lock()
+
+# split-source: order=800 original-lines=9441-9442 hash=c588f5f196d2bb0d
+# A new address can take several seconds to arrive after Wi-Fi reconnects.
+NETWORK_CHANGE_RECHECK_DELAYS = (1.0, 4.0, 10.0, 15.0, 30.0)
+
+# split-source: order=801 original-lines=9443-9443 hash=65aaffea8ffefac5
+NETWORK_CHANGE_NOTICE_INTERVAL_SECONDS = 60.0
+
+# split-source: order=802 original-lines=9444-9457 hash=a12de58c486ce47b
+
+
+def register_network_change_listeners(listeners: object, *, bind_host: str, lan_ip: str) -> None:
+    rows: list[tuple[str, str, int, str]] = []
+    for row in listeners if isinstance(listeners, (list, tuple)) else []:
+        try:
+            label, scheme, port, path = row
+            rows.append((str(label), str(scheme or "http"), int(port), str(path or "")))
+        except Exception:
+            continue
+    with _network_change_lock:
+        _NETWORK_CHANGE_STATE["listeners"] = rows
+        _NETWORK_CHANGE_STATE["bind_host"] = str(bind_host or "").strip()
+        _NETWORK_CHANGE_STATE["last_ip"] = str(lan_ip or "").strip()
+
+# split-source: order=803 original-lines=9458-9465 hash=973164f62a9c131c
+
+
+def _network_change_urls(ip: str, rows: list) -> list[str]:
+    width = max([len(str(row[0])) for row in rows] or [0]) + 1
+    return [
+        f"[network]   {(str(label) + ':').ljust(width)} {scheme}://{ip}:{port}{path}"
+        for label, scheme, port, path in rows
+    ]
+
+# split-source: order=804 original-lines=9466-9517 hash=dbe3dfc329879a84
+
+
+def _network_change_watch(code: str = "", delays: tuple = NETWORK_CHANGE_RECHECK_DELAYS, sleep=time.sleep) -> str:
+    """Re-detect the LAN address after a network change and print one English notice."""
+    try:
+        with _network_change_lock:
+            previous = str(_NETWORK_CHANGE_STATE.get("last_ip", "") or "")
+            bind_host = str(_NETWORK_CHANGE_STATE.get("bind_host", "") or "")
+            rows = list(_NETWORK_CHANGE_STATE.get("listeners") or [])
+        if bind_host in {"127.0.0.1", "localhost", "::1"}:
+            return "loopback"
+        ip = previous
+        for delay in delays:
+            sleep(delay)
+            ip = detect_local_lan_ip()
+            if ip and ip != "127.0.0.1" and ip != previous:
+                break
+        changed = bool(ip and ip != "127.0.0.1" and ip != previous)
+        now = now_ts()
+        with _network_change_lock:
+            if changed:
+                _NETWORK_CHANGE_STATE["last_ip"] = ip
+                _LOCAL_LAN_IP_CACHE.update({"ts": now, "ip": ip})
+            elif now - float(_NETWORK_CHANGE_STATE.get("notice_ts", 0.0) or 0.0) < NETWORK_CHANGE_NOTICE_INTERVAL_SECONDS:
+                return "quiet"
+            _NETWORK_CHANGE_STATE["notice_ts"] = now
+        reason = f" ({code.replace(':', ' ')})" if code else ""
+        bind_all = bind_host in {"0.0.0.0", "::"}
+        if changed:
+            lines = [f"[network] LAN IP address changed: {previous or 'unknown'} -> {ip}{reason}"]
+            if bind_all and rows:
+                lines.append("[network] LAN users can now open:")
+                lines.extend(_network_change_urls(ip, rows))
+            elif bind_host and not bind_all:
+                lines.append(
+                    f"[network] The server is bound to {bind_host}; restart it with --host {ip} "
+                    "or --host 0.0.0.0 to serve the new address."
+                )
+        elif ip == "127.0.0.1" or not ip:
+            lines = [f"[network] A LAN connection was dropped by a network change{reason}. No LAN address is available yet."]
+            if bind_all and rows:
+                lines.append("[network] Local access still works:")
+                lines.extend(_network_change_urls("127.0.0.1", rows))
+        else:
+            first = rows[0] if rows else None
+            where = f"{first[1]}://{ip}:{first[2]}{first[3]}" if first and bind_all else ip
+            lines = [f"[network] A LAN connection was dropped by a network change{reason}. The LAN address is unchanged: {where}"]
+        print("\n".join(lines), flush=True)
+        return "changed" if changed else "unchanged"
+    finally:
+        with _network_change_lock:
+            _NETWORK_CHANGE_STATE["watching"] = False
+
+# split-source: order=805 original-lines=9518-9537 hash=e3ac6f68f1670497
+
+
+def _report_network_change(exc: BaseException | None = None) -> bool:
+    """Start one background re-check of the LAN address; return whether it started."""
+    with _network_change_lock:
+        if _NETWORK_CHANGE_STATE.get("watching"):
+            return False
+        _NETWORK_CHANGE_STATE["watching"] = True
+    try:
+        threading.Thread(
+            target=_network_change_watch,
+            args=(_socket_error_code(exc),),
+            name="network-change-notice",
+            daemon=True,
+        ).start()
+    except Exception:
+        with _network_change_lock:
+            _NETWORK_CHANGE_STATE["watching"] = False
+        return False
+    return True
+
+# split-source: order=825 original-lines=9845-9847 hash=dfed892a107f1c65
 
 def make_id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:8]}"
 
-# split-source: order=800 original-lines=9574-9577 hash=67513f5713af9d3f
+# split-source: order=826 original-lines=9848-9851 hash=67513f5713af9d3f
 
 def sanitize_profile_id(raw: str) -> str:
     pid = re.sub(r"[^A-Za-z0-9._-]+", "-", (raw or "").strip().lower()).strip("-")
     return pid or "profile"
 
-# split-source: order=956 original-lines=15849-15856 hash=794844d6c7fe3db4
+# split-source: order=1004 original-lines=16576-16583 hash=794844d6c7fe3db4
 
 def user_id_from_ip(ip: str) -> str:
     raw = str(ip or "").strip()
@@ -176,7 +329,7 @@ def user_id_from_ip(ip: str) -> str:
     safe_ip = re.sub(r"[^A-Za-z0-9._-]", "_", raw)
     return f"user_{safe_ip}_{token}"
 
-# split-source: order=960 original-lines=16273-16286 hash=80f1c7a9452235b7
+# split-source: order=1008 original-lines=17000-17013 hash=80f1c7a9452235b7
 
 
 def _meta_string_list(value: object) -> list[str]:
@@ -192,7 +345,7 @@ def _meta_string_list(value: object) -> list[str]:
             out.append(txt)
     return out
 
-# split-source: order=1020 original-lines=19267-19272 hash=f5ed28063e7e4a7a
+# split-source: order=1069 original-lines=20011-20016 hash=f5ed28063e7e4a7a
 
 def _module_exists(name: str) -> bool:
     try:

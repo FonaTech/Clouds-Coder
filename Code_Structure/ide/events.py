@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=836 original-lines=10477-10528 hash=b7fe1c15b54aa534
+# split-source: order=862 original-lines=10751-10802 hash=741fef3c31a7efd7
 
 def ide_public_operation_data(data: object) -> dict:
     """Project a runtime event into the safe fields used by IDE history and SSE."""
@@ -39,7 +39,7 @@ def ide_public_operation_data(data: object) -> dict:
         "context_used_before", "context_left_before", "context_left_percent_before",
         "context_used_after", "context_left_after", "context_left_percent_after",
         "context_used_reduction", "matched_rows", "returned", "total_rows",
-        "title_revision",
+        "title_revision", "dropped_total",
     ):
         if key in source:
             public[key] = source.get(key)
@@ -47,7 +47,7 @@ def ide_public_operation_data(data: object) -> dict:
         public["effective"] = bool(source.get("effective"))
     if "default_collapsed" in source:
         public["default_collapsed"] = bool(source.get("default_collapsed"))
-    for key in ("changed_files", "tools"):
+    for key in ("changed_files", "tools", "dropped_calls"):
         if isinstance(source.get(key), list):
             public[key] = [trim(str(value or ""), 1200) for value in source[key][:80]]
     if isinstance(source.get("code_stage"), dict):
