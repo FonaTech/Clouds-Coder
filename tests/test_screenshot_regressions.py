@@ -122,38 +122,57 @@ class ScreenshotRegressionTests(unittest.TestCase):
         self.assertEqual(violations,[])
 
     def test_bundle_sync_reads_and_writes_utf8_under_gbk_defaults(self):
-        target=self.root()/'standalone.py'
-        target.write_text('title = "中文🔥"\n_EMBEDDED_LIQUID_KERNEL_PACKAGE_B64 = (\n    "old"\n)\n',encoding='utf-8')
-        original_read,original_write=Path.read_text,Path.write_text
-        seen=[]
-
-        def read(path,*args,**kwargs):
-            if path==target:
-                seen.append(('read',kwargs.get('encoding')))
-                if not kwargs.get('encoding'):
-                    return path.read_bytes().decode('cp936')
-            return original_read(path,*args,**kwargs)
-
-        def write(path,text,*args,**kwargs):
-            if path==target:
-                seen.append(('write',kwargs.get('encoding')))
-                if not kwargs.get('encoding'):
-                    text.encode('cp936')
-            return original_write(path,text,*args,**kwargs)
-
-        with mock.patch.object(Path,'read_text',new=read),mock.patch.object(Path,'write_text',new=write):
-            cc.sync_embedded_liquid_kernel_bundle([str(target)])
-        self.assertEqual(seen,[('read','utf-8'),('write','utf-8')])
-        self.assertIn('中文🔥',target.read_text(encoding='utf-8'))
-        tree = ast.parse(target.read_text(encoding='utf-8'))
-        assignment = next(node for node in tree.body if isinstance(node, ast.Assign)
-                          and any(isinstance(name, ast.Name) and name.id == '_EMBEDDED_LIQUID_KERNEL_PACKAGE_B64'
-                                  for name in node.targets))
-        payload = base64.b64decode(ast.literal_eval(assignment.value), validate=True)
+        # Exercise the production install/repair path available in both the
+        # uploaded entrypoint and newer sources, without optional developer APIs.
+        package = (self.root()/'liquid_kernel').resolve()
+        payload = base64.b64decode(cc._EMBEDDED_LIQUID_KERNEL_PACKAGE_B64, validate=True)
         with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-            package = Path(cc.__file__).resolve().parent/'liquid_kernel'
-            for name in ('__init__.py', 'control.py', 'models.py', 'agentic.py', 'context.py', 'execution.py', 'README.md'):
-                self.assertEqual(archive.read(name), (package/name).read_bytes(), name)
+            expected = {name: archive.read(name) for name in (
+                '__init__.py', 'control.py', 'models.py', 'agentic.py',
+                'context.py', 'execution.py', 'README.md')}
+        original_read, original_write = Path.read_text, Path.write_bytes
+        reads, binary_writes = [], []
+
+        def read(path, *args, **kwargs):
+            if path.parent == package and path.name in expected:
+                reads.append((path.name, kwargs.get('encoding')))
+                self.assertEqual(kwargs.get('encoding'), 'utf-8')
+            return original_read(path, *args, **kwargs)
+
+        def write(path, content):
+            if path.parent == package:
+                self.assertIsInstance(content, bytes)
+                binary_writes.append(path.name)
+            return original_write(path, content)
+
+        with (
+            mock.patch.object(locale, 'getpreferredencoding', return_value='cp936'),
+            mock.patch.object(Path, 'read_text', new=read),
+            mock.patch.object(Path, 'write_bytes', new=write),
+        ):
+            installed = cc._ensure_embedded_liquid_kernel_package(package)
+            self.assertTrue(installed['ready'])
+            self.assertTrue(installed['restored'])
+            current = cc._ensure_embedded_liquid_kernel_package(package)
+            self.assertTrue(current['ready'])
+            self.assertFalse(current['restored'])
+            # Force actual repair of a UTF-8 framework under a GBK default.
+            control = package/'control.py'
+            control.write_bytes(control.read_bytes() + '\n# 中文修复🔥\n'.encode('utf-8'))
+            sentinel = package/'evolved-state.json'
+            sentinel.write_bytes(b'{"preserved": true}')
+            repaired = cc._ensure_embedded_liquid_kernel_package(package)
+            self.assertTrue(repaired['restored'])
+            self.assertTrue(repaired['state_preserved'])
+            self.assertEqual(sentinel.read_bytes(), b'{"preserved": true}')
+        self.assertTrue(reads)
+        self.assertGreaterEqual(len(binary_writes), 2*len(expected))
+        for name, content in expected.items():
+            self.assertEqual((package/name).read_bytes(), content, name)
+            if name.endswith('.py'):
+                ast.parse(content.decode('utf-8'))
+            else:
+                content.decode('utf-8')
 
     def test_windows_safe_python_assertions_never_launch_cmd_or_host_python(self):
         root = self.root()

@@ -35,9 +35,13 @@ class SplitDistributionTests(unittest.TestCase):
             'TodoLLMBudgetExhausted': 'llm/gate.py',
             '_start_offline_js_warmup': 'utils/files.py',
             'validate_semantic_json_repair': 'utils/json_utils.py',
-            'sync_embedded_liquid_kernel_bundle': 'config/bootstrap.py',
         }.items():
             with self.subTest(name=name):self.assertEqual(owners[name], module)
+        # This developer API is optional in an older, still-supported host.
+        # Check its owner when defined; all existing statements remain subject
+        # to the mandatory no-unclassified check above.
+        if 'sync_embedded_liquid_kernel_bundle' in owners:
+            self.assertEqual(owners['sync_embedded_liquid_kernel_bundle'], 'config/bootstrap.py')
 
     def test_runtime_family_ownership_matches_default_and_auto_layout(self):
         router = splitter.ModuleRouter(splitter.DEFAULT_LAYOUT)

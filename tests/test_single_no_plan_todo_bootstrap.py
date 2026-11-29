@@ -568,6 +568,108 @@ class SingleNoPlanTodoBootstrapTests(unittest.TestCase):
             )
         )
 
+    def test_bootstrap_shell_probes_may_discard_output(self):
+        read_only = cc.SessionState._single_no_plan_todo_bash_is_read_only
+        for command in (
+            'ls -la "$JS_LIB_ROOT" 2>/dev/null | head -50',
+            'find . -name "*.js" 2>/dev/null',
+            "cat notes.txt 2>&1 | head",
+            "ls &>/dev/null",
+            "grep -r three js_lib >/dev/null 2>&1",
+        ):
+            with self.subTest(command=command):
+                self.assertTrue(read_only(command))
+        for command in (
+            "ls > out.txt",
+            "ls 2>/dev/null > out.txt",
+            "ls 2>err.log",
+            "ls >/dev/null/../x",
+            "cat a 2>>/tmp/log",
+            "echo $(touch x) 2>/dev/null",
+        ):
+            with self.subTest(command=command):
+                self.assertFalse(read_only(command))
+
+    def test_bootstrap_filter_keeps_read_only_calls_and_names_dropped_ones(self):
+        session = self.bare_session()
+
+        def call(name, **args):
+            return {"id": name, "function": {"name": name, "arguments": args}}
+
+        kept, dropped = session._single_no_plan_todo_filter_bootstrap_calls([
+            call("list_files", path="."),
+            call("bash", command='ls "$JS_LIB_ROOT" 2>/dev/null'),
+            call("list_background_processes"),
+            call("write_file", path="index.html", content="x"),
+            call("bash", command="npm install three"),
+            call("TodoWrite", items=[]),
+            call("TodoWrite", items=[]),
+        ])
+        self.assertEqual(
+            [row["function"]["name"] for row in kept],
+            ["list_files", "bash", "list_background_processes", "TodoWrite"],
+        )
+        self.assertEqual(
+            dropped,
+            [
+                "write_file",
+                "bash: npm install three (install can change files)",
+                "TodoWrite (only one writer per turn)",
+            ],
+        )
+
+    def test_bootstrap_shell_write_reason_names_the_blocking_part(self):
+        reason = cc.SessionState._single_no_plan_todo_bash_write_reason
+        self.assertEqual(reason('ls /x 2>/dev/null | head -20; echo "---"; ls /y 2>/dev/null'), "")
+        self.assertEqual(reason("ls > out.txt"), "redirects output to a file")
+        self.assertEqual(reason("echo $(touch x)"), "command substitution")
+        self.assertEqual(reason("ls; rm -rf build"), "rm can change files")
+        self.assertEqual(reason("ls | xargs wc -l"), "xargs is not on the read-only command list")
+        self.assertEqual(reason("git push origin main"), "git push is not read-only")
+        self.assertEqual(reason("find . -delete"), "find can run or delete files")
+        self.assertFalse(cc.SessionState._single_no_plan_todo_bash_is_read_only("ls | xargs wc -l"))
+
+    def test_dropped_bootstrap_calls_render_as_a_runtime_card(self):
+        session = self.bare_session()
+        body = (
+            "<single-no-plan-todo-bootstrap-dropped>\n"
+            "Not run, because side effects wait until the Todo list exists: write_file\n"
+            "</single-no-plan-todo-bootstrap-dropped>"
+        )
+        row = session._runtime_control_message(
+            body,
+            control_tag="single-no-plan-todo-bootstrap-dropped",
+            ui_data={"dropped_calls": ["write_file", "bash: npm i (npm is not on the read-only command list)"],
+                     "dropped_total": 2, "default_collapsed": True},
+        )
+        projected = session._runtime_message_ui_projection(row)
+        self.assertEqual(projected["type"], "runtime_hint")
+        self.assertEqual(projected["data"]["control_tag"], "single-no-plan-todo-bootstrap-dropped")
+        self.assertEqual(projected["data"]["dropped_total"], 2)
+        self.assertEqual(projected["data"]["dropped_calls"][0], "write_file")
+        self.assertEqual(row["role"], "user")
+        self.assertEqual(row["content"], body)
+        # Rows saved before the envelope are projected as the same card and are
+        # never treated as the user's own words.
+        legacy = {"role": "user", "content": body, "ts": 1.0}
+        self.assertTrue(session._is_runtime_internal_message(legacy))
+        self.assertTrue(session._is_runtime_control_hint(body))
+        legacy_projected = session._runtime_message_ui_projection(legacy)
+        self.assertEqual(legacy_projected["data"]["control_tag"], "single-no-plan-todo-bootstrap-dropped")
+        self.assertIn("write_file", legacy_projected["data"]["details"])
+        session.messages = [row, legacy]
+        session._single_no_plan_todo_remove_bootstrap_hints()
+        self.assertEqual(session.messages, [])
+
+    def test_preparation_gaps_do_not_use_the_bootstrap_retry_budget(self):
+        source = __import__("inspect").getsource(cc.SessionState._agent_worker)
+        self.assertIn('elif "Control[task_preparation_pending]" in str(output or ""):', source)
+        pending = source.index("elif bootstrap_preparation_pending and not single_round_has_mutation:")
+        failure = source.index("bootstrap_failure_state = self._single_no_plan_todo_bootstrap_failure(", pending)
+        self.assertLess(pending, failure)
+        self.assertIn("<single-no-plan-todo-bootstrap-dropped>", source)
+        self.assertIn('control_tag="single-no-plan-todo-bootstrap-dropped"', source)
+
     def test_bootstrap_turn_has_custom_prompt_and_only_two_writer_tools(self):
         session = self.bare_session()
         bind(session, "_available_tools", lambda self: list(cc.TOOLS))

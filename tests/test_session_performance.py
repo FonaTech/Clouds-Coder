@@ -598,10 +598,15 @@ class SubmissionAndLanguagePerformanceTests(unittest.TestCase):
                 "_persist",
                 autospec=True,
             ) as persist:
+                # Other tests may still have delayed flushes for a different
+                # session. Reproduce that interference without real file I/O.
+                unrelated_session = cc.SessionState.__new__(cc.SessionState)
+                unrelated_session._persist()
                 session = manager.create("Fast")
 
             self.assertEqual(len(session.skills.skills), len(shared_skills.skills))
-            self.assertEqual(persist.call_count, 1)
+            initial_writes = [call for call in persist.call_args_list if call.args[0] is session]
+            self.assertEqual(len(initial_writes), 1)
 
     def test_default_capability_lookup_does_not_probe_kimi(self):
         with tempfile.TemporaryDirectory() as temp:

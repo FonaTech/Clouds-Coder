@@ -347,7 +347,9 @@ class ModelConfigurationTests(unittest.TestCase):
         self.assertIn("popup.style.display='block'", cc.APP_JS)
         self.assertIn("window.addEventListener('pageshow',bindWebModelManager)", cc.APP_JS)
         self.assertIn(".model-picker button{box-sizing:border-box", cc.APP_CSS)
-        self.assertIn("height:44px;min-width:44px;min-height:44px", cc.APP_CSS)
+        # The manage button is a fixed square inside the 32px model-picker pill.
+        self.assertIn("width:28px;height:28px;min-width:28px;min-height:28px", cc.APP_CSS)
+        self.assertIn(".model-picker{display:inline-flex;align-items:center;gap:2px;max-width:min(36vw,380px);height:32px", cc.APP_CSS)
 
 
 if __name__ == "__main__":

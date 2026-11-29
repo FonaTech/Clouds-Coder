@@ -186,6 +186,30 @@ class SkillExecutionPermissionTests(unittest.TestCase):
         self.assertNotIn('task_preparation_required', result)
         self.assertEqual(len(s.todo.snapshot()), 1)
 
+    def test_preparation_gaps_are_bounded_and_kept_on_record(self):
+        s = self.active_task()
+        args = {'items': [{'content': 'Check js_lib for three.js, then build', 'status': 'in_progress'}],
+                'preparation': self.preparation(missing=['Whether js_lib has three.js'])}
+        for check in range(1, cc.TODO_PREPARATION_GAP_MAX_REJECTIONS + 1):
+            result = s._dispatch_tool('TodoWrite', args)
+            self.assertIn('task_preparation_pending', result)
+            self.assertIn(f'gap check {check}/{cc.TODO_PREPARATION_GAP_MAX_REJECTIONS}', result)
+            self.assertEqual(s.todo.snapshot(), [])
+        result = s._dispatch_tool('TodoWrite', args)
+        self.assertNotIn('task_preparation_pending', result)
+        self.assertEqual(len(s.todo.snapshot()), 1)
+        record = s._ensure_blackboard()['preparation_decisions'][-1]
+        self.assertEqual(record['open_gaps'], ['Whether js_lib has three.js'])
+        self.assertEqual(s.todo_preparation_gap_rejections, 0)
+
+    def test_preparation_gap_checks_restart_for_a_new_goal(self):
+        s = self.active_task()
+        args = {'items': [{'content': 'Resolve the gap'}], 'preparation': self.preparation(missing=['gap'])}
+        self.assertIn('gap check 1/', s._dispatch_tool('TodoWrite', args))
+        s.runtime_authoritative_goal = 'Build a different requested page.'
+        s._blackboard_reset_for_goal(s.runtime_authoritative_goal)
+        self.assertIn('gap check 1/', s._dispatch_tool('TodoWrite', args))
+
     def test_unanswered_question_cannot_be_hidden_by_a_ready_boolean(self):
         s = self.active_task()
         s.pending_user_question = {'question': 'Which label should be used?'}

@@ -266,8 +266,16 @@ class SyncRoutingScopeTests(unittest.TestCase):
         self.assertFalse(cc.SessionState._manager_route_can_earn_momentum({"source": "anti-stall"}))
         self.assertTrue(cc.SessionState._manager_route_can_earn_momentum({"source": "tool"}))
 
-    def test_manager_coordination_keeps_high_reasoning_budget(self):
-        self.assertEqual(cc.COORDINATION_EFFORT, cc.EFFORT_HIGH)
+    def test_manager_coordination_follows_the_task_level_effort(self):
+        self.assertFalse(hasattr(cc, "COORDINATION_EFFORT"))
+        self.assertFalse(hasattr(cc, "ROLE_EFFORT_FLOOR"))
+        session = self.session()
+        session.model_profiles, session.active_profile_id = {}, ""
+        for level, expected in ((1, "low"), (2, ""), (3, "medium"), (4, "high"), (5, "max")):
+            session.runtime_task_level = level
+            for kwargs in ({"role_hint": "manager", "coordination": True}, {"role_hint": "reviewer"}, {}):
+                with self.subTest(level=level, **kwargs):
+                    self.assertEqual(session._resolve_effort_for_call(**kwargs), expected)
         tool = self.session()._manager_route_tools()[0]
         description = tool["function"]["description"]
         self.assertIn("scoped evidence", description)
