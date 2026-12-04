@@ -7130,8 +7130,8 @@ MEDIA_CAPABILITY_KEYS = {
 }
 
 
-def _capability_probe_png_bytes() -> bytes:
-    """Return a deterministic, valid 1x1 PNG for provider capability probes."""
+def _capability_probe_png_bytes(color: tuple[int, int, int] | None = None) -> bytes:
+    """Return a transparent placeholder or a solid-color probe image."""
     def chunk(kind: bytes, payload: bytes) -> bytes:
         return (
             struct.pack(">I", len(payload))
@@ -7140,26 +7140,46 @@ def _capability_probe_png_bytes() -> bytes:
             + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF)
         )
 
-    header = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
-    pixels = zlib.compress(b"\x00\x00\x00\x00\x00")
+    if color is None:
+        header = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
+        pixels = zlib.compress(b"\x00\x00\x00\x00\x00")
+    else:
+        header = struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0)
+        pixels = zlib.compress((b"\x00" + bytes(color) * 64) * 64)
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
 
 
 def _capability_probe_audio_bytes() -> bytes:
-    """Return a valid, empty PCM/WAV payload for provider capability probes."""
+    """Return a quarter-second PCM/WAV tone."""
+    samples = bytes(round(128 + 80 * math.sin(math.tau * 440 * i / 8000)) for i in range(2000))
     return (
         b"RIFF"
-        + struct.pack("<I", 36)
+        + struct.pack("<I", 36 + len(samples))
         + b"WAVEfmt "
         + struct.pack("<IHHIIHH", 16, 1, 1, 8000, 8000, 1, 8)
         + b"data"
-        + struct.pack("<I", 0)
+        + struct.pack("<I", len(samples))
+        + samples
     )
 
 
 def _capability_probe_video_bytes() -> bytes:
-    """Return a minimal ISO-BMFF header for provider capability probes."""
-    return struct.pack(">I", 20) + b"ftypisom" + struct.pack(">I", 0) + b"isomiso2"
+    """Return a half-second 16x16 red H.264 clip in a self-contained MP4."""
+    return base64.b64decode(
+        "AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMMbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAAfQAAQAA"
+        "AQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        "AAAAAgAAAlt0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAAfQAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAA"
+        "AAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAH0AAAAAAABAAAAAAHT"
+        "bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAIABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRl"
+        "b0hhbmRsZXIAAAABfm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAA"
+        "AQAAAT5zdGJsAAAAtnN0c2QAAAAAAAAAAQAAAKZhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAA"
+        "AAABDExhdmMgbGlieDI2NAAAAAAAAAAAAAAAAAAAAAAAAAAAGP//AAAALGF2Y0MBQsAK/+EAFWdCwAraewEQAAADABAAAAMB"
+        "APEiagEABGjOD8gAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAADIAAAAAAAAAAYc3R0cwAAAAAAAAABAAAABAAACAAA"
+        "AAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAABAAAAAEAAAAkc3RzegAAAAAAAAAAAAAABAAAABcA"
+        "AAAJAAAACQAAAAkAAAAUc3RjbwAAAAAAAAABAAADPAAAAD11ZHRhAAAANW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJh"
+        "cHBsAAAAAAAAAAAAAAAACGlsc3QAAAAIZnJlZQAAADptZGF0AAAAE2WIhDoRigACGPHAAED2OAAIeWAAAAAFQZogNpQAAAAF"
+        "QZpAOpQAAAAFQZpgOpQ="
+    )
 
 OFFLINE_JS_LIB_CATALOG: list[dict[str, object]] = [
     {
@@ -9269,6 +9289,24 @@ def merge_multimodal_capabilities(base: dict[str, bool], override: dict[str, boo
         if key in MEDIA_CAPABILITY_KEYS:
             out[key] = bool(value)
     return out
+
+
+def resolve_configured_media_capabilities(profile: dict, model: str) -> dict[str, bool]:
+    if "capability_overrides" in profile:
+        model_overrides = profile.get("model_capability_overrides") or {}
+        return {
+            **parse_capability_overrides(profile["capability_overrides"]),
+            **parse_capability_overrides(model_overrides.get(model.casefold()) if isinstance(model_overrides, dict) else None),
+        }
+    # Older sessions saved heuristic defaults and explicit settings in one
+    # map. Preserve values that differ from the original name-based defaults.
+    if model != str(profile.get("model", "") or ""):
+        return {}
+    declared = parse_capability_overrides(profile.get("capabilities"))
+    if len(declared) < len(MEDIA_CAPABILITY_KEYS):
+        return declared
+    defaults = infer_model_multimodal_capabilities(str(profile.get("provider", "") or ""), model)
+    return {key: value for key, value in declared.items() if value != defaults[key]}
 
 
 def parse_media_endpoints(raw: object) -> dict[str, str]:
@@ -15303,6 +15341,21 @@ def extract_openai_compat_model_records(payload: object) -> list[dict]:
 
     def capability_hints(node: dict) -> dict:
         caps: dict = {}
+        if str(node.get("model_type", "")).strip().lower() == "vlm":
+            caps["input_image"] = True
+        for vision_key in ("supports_vision", "vision"):
+            if isinstance(node.get(vision_key), bool):
+                caps["input_image"] = node[vision_key]
+                break
+        architecture = node.get("architecture")
+        inputs = node.get("input_modalities") or (
+            architecture.get("input_modalities") if isinstance(architecture, dict) else None
+        )
+        if isinstance(inputs, (list, tuple, set)):
+            modalities = {str(value).strip().lower() for value in inputs}
+            if modalities & {"text", "image", "audio", "video"}:
+                caps.update({f"input_{kind}": kind in modalities for kind in ("image", "audio", "video")})
+        caps.update(parse_capability_overrides(node))
         for key in ("reasoning_supported", "supports_reasoning", "reasoning", "thinking"):
             if key in node:
                 raw = node.get(key)
@@ -15345,6 +15398,8 @@ def extract_openai_compat_model_records(payload: object) -> list[dict]:
         elif isinstance(raw_caps, (list, tuple, set)):
             nested = capability_hints({"supported_features": raw_caps})
             caps.update(nested)
+            if any(str(value).strip().lower() in {"vision", "image_input", "input_image"} for value in raw_caps):
+                caps.setdefault("input_image", True)
         return caps
 
     def walk(node: object, depth: int = 0):
@@ -15823,20 +15878,17 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             out.append(key)
         return out
 
-    def build_profile_capabilities(provider_key: str, provider: str, model: str) -> dict[str, bool]:
-        caps = infer_model_multimodal_capabilities(provider, model)
-        if any(k in raw_global_caps for k in MEDIA_CAPABILITY_KEYS):
-            caps = merge_multimodal_capabilities(caps, parse_capability_overrides(raw_global_caps))
+    configured_model_capabilities = {
+        str(model).strip().casefold(): caps
+        for model, values in model_caps_map.items()
+        if str(model).strip() and (caps := parse_capability_overrides(values))
+    }
+
+    def build_provider_capability_overrides(provider_key: str, provider: str) -> dict[str, bool]:
+        caps = parse_capability_overrides(raw_global_caps)
         for alias in _provider_aliases(provider_key, provider):
-            nested_global = raw_global_caps.get(alias)
-            if nested_global is not None:
-                caps = merge_multimodal_capabilities(caps, parse_capability_overrides(nested_global))
-            direct_override = config.get(f"{alias}_capabilities")
-            if direct_override is not None:
-                caps = merge_multimodal_capabilities(caps, parse_capability_overrides(direct_override))
-        model_override = model_caps_map.get(model) or model_caps_map.get(str(model or "").lower())
-        if model_override is not None:
-            caps = merge_multimodal_capabilities(caps, parse_capability_overrides(model_override))
+            caps.update(parse_capability_overrides(raw_global_caps.get(alias)))
+            caps.update(parse_capability_overrides(config.get(f"{alias}_capabilities")))
         return caps
 
     def build_profile_media_endpoints(provider_key: str) -> dict[str, str]:
@@ -15937,7 +15989,8 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
         response_stream: bool = False,
         temperature: float = 0.2,
         request_timeout: int = DEFAULT_REQUEST_TIMEOUT,
-        capabilities: dict | None = None,
+        capabilities_key: str = "",
+        inline_capabilities: dict | None = None,
         media_endpoints: dict | None = None,
         source: str = "config",
         effort: str = "",
@@ -15947,6 +16000,16 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
         model_settings: dict | None = None,
         configured_models: list | None = None,
     ):
+        inline = parse_capability_overrides(inline_capabilities)
+        capability_overrides = {**build_provider_capability_overrides(capabilities_key or profile_id, provider), **inline}
+        model_capability_overrides = {
+            model_id: {**overrides, **inline}
+            for model_id, overrides in configured_model_capabilities.items()
+        }
+        capabilities = merge_multimodal_capabilities(
+            infer_model_multimodal_capabilities(provider, model),
+            {**capability_overrides, **model_capability_overrides.get(model.strip().casefold(), {})},
+        )
         out.append(
             {
                 "id": profile_id,
@@ -15971,7 +16034,9 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
                     maximum=MAX_TIMEOUT_SECONDS,
                     fallback=DEFAULT_REQUEST_TIMEOUT,
                 ),
-                "capabilities": capabilities or default_multimodal_capabilities(),
+                "capabilities": capabilities,
+                "capability_overrides": capability_overrides,
+                "model_capability_overrides": model_capability_overrides,
                 "media_endpoints": media_endpoints or {},
                 "effort": str(effort or "").strip().lower(),
                 "max_effort": str(max_effort or "").strip().lower(),
@@ -16155,12 +16220,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
         elif is_openai_like_provider(provider):
             endpoint = endpoint or complete_chat_endpoint(base_url)
         caps_key = str(raw_profile.get("capabilities_key") or profile_id or provider)
-        capabilities = build_profile_capabilities(caps_key, provider, model)
-        if raw_profile.get("capabilities") is not None:
-            capabilities = merge_multimodal_capabilities(
-                capabilities,
-                parse_capability_overrides(raw_profile.get("capabilities")),
-            )
         media_endpoints = build_profile_media_endpoints(caps_key)
         if raw_profile.get("media_endpoints") is not None:
             media_endpoints.update(parse_media_endpoints(raw_profile.get("media_endpoints")))
@@ -16214,7 +16273,8 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             ),
             temperature=float(raw_profile.get("temperature", temp) or temp),
             request_timeout=raw_profile.get("request_timeout", timeout),
-            capabilities=capabilities,
+            capabilities_key=caps_key,
+            inline_capabilities=raw_profile.get("capabilities"),
             media_endpoints=media_endpoints,
             effort=str(raw_profile.get("effort", effort_default) or effort_default),
             max_effort=str(raw_profile.get("max_effort", max_effort_default) or max_effort_default),
@@ -16246,7 +16306,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("ollama_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("ollama", "ollama", ollama_model),
             media_endpoints=build_profile_media_endpoints("ollama"),
         )
 
@@ -16267,7 +16326,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("openai_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("openai", normalize_profile_provider("openai"), openai_model or "gpt-4o-mini"),
             media_endpoints=build_profile_media_endpoints("openai"),
         )
 
@@ -16288,7 +16346,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("siliconflow_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("siliconflow", normalize_profile_provider("siliconflow"), sf_model or "Qwen/Qwen3-Next-80B-A3B-Instruct"),
             media_endpoints=build_profile_media_endpoints("siliconflow"),
         )
 
@@ -16311,7 +16368,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("vllm_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("vllm", normalize_profile_provider("vllm"), vllm_model or "auto"),
             media_endpoints=build_profile_media_endpoints("vllm"),
         )
 
@@ -16332,7 +16388,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("lmstudio_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("lmstudio", normalize_profile_provider("lmstudio"), lms_model or "auto"),
             media_endpoints=build_profile_media_endpoints("lmstudio"),
         )
 
@@ -16355,7 +16410,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("anthropic_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("anthropic", "anthropic", anth_model or "claude-sonnet-4-20250514"),
             media_endpoints=build_profile_media_endpoints("anthropic"),
         )
 
@@ -16378,7 +16432,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("glm_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("glm", normalize_profile_provider("glm"), glm_model or "glm-4-flash"),
             media_endpoints=build_profile_media_endpoints("glm"),
             effort=str(config.get("glm_effort", effort_default) or effort_default),
             max_effort=str(config.get("glm_max_effort", max_effort_default) or max_effort_default),
@@ -16403,7 +16456,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("kimi_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("kimi", normalize_profile_provider("kimi"), kimi_model or "moonshot-v1-8k"),
             media_endpoints=build_profile_media_endpoints("kimi"),
         )
 
@@ -16426,7 +16478,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("openrouter_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("openrouter", normalize_profile_provider("openrouter"), or_model or "meta-llama/llama-3.1-8b-instruct"),
             media_endpoints=build_profile_media_endpoints("openrouter"),
         )
 
@@ -16493,7 +16544,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("custom_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("custom", normalize_profile_provider("custom_http"), str(config.get("custom_model", "") or config.get("openai_model", "") or "custom-model")),
             media_endpoints=build_profile_media_endpoints("custom"),
         )
 
@@ -16509,7 +16559,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=response_stream_default,
             temperature=0.2,
             request_timeout=DEFAULT_REQUEST_TIMEOUT,
-            capabilities=build_profile_capabilities("ollama", "ollama", default_ollama_model),
             media_endpoints=build_profile_media_endpoints("ollama"),
             source="default",
         )
@@ -30648,46 +30697,49 @@ class OllamaClient:
         )
         return any(m in low for m in bad_markers)
 
-    def _active_probe_input_capability(self, media_type: str) -> tuple[bool, str]:
+    def _active_probe_input_capability(self, media_type: str, *, cancel_check=None) -> tuple[bool | None, str]:
         mtype = str(media_type or "").strip().lower()
         if mtype not in {"image", "audio", "video"}:
             return False, "unsupported media type"
         if str(self.provider or "").strip().lower() == "ollama" and mtype in {"audio", "video"}:
             return False, "ollama chat payload currently supports image attachments only"
-        probe_map = {
-            "image": (_capability_probe_png_bytes(), "image/png"),
-            "audio": (_capability_probe_audio_bytes(), "audio/wav"),
-            "video": (_capability_probe_video_bytes(), "video/mp4"),
-        }
-        probe_bytes, mime = probe_map[mtype]
+        if mtype == "image":
+            expected, color = secrets.choice((("red", (255, 0, 0)), ("blue", (0, 0, 255))))
+            probe_bytes, mime = _capability_probe_png_bytes(color), "image/png"
+            prompt = "What is the main color in the attached image? Answer with the color, or UNAVAILABLE if you cannot see it."
+        elif mtype == "audio":
+            expected = "tone"
+            probe_bytes, mime = _capability_probe_audio_bytes(), "audio/wav"
+            prompt = "Does the attached audio contain a tone, speech, or silence? Use one word, or UNAVAILABLE if you cannot hear it."
+        else:
+            expected = "red"
+            probe_bytes, mime = _capability_probe_video_bytes(), "video/mp4"
+            prompt = "What is the main color in the attached video? Answer with the color, or UNAVAILABLE if you cannot see it."
         data_b64 = base64.b64encode(probe_bytes).decode("ascii")
-        prompt_map = {
-            "image": "Capability probe: briefly describe this image in one sentence.",
-            "audio": "Capability probe: transcribe or describe this audio in one sentence.",
-            "video": "Capability probe: briefly describe this video in one sentence.",
-        }
-        temp_timeout = self.timeout
-        self.timeout = max(12, min(self.timeout or 40, 40))
         try:
             rsp = self.chat(
-                [{"role": "user", "content": prompt_map[mtype]}],
-                max_tokens=80,
+                [{"role": "user", "content": prompt}],
+                max_tokens=256,
                 temperature=0.0,
                 think=False,
                 stream_thinking=False,
+                effort=EFFORT_OFF,
                 media_inputs=[{"type": mtype, "data_b64": data_b64, "mime": mime, "name": f"probe.{mtype}"}],
                 probe_mode=True,
+                cancel_check=cancel_check,
+                request_timeout=min(self.timeout or 15, 15),
             )
             txt = str(rsp.get("content", "") or "").strip()
-            if self._looks_like_unsupported_text(txt):
-                return False, trim(txt, 160)
-            if txt or rsp.get("tool_calls"):
+            if re.search(rf"\b{expected}\b", txt, re.IGNORECASE):
                 return True, "ok"
-            return True, "accepted"
+            if txt.casefold().strip(".") == "unavailable" or self._looks_like_unsupported_text(txt):
+                return False, trim(txt, 160)
+            return None, "probe response did not confirm media perception"
         except Exception as exc:
-            return False, trim(str(exc), 180)
-        finally:
-            self.timeout = temp_timeout
+            note = trim(str(exc), 180)
+            if getattr(exc, "status", None) in {400, 415, 422} and self._looks_like_unsupported_text(note):
+                return False, note
+            return None, note
 
     def _active_probe_output_capability(self, media_type: str) -> tuple[bool, str]:
         mtype = str(media_type or "").strip().lower()
@@ -30729,16 +30781,21 @@ class OllamaClient:
                 return merge_multimodal_capabilities(default_multimodal_capabilities(), parse_capability_overrides(caps))
         caps = merge_multimodal_capabilities(default_multimodal_capabilities(), self.capabilities or {})
         details: dict[str, str] = {}
+        observed = {}
         for mtype, cap_key in (("image", "input_image"), ("audio", "input_audio"), ("video", "input_video")):
             ok, note = self._active_probe_input_capability(mtype)
-            caps[cap_key] = bool(ok)
+            if ok is not None:
+                caps[cap_key] = ok
+                observed[cap_key] = ok
             details[cap_key] = note
         for mtype, cap_key in (("image", "output_image"), ("audio", "output_audio"), ("video", "output_video")):
             ok, note = self._active_probe_output_capability(mtype)
             caps[cap_key] = bool(ok)
+            observed[cap_key] = bool(ok)
             details[cap_key] = note
         self._probe_cache[key] = {
             "capabilities": dict(caps),
+            "observed_capabilities": observed,
             "details": details,
             "provider": self.provider,
             "model": self.model,
@@ -34575,6 +34632,7 @@ class SessionState:
         self._cached_llm_complexity = ""
         self._cached_complexity_dimensions: dict = {}  # scope/steps/skill/output dimensions
         self._pending_media_inputs: list[dict] = []
+        self._media_input_probe_attempts: dict[tuple[str, str], float] = {}
         self._pending_runtime_updates: list[dict] = []
         self._deferred_runtime_sync_requested = False
         self.tool_retry_counts: dict[str, int] = {}
@@ -34908,18 +34966,71 @@ class SessionState:
         model = str(model_override or row.get("model", self.ollama.model) or self.ollama.model).strip().lower()
         return "|".join([provider, base_url, endpoint, model])
 
+    def _confirmed_media_capabilities(self, profile: dict, model: str) -> dict[str, bool]:
+        key = self._profile_cache_key(profile, model)
+        cached = self.multimodal_capability_cache.get(key, {})
+        confirmed = parse_capability_overrides(cached.get("capabilities", {}) if isinstance(cached, dict) else {})
+        for record in probe_provider_models(profile, cached_only=True):
+            if str(record.get("id", "")).casefold() != model.casefold():
+                continue
+            advertised = record.get("capabilities", {})
+            if isinstance(advertised, dict) and advertised.get("vision") is True:
+                confirmed["input_image"] = True
+            confirmed.update(parse_capability_overrides(advertised))
+            break
+        confirmed.update(resolve_configured_media_capabilities(profile, model))
+        return confirmed
+
     def _capabilities_from_profile(self, profile: dict | None = None, model_override: str = "") -> dict[str, bool]:
         row = profile if isinstance(profile, dict) else dict(self.model_profiles.get(self.active_profile_id, {}))
         provider = str(row.get("provider", self.ollama.provider) or self.ollama.provider)
         model = str(model_override or row.get("model", self.ollama.model) or self.ollama.model)
-        declared = parse_capability_overrides(row.get("capabilities", {}))
-        inferred = infer_model_multimodal_capabilities(provider, model)
-        merged = merge_multimodal_capabilities(inferred, declared)
-        key = self._profile_cache_key(row, model)
-        cached = self.multimodal_capability_cache.get(key, {})
-        if isinstance(cached, dict):
-            merged = merge_multimodal_capabilities(merged, parse_capability_overrides(cached.get("capabilities", {})))
-        return merged
+        return merge_multimodal_capabilities(
+            infer_model_multimodal_capabilities(provider, model), self._confirmed_media_capabilities(row, model),
+        )
+
+    def _ensure_media_input_capabilities(self, media_types: set[str]) -> dict[str, bool]:
+        """Probe only requested input types whose support is still unknown."""
+        profile = dict(self.model_profiles.get(self.active_profile_id, {}))
+        caps = self._capabilities_from_profile(profile)
+        if not profile:
+            return caps
+        model = str(profile.get("model") or self.ollama.model)
+        key = self._profile_cache_key(profile, model)
+        confirmed = self._confirmed_media_capabilities(profile, model)
+        unknown = {kind for kind in media_types if f"input_{kind}" not in confirmed}
+        if not unknown:
+            return caps
+        provider = str(profile.get("provider", "") or "").lower()
+        if is_openai_like_provider(provider) or provider == "anthropic":
+            probe_provider_models(profile)
+            confirmed = self._confirmed_media_capabilities(profile, model)
+        tool_cancel = self._current_tool_cancel_event()
+
+        def cancelled() -> bool:
+            return bool(self.cancel_requested or (tool_cancel is not None and tool_cancel.is_set()))
+
+        for kind in sorted(unknown):
+            cap_key = f"input_{kind}"
+            if cap_key in confirmed or cancelled():
+                continue
+            with self.lock:
+                attempt_key = (key, kind)
+                now = time.monotonic()
+                if self._media_input_probe_attempts.get(attempt_key, 0) > now:
+                    continue
+                self._media_input_probe_attempts[attempt_key] = now + 60
+            supported, note = self.ollama._active_probe_input_capability(kind, cancel_check=cancelled)
+            if supported is None or cancelled():
+                continue
+            with self.lock:
+                if key != self._profile_cache_key():
+                    break
+                entry = self.multimodal_capability_cache.setdefault(key, {})
+                entry.setdefault("capabilities", {})[cap_key] = supported
+                entry.setdefault("details", {})[cap_key] = note
+                entry.update(updated_at=now_ts(), provider=provider, model=model)
+        return self._capabilities_from_profile()
 
     def _ensure_active_profile_capabilities(self, force_probe: bool = False) -> dict[str, bool]:
         profile = dict(self.model_profiles.get(self.active_profile_id, {}))
@@ -34931,10 +35042,7 @@ class SessionState:
             if isinstance(cached, dict):
                 caps = parse_capability_overrides(cached.get("capabilities", {}))
                 if caps:
-                    merged_cached = merge_multimodal_capabilities(
-                        self._capabilities_from_profile(profile),
-                        caps,
-                    )
+                    merged_cached = self._capabilities_from_profile(profile)
                     profile["capabilities"] = merged_cached
                     self.model_profiles[self.active_profile_id] = profile
                     return merged_cached
@@ -34945,15 +35053,15 @@ class SessionState:
             return merged
         try:
             probed = self.ollama.probe_multimodal_capabilities(force=True if force_probe else False)
-            merged = merge_multimodal_capabilities(self._capabilities_from_profile(profile), probed)
             entry = self.ollama.probe_cache_entry()
             self.multimodal_capability_cache[key] = {
-                "capabilities": merged,
+                "capabilities": entry.get("observed_capabilities", probed),
                 "details": entry.get("details", {}),
                 "updated_at": float(entry.get("updated_at", now_ts()) or now_ts()),
                 "provider": str(profile.get("provider", "")),
                 "model": str(profile.get("model", "")),
             }
+            merged = self._capabilities_from_profile(profile)
             profile["capabilities"] = merged
             self.model_profiles[self.active_profile_id] = profile
             self.updated_at = now_ts()
@@ -34961,17 +35069,16 @@ class SessionState:
             return merged
         except Exception as exc:
             merged = self._capabilities_from_profile(profile)
-            self.multimodal_capability_cache[key] = {
-                "capabilities": merged,
-                "details": {"probe_error": trim(str(exc), 240)},
-                "updated_at": now_ts(),
-                "provider": str(profile.get("provider", "")),
-                "model": str(profile.get("model", "")),
-            }
+            entry = self.multimodal_capability_cache.setdefault(key, {})
+            entry.setdefault("details", {})["probe_error"] = trim(str(exc), 240)
             return merged
 
     def _recent_multimodal_inputs(self, max_items: int = 4, max_total_bytes: int = 12 * 1024 * 1024) -> list[dict]:
-        caps = self._capabilities_from_profile()
+        with self.lock:
+            rows = list(self.uploads)
+        requested = {str(row.get("kind", "")).strip().lower() for row in rows if isinstance(row, dict)}
+        requested &= {"image", "audio", "video"}
+        caps = self._ensure_media_input_capabilities(requested) if requested else self._capabilities_from_profile()
         wants_image = bool(caps.get("input_image", False))
         wants_audio = bool(caps.get("input_audio", False))
         wants_video = bool(caps.get("input_video", False))
@@ -34987,8 +35094,6 @@ class SessionState:
         items: list[dict] = []
         used_rel: set[str] = set()
         total = 0
-        with self.lock:
-            rows = list(self.uploads)
         for row in reversed(rows):
             kind = str(row.get("kind", "") or "").strip().lower()
             if kind not in kind_allow:
@@ -35037,22 +35142,46 @@ class SessionState:
                 used_rel=used_rel,
             )
             items.extend(extra)
-        # Merge pending media inputs from read_file (multimodal file reads)
-        with self.lock:
-            pending = list(getattr(self, "_pending_media_inputs", []))
-            self._pending_media_inputs = []
-        for media in pending:
-            kind = str(media.get("type", "") or "").strip().lower()
-            if kind not in kind_allow:
-                continue
-            rel = str(media.get("workspace_path", "") or "")
-            if rel in used_rel:
-                continue
-            if len(items) >= max_items:
-                break
-            items.append(media)
-            used_rel.add(rel)
         return items
+
+    def _media_inputs_for_tool_results(
+        self, messages: list[dict], media_inputs: list[dict] | None,
+    ) -> tuple[list[dict] | None, set[str]]:
+        if not getattr(self, "_pending_media_inputs", None):
+            return media_inputs, set()
+        call_ids = {row.get("tool_call_id") for row in messages if row.get("role") == "tool"}
+        caps = self._capabilities_from_profile()
+        with self.lock:
+            pending = [
+                row for row in self._pending_media_inputs
+                if row["read_call_id"] in call_ids and caps.get(f"input_{row['type']}")
+            ]
+        if not pending:
+            return media_inputs, set()
+        combined = []
+        delivered = set()
+        seen = set()
+        remaining = 28 * 1024 * 1024  # Base64 bytes for up to 20 MB of input.
+        for row in [*reversed(pending), *(media_inputs or [])]:
+            path = row.get("workspace_path") or row.get("name")
+            size = len(row.get("data_b64", ""))
+            if path not in seen:
+                if not size or size > remaining or len(combined) >= 4:
+                    continue
+                seen.add(path)
+                combined.append(row)
+                remaining -= size
+            read_id = row.get("read_call_id")
+            if read_id:
+                delivered.add(read_id)
+        return combined, delivered
+
+    def _acknowledge_media_tool_results(self, call_ids: set[str]) -> None:
+        if call_ids:
+            with self.lock:
+                self._pending_media_inputs = [
+                    row for row in self._pending_media_inputs if row["read_call_id"] not in call_ids
+                ]
 
     def _is_external_user_message_for_goal_tracking(self, row: dict | None) -> bool:
         if not isinstance(row, dict):
@@ -35619,6 +35748,10 @@ class SessionState:
         if not profile:
             return
         stored = dict(profile)
+        if "capability_overrides" not in stored:
+            stored["capability_overrides"] = resolve_configured_media_capabilities(
+                stored, str(stored.get("model", "") or ""),
+            )
         row = dict(stored)
         # Restore the selected model's persisted runtime controls before the
         # client is configured. This keeps effort/streaming identical after a
@@ -35638,7 +35771,7 @@ class SessionState:
         if isinstance(cached, dict):
             cached_caps = parse_capability_overrides(cached.get("capabilities", {}))
             if cached_caps:
-                merged = merge_multimodal_capabilities(self._capabilities_from_profile(row), cached_caps)
+                merged = self._capabilities_from_profile(stored)
                 row["capabilities"] = merged
                 stored["capabilities"] = merged
         stored["request_timeout"] = row["request_timeout"]
@@ -36405,7 +36538,7 @@ class SessionState:
                             continue
                         caps = parse_capability_overrides(centry.get("capabilities", {}))
                         clean_cache[key] = {
-                            "capabilities": merge_multimodal_capabilities(default_multimodal_capabilities(), caps),
+                            "capabilities": caps,
                             "details": centry.get("details", {}) if isinstance(centry.get("details"), dict) else {},
                             "updated_at": float(centry.get("updated_at", 0.0) or 0.0),
                             "provider": str(centry.get("provider", "")),
@@ -56609,6 +56742,9 @@ body{padding:18px}
                 if canonicalize_tool_name(tool_choice) in {"TodoWrite", "TodoWriteRescue"}:
                     tool_choice = ""
             tools = guarded_tools
+        media_inputs, media_tool_call_ids = self._media_inputs_for_tool_results(messages, media_inputs)
+        if media_tool_call_ids:
+            self._emit_multimodal_attach_status(scope=context_label, media_inputs=media_inputs)
         system = self._inject_runtime_environment_context(system)
         estimated_prompt_tokens = self._estimate_model_call_prompt_tokens(
             messages,
@@ -56726,6 +56862,7 @@ body{padding:18px}
                     context_label=context_label,
                 )
                 self._mark_tool_messages_seen(messages)
+                self._acknowledge_media_tool_results(media_tool_call_ids)
                 return response
             except OllamaError as exc:
                 if visible_response_stream:
@@ -56850,6 +56987,7 @@ body{padding:18px}
                             context_label=f"{context_label}:no-media",
                         )
                         self._mark_tool_messages_seen(messages)
+                        self._acknowledge_media_tool_results(media_tool_call_ids)
                         return response
                     except OllamaError:
                         if visible_response_stream:
@@ -59183,69 +59321,44 @@ body{padding:18px}
 
 
     def _run_read_media(self, fp: Path, rel: str, media_type: str) -> str:
-        """Read a media file and return description or inject into multimodal context."""
+        """Read a media file and queue it for the model consuming this tool result."""
         if not fp.exists():
             return f"Error: file not found: {rel}"
-        caps = self._capabilities_from_profile()
-        cap_key = f"input_{media_type}"
         file_size = fp.stat().st_size
         size_kb = file_size / 1024
-        if bool(caps.get(cap_key, False)) and file_size < 20 * 1024 * 1024:
-            # Model supports this media type — check format compatibility first
-            ext = fp.suffix.lower()
-            if media_type == "image" and ext == ".svg":
-                # SVG: read as text source code instead of injecting as image
-                try:
-                    svg_text = fp.read_text(encoding="utf-8", errors="replace")
-                    return (
-                        f"[SVG file: {rel} ({size_kb:.1f} KB)]\n"
-                        f"SVG source code (use for analysis, do not send as image):\n"
-                        f"```svg\n{trim(svg_text, 12000)}\n```"
-                    )
-                except Exception as exc:
-                    return f"Error reading SVG file: {exc}"
-            if media_type == "image" and ext in IMAGE_FORMATS_NEED_CONVERSION:
-                # Try converting to a safe format via Pillow
-                converted, conv_mime, method = _convert_image_to_safe_format(fp)
-                if converted:
-                    b64 = base64.b64encode(converted).decode("ascii")
-                    mime = conv_mime
-                else:
-                    return (
-                        f"[{media_type} file: {rel} ({size_kb:.1f} KB, format={ext})] "
-                        f"Note: format {ext} could not be converted for native vision. "
-                        f"File exists at {fp}. Use bash tools to process it if needed."
-                    )
-            else:
-                # Safe format — encode directly
-                try:
-                    b64 = base64.b64encode(fp.read_bytes()).decode("ascii")
-                    mime = guess_mime_from_name(fp.name)
-                except Exception as exc:
-                    return f"Error reading {media_type} file: {exc}"
-            media_item = {
-                "type": media_type,
-                "data_b64": b64,
-                "mime": mime,
-                "name": fp.name,
-                "workspace_path": str(rel),
-            }
-            # Store for injection into next API call
-            with self.lock:
-                self._pending_media_inputs.append(media_item)
+        label = f"[{media_type} file: {rel} ({size_kb:.1f} KB)]"
+        if file_size <= 0 or file_size >= 20 * 1024 * 1024:
+            return f"{label} Native input requires a nonempty file smaller than 20 MB."
+        ext = fp.suffix.lower()
+        if media_type == "image" and ext == ".svg":
+            svg_text = fp.read_text(encoding="utf-8", errors="replace")
+            return f"[SVG file: {rel} ({size_kb:.1f} KB)]\nSVG source code:\n```svg\n{trim(svg_text, 12000)}\n```"
+        caps = self._ensure_media_input_capabilities({media_type})
+        if not caps.get(f"input_{media_type}"):
             return (
-                f"[{media_type} file loaded: {rel} ({size_kb:.1f} KB, {mime})] "
-                f"The {media_type} has been attached to the conversation for native {media_type} analysis. "
-                f"Describe or analyze it directly."
+                f"{label} Native {media_type} input is unavailable for the active model. "
+                "Use a text-based tool if needed."
             )
+        if media_type == "image" and ext in IMAGE_FORMATS_NEED_CONVERSION:
+            data, mime, _ = _convert_image_to_safe_format(fp)
+            if not data or len(data) >= 20 * 1024 * 1024:
+                return f"{label} Could not convert {ext} to a supported image below 20 MB."
         else:
-            # Model doesn't support this media type — return metadata only
-            reason = "model does not support" if not caps.get(cap_key) else "file too large"
-            return (
-                f"[{media_type} file: {rel} ({size_kb:.1f} KB)] "
-                f"Note: {reason} native {media_type} input. "
-                f"File exists at {fp}. Use bash tools to process it if needed."
-            )
+            data, mime = fp.read_bytes(), guess_mime_from_name(fp.name)
+        media_item = {
+            "type": media_type,
+            "data_b64": base64.b64encode(data).decode("ascii"),
+            "mime": mime,
+            "name": fp.name,
+            "workspace_path": str(rel),
+            "read_call_id": str(getattr(_READ_DISPATCH_CONTEXT, "tool_call_id", "") or ""),
+        }
+        with self.lock:
+            self._pending_media_inputs = [*self._pending_media_inputs[-7:], media_item]
+        return (
+            f"[{media_type} file loaded: {rel} ({size_kb:.1f} KB, {mime})] "
+            "The file is queued for native analysis in the next model request."
+        )
 
     def _tool_result_context_content(
         self,
@@ -59709,7 +59822,9 @@ body{padding:18px}
                 if name == "bash":
                     out = self._dispatch_tool(name, args if isinstance(args, dict) else {}, str(agent_type or ""))
                 elif name == "read_file":
-                    out = self._dispatch_tool(name, args if isinstance(args, dict) else {}, str(agent_type or ""))
+                    out = self._dispatch_tool(
+                        name, args if isinstance(args, dict) else {}, str(agent_type or ""), tool_call_id=tc["id"],
+                    )
                 elif name == "write_file":
                     out = self._dispatch_tool(name, args if isinstance(args, dict) else {}, str(agent_type or ""))
                 elif name == "edit_file":
@@ -88593,6 +88708,8 @@ body{padding:18px}
             # context counts as "already visible". Tools run serially within a
             # session, so an attribute is enough here.
             _READ_DISPATCH_CONTEXT.read_role = role_key
+            previous_tool_call_id = getattr(_READ_DISPATCH_CONTEXT, "tool_call_id", "")
+            _READ_DISPATCH_CONTEXT.tool_call_id = str(tool_call_id or "")
             try:
                 out = self._run_read(
                     rel,
@@ -88611,6 +88728,7 @@ body{padding:18px}
                 )
             finally:
                 _READ_DISPATCH_CONTEXT.read_role = ""
+                _READ_DISPATCH_CONTEXT.tool_call_id = previous_tool_call_id
             coordinator = getattr(self, "collaboration_write_coordinator", None)
             if coordinator is not None and not str(out).startswith("Error"):
                 try:
@@ -101469,7 +101587,9 @@ class SessionManager:
 
     def _probe_user_active_capabilities(self, force_probe: bool = False):
         profile = self._active_profile()
-        if not profile or not self._user_profile_is_runnable(profile):
+        if not profile or not self._user_profile_is_runnable(profile) or (
+            FAST_START_DEFER_CAPABILITY_PROBE and not force_probe
+        ):
             return
         client = OllamaClient(
             str(profile.get("base_url", self.ollama_base) or self.ollama_base),
@@ -101485,18 +101605,17 @@ class SessionManager:
         )
         client.apply_profile(profile)
         client.set_telemetry(self.telemetry_callback, context_provider=lambda: {}, name="capability_probe")
-        caps = client.probe_multimodal_capabilities(force=True if force_probe else False)
+        caps = client.probe_multimodal_capabilities(force=force_probe)
+        probe_entry = client.probe_cache_entry()
+        observed = probe_entry.get("observed_capabilities", caps)
+        model = str(profile.get("model", "") or "")
         merged = merge_multimodal_capabilities(
-            merge_multimodal_capabilities(
-                infer_model_multimodal_capabilities(str(profile.get("provider", "")), str(profile.get("model", ""))),
-                parse_capability_overrides(profile.get("capabilities", {})),
-            ),
-            caps,
+            infer_model_multimodal_capabilities(str(profile.get("provider", "")), model),
+            {**observed, **resolve_configured_media_capabilities(profile, model)},
         )
         profile["capabilities"] = merged
         self.user_model_profiles[self.user_active_profile_id] = profile
         self._persist_user_prefs()
-        probe_entry = client.probe_cache_entry()
         probe_details = probe_entry.get("details", {}) if isinstance(probe_entry, dict) else {}
         probe_updated_at = float(
             (probe_entry.get("updated_at", now_ts()) if isinstance(probe_entry, dict) else now_ts()) or now_ts()
@@ -101505,16 +101624,18 @@ class SessionManager:
             if self.user_active_profile_id not in sess.model_profiles:
                 continue
             row = dict(sess.model_profiles[self.user_active_profile_id])
-            row["capabilities"] = merged
-            sess.model_profiles[self.user_active_profile_id] = row
             cache_key = sess._profile_cache_key(row)
+            if cache_key != sess._profile_cache_key(profile):
+                continue
             sess.multimodal_capability_cache[cache_key] = {
-                "capabilities": merged,
+                "capabilities": observed,
                 "details": probe_details if isinstance(probe_details, dict) else {},
                 "updated_at": probe_updated_at,
                 "provider": str(row.get("provider", "")),
                 "model": str(row.get("model", "")),
             }
+            row["capabilities"] = sess._capabilities_from_profile(row)
+            sess.model_profiles[self.user_active_profile_id] = row
             if sess.active_profile_id == self.user_active_profile_id:
                 sess.ollama.apply_profile(row)
             sess.updated_at = now_ts()

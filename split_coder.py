@@ -127,6 +127,10 @@ class ImportStatement:
 # names in a generic constants module or accepting an unclassified owner.
 SHARED_RUNTIME_LAYOUT: dict[str, list[str]] = {
     "config/bootstrap.py": ["sync_embedded_liquid_kernel_bundle"],
+    "web/logos.py": [
+        "SERVICE_LOGOS", "service_logo_svg", "service_favicon_link", "_SERVICE_LOGO_MARKER_RE",
+        "_SERVICE_LOGO_SVG_RE", "_SERVICE_FAVICON_RE", "embed_service_logos", "rebrand_service_logos",
+    ],
     "llm/gate.py": [
         "SessionLLMGate", "LLMGateBusy", "TodoLLMBudgetExhausted",
         "~^_?SESSION_LLM_(?:CONCURRENCY|GATE)", "DEFAULT_SESSION_LLM_CONCURRENCY",

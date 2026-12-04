@@ -53,6 +53,14 @@ class SplitDistributionTests(unittest.TestCase):
             ('_skill_recall_future', 'function', 'skills/store.py'),
             ('_TODO_SHORT_ID_FUTURE_RE', 'assignment', 'utils/text.py'),
             ('TodoLLMBudgetExhausted', 'class', 'llm/gate.py'),
+            ('SERVICE_LOGOS', 'constant', 'web/logos.py'),
+            ('service_logo_svg', 'function', 'web/logos.py'),
+            ('service_favicon_link', 'function', 'web/logos.py'),
+            ('_SERVICE_LOGO_MARKER_RE', 'assignment', 'web/logos.py'),
+            ('_SERVICE_LOGO_SVG_RE', 'assignment', 'web/logos.py'),
+            ('_SERVICE_FAVICON_RE', 'assignment', 'web/logos.py'),
+            ('embed_service_logos', 'function', 'web/logos.py'),
+            ('rebrand_service_logos', 'function', 'web/logos.py'),
         ]:
             with self.subTest(name=name):
                 node = self.node(name, kind)

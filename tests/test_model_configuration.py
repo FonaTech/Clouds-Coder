@@ -1,7 +1,9 @@
 import json
-import unittest
 import threading
 import time
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import mock
 
 import Clouds_Coder as cc
@@ -18,16 +20,98 @@ class ModelConfigurationTests(unittest.TestCase):
                 "data": [
                     {"id": "reasoner", "supported_parameters": ["reasoning_effort"]},
                     {"id": "plain", "capabilities": ["vision"]},
+                    {"id": "local-model", "model_type": "vlm"},
+                    {"id": "typed-model", "input_modalities": ["text", "audio"]},
                 ]
             }
         )
 
-        self.assertEqual([row["id"] for row in records], ["reasoner", "plain"])
+        self.assertEqual([row["id"] for row in records], ["reasoner", "plain", "local-model", "typed-model"])
         self.assertEqual(
             records[0]["capabilities"],
             {"reasoning_supported": True, "reasoning_style": "openai"},
         )
-        self.assertEqual(records[1]["capabilities"], {})
+        self.assertEqual(records[1]["capabilities"], {"input_image": True})
+        self.assertEqual(records[2]["capabilities"], {"input_image": True})
+        self.assertEqual(records[3]["capabilities"], {"input_image": False, "input_audio": True, "input_video": False})
+
+    def _media_session(self, **config):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        session = cc.SessionState(
+            "media", "media", root / "sessions", "http://127.0.0.1:9", "offline",
+            root / "skills", cc.CryptoBox(root / "codes"), root,
+            default_llm_config={
+                "provider": "vllm", "vllm_url": "http://127.0.0.1:9/v1",
+                "vllm_model": "renamed-model", **config,
+            },
+            defer_initial_persist=True, js_lib_download_enabled=False, web_search_enabled=False,
+        )
+        (session.files_root / "shot.png").write_bytes(cc._capability_probe_png_bytes())
+        return session
+
+    def test_read_media_uses_metadata_and_sends_file_on_the_next_model_request(self):
+        session = self._media_session()
+        records = []
+
+        def probe_directory(_profile, **options):
+            if not options.get("cached_only"):
+                records[:] = cc.extract_openai_compat_model_records(
+                    {"data": [{"id": "renamed-model", "model_type": "vlm"}]},
+                )
+            return records
+
+        with mock.patch.object(cc, "probe_provider_models", side_effect=probe_directory), \
+             mock.patch.object(session.ollama, "_active_probe_input_capability") as active_probe, \
+             mock.patch.object(session.ollama, "chat", return_value={"content": "Saw the screenshot"}) as chat:
+            self.assertFalse(session._ensure_active_profile_capabilities()["input_image"])
+            output = session._dispatch_tool("read_file", {"path": "shot.png", "mode": "full"}, tool_call_id="read-shot")
+            self.assertIn("image file loaded", output)
+            active_probe.assert_not_called()
+            initial = [{"role": "user", "content": "Inspect the screenshot."}]
+            result_history = initial + [
+                {"role": "assistant", "content": "", "tool_calls": [
+                    {"id": "read-shot", "type": "function", "function": {
+                        "name": "read_file", "arguments": '{"path":"shot.png"}',
+                    }},
+                ]},
+                {"role": "tool", "name": "read_file", "tool_call_id": "read-shot", "content": output},
+            ]
+            session._chat_with_same_model_retry(initial, retries=0)
+            self.assertIsNone(chat.call_args.kwargs["media_inputs"])
+            session._chat_with_same_model_retry(result_history, retries=0)
+            self.assertEqual([row["name"] for row in chat.call_args.kwargs["media_inputs"]], ["shot.png"])
+            session._chat_with_same_model_retry(result_history, retries=0)
+            self.assertIsNone(chat.call_args.kwargs["media_inputs"])
+
+    def test_unknown_media_probes_only_requested_type_and_caches_result(self):
+        session = self._media_session()
+        with mock.patch.object(cc, "probe_provider_models", return_value=[]), \
+             mock.patch.object(session.ollama, "_active_probe_input_capability", return_value=(True, "ok")) as probe:
+            for call_id in ("read-1", "read-2"):
+                result = session._dispatch_tool("read_file", {"path": "shot.png"}, tool_call_id=call_id)
+                self.assertIn("image file loaded", result)
+            self.assertEqual([call.args[0] for call in probe.call_args_list], ["image"])
+            self.assertFalse(session._capabilities_from_profile()["input_audio"])
+
+    def test_explicit_media_disable_wins_over_provider_metadata(self):
+        session = self._media_session(model_capabilities={"renamed-model": {"input_image": False}})
+        records = [{"id": "renamed-model", "capabilities": {"input_image": True}}]
+        with mock.patch.object(cc, "probe_provider_models", return_value=records), \
+             mock.patch.object(session.ollama, "_active_probe_input_capability") as active_probe:
+            self.assertFalse(session._ensure_media_input_capabilities({"image"})["input_image"])
+            active_probe.assert_not_called()
+
+    def test_image_upload_resolves_capability_only_when_media_is_needed(self):
+        session = self._media_session()
+        with mock.patch.object(cc, "probe_provider_models", return_value=[]), \
+             mock.patch.object(session.ollama, "_active_probe_input_capability", return_value=(True, "ok")) as probe:
+            self.assertEqual(session._recent_multimodal_inputs(), [])
+            probe.assert_not_called()
+            session.uploads.append({"kind": "image", "workspace_path": "shot.png", "filename": "shot.png"})
+            self.assertEqual([row["name"] for row in session._recent_multimodal_inputs()], ["shot.png"])
+            self.assertEqual([call.args[0] for call in probe.call_args_list], ["image"])
 
     def test_reasoning_metadata_overrides_name_fallback(self):
         self.assertEqual(
