@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1057 original-lines=19312-19345 hash=494ce756bc5b35d8
+# split-source: order=1092 original-lines=19518-19551 hash=494ce756bc5b35d8
 
 
 def _ask_user_option_rows(raw_options: object, *, limit: int = 8) -> list[object]:
@@ -41,7 +41,7 @@ def _ask_user_option_rows(raw_options: object, *, limit: int = 8) -> list[object
             break
     return rows
 
-# split-source: order=1058 original-lines=19346-19351 hash=4bfe2fe5ea6ce1a8
+# split-source: order=1093 original-lines=19552-19557 hash=4bfe2fe5ea6ce1a8
 
 
 def _ask_user_option_value(option: object) -> str:
@@ -49,7 +49,7 @@ def _ask_user_option_value(option: object) -> str:
         return trim(str(option.get("value", option.get("id", option.get("label", ""))) or "").strip(), 400)
     return trim(str(option or "").strip(), 400)
 
-# split-source: order=1150 original-lines=31878-31891 hash=f19c222e839c27ec
+# split-source: order=1185 original-lines=32092-32105 hash=f19c222e839c27ec
 
 def tool_def(name: str, description: str, properties: dict, required: list[str] | None = None) -> dict:
     return {
@@ -65,20 +65,20 @@ def tool_def(name: str, description: str, properties: dict, required: list[str] 
         },
     }
 
-# split-source: order=1155 original-lines=31972-31975 hash=c37d208910e042cd
+# split-source: order=1190 original-lines=32186-32189 hash=c37d208910e042cd
 
 
 def bash_operation_is_observation(value: object) -> bool:
     return normalize_bash_operation(value, default="execute") in BASH_OBSERVATION_OPERATION_CODES
 
-# split-source: order=1156 original-lines=31976-31980 hash=f87dded082c0416a
+# split-source: order=1191 original-lines=32190-32194 hash=f87dded082c0416a
 
 
 def bash_operation_is_marked_observation(value: object) -> bool:
     operation = normalize_bash_operation(value, default="execute")
     return operation in BASH_OBSERVATION_OPERATION_CODES or operation.startswith("custom:")
 
-# split-source: order=1157 original-lines=31981-32604 hash=f799a52c88d0ff7e
+# split-source: order=1192 original-lines=32195-32819 hash=a8691b87547e6bc8
 
 
 TOOLS = [
@@ -310,11 +310,12 @@ TOOLS = [
     ),
     tool_def(
         "ask_user",
-        "Pause the run and ask the user a question when you need a decision or clarification you cannot make yourself (e.g. choosing among options, confirming a direction, missing info). The run STOPS after this call and resumes only when the user replies. Do NOT use this to report progress or to finish — use finish_task for completion. Provide a clear question; optionally provide `options` (a short list of choices to present as buttons) and set `allow_free_text` false to require picking an option.",
+        "Pause the run and ask the user a question when you need a decision or clarification you cannot make yourself (e.g. choosing among options, confirming a direction, missing info). The run STOPS after this call and resumes only when the user replies. Do NOT use this to report progress or to finish — use finish_task for completion. Provide a clear question; optionally provide `options` (a short list of choices to present as buttons) and set `allow_free_text` false to require picking an option. Set `goal_condition` only when the system prompt says goal proposals are on: it asks the user to confirm that condition as the session goal.",
         {
             "question": {"type": "string"},
             "options": {"type": "array", "items": {"type": "string"}},
             "allow_free_text": {"type": "boolean"},
+            "goal_condition": {"type": "string"},
         },
         ["question"],
     ),
@@ -704,14 +705,14 @@ TOOLS = [
     ),
 ]
 
-# split-source: order=1158 original-lines=32605-32606 hash=3ee29b226eaf3576
+# split-source: order=1193 original-lines=32820-32821 hash=3ee29b226eaf3576
 
 TOOL_REQUIRED_ARGS: dict[str, list[str]] = {}
 
-# split-source: order=1159 original-lines=32607-32607 hash=08ea091c248842a3
+# split-source: order=1194 original-lines=32822-32822 hash=08ea091c248842a3
 TOOL_SPEC_BY_NAME: dict[str, dict] = {}
 
-# split-source: order=1160 original-lines=32608-32617 hash=5b49546953f9369c
+# split-source: order=1195 original-lines=32823-32832 hash=5b49546953f9369c
 for _tool in TOOLS:
     try:
         _fn = _tool.get("function", {})
@@ -723,17 +724,17 @@ for _tool in TOOLS:
     except Exception:
         continue
 
-# split-source: order=1161 original-lines=32618-32619 hash=bfed07d2aedc6126
+# split-source: order=1196 original-lines=32833-32834 hash=bfed07d2aedc6126
 
 TOOL_NAME_FUZZY_MAP: dict[str, str] = {}
 
-# split-source: order=1162 original-lines=32620-32623 hash=61dd6436d3455b98
+# split-source: order=1197 original-lines=32835-32838 hash=61dd6436d3455b98
 for _name in TOOL_SPEC_BY_NAME.keys():
     _key = re.sub(r"[^a-z0-9]+", "", str(_name or "").lower())
     if _key and _key not in TOOL_NAME_FUZZY_MAP:
         TOOL_NAME_FUZZY_MAP[_key] = str(_name)
 
-# split-source: order=1163 original-lines=32624-32641 hash=8c7992dc17a67107
+# split-source: order=1198 original-lines=32839-32856 hash=8c7992dc17a67107
 
 for _alias, _target in {
     "writefile": "write_file",
@@ -753,7 +754,7 @@ for _alias, _target in {
 }.items():
     TOOL_NAME_FUZZY_MAP[_alias] = _target
 
-# split-source: order=1164 original-lines=32642-32658 hash=a168e414b363725e
+# split-source: order=1199 original-lines=32857-32873 hash=a168e414b363725e
 
 
 def is_todo_resume_tool_name(raw: object) -> bool:
@@ -772,7 +773,7 @@ def is_todo_resume_tool_name(raw: object) -> bool:
         "resumetodos",
     }
 
-# split-source: order=1165 original-lines=32659-32677 hash=b3e6ffc2768f20fa
+# split-source: order=1200 original-lines=32874-32892 hash=b3e6ffc2768f20fa
 
 
 def canonicalize_tool_name(raw: object) -> str:
@@ -793,7 +794,7 @@ def canonicalize_tool_name(raw: object) -> str:
         return lowered
     return mapped or name
 
-# split-source: order=1166 original-lines=32678-32693 hash=b445806005f59898
+# split-source: order=1201 original-lines=32893-32908 hash=b445806005f59898
 
 
 def filter_tool_specs_for_runtime(tools: list[dict] | None, *, web_search_enabled: bool = DEFAULT_WEB_SEARCH_ENABLED) -> list[dict]:
@@ -811,7 +812,7 @@ def filter_tool_specs_for_runtime(tools: list[dict] | None, *, web_search_enable
         out.append(tool)
     return out
 
-# split-source: order=1167 original-lines=32694-32704 hash=9ed4253b5af25719
+# split-source: order=1202 original-lines=32909-32919 hash=9ed4253b5af25719
 
 
 # Fix F: orchestration / worktree / teammate-management tools a sync-mode developer
@@ -824,7 +825,7 @@ DEVELOPER_TOOL_DROP: set[str] = {
     "shutdown_request", "plan_approval", "scan_skills", "write_skill",
 }
 
-# split-source: order=1168 original-lines=32705-32768 hash=c3efb64c9011ad20
+# split-source: order=1203 original-lines=32920-32983 hash=c3efb64c9011ad20
 
 AGENT_TOOL_ALLOWLIST: dict[str, set[str]] = {
     "explorer": {

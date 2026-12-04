@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-# split-source: order=1193 original-lines=101088-101463 hash=8fcbfa51e60a4f6f
+# split-source: order=1236 original-lines=102494-102876 hash=5010d47f11a1dfdc
+
 
 INDEX_HTML = r"""<!doctype html>
 <html lang="zh-CN" data-cc-shell="agent-v2">
@@ -16,6 +17,7 @@ INDEX_HTML = r"""<!doctype html>
 <meta name="clouds-coder-webui-shell" content="agent-v2">
 <meta name="color-scheme" content="light dark">
 <title>Clouds Coder</title>
+<!--cc-favicon:web-agent-->
 <script>
 (function(){try{var t=localStorage.getItem('cc_ui_theme')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');document.documentElement.setAttribute('data-theme-pref',t);if(localStorage.getItem('cc_ui_sidebar')==='0')document.documentElement.classList.add('cc-sidebar-collapsed');if(localStorage.getItem('cc_ui_inspector')==='0')document.documentElement.classList.add('cc-inspector-collapsed');}catch(_){}})();
 </script>
@@ -37,7 +39,7 @@ window.MathJax={
 <aside id="sidebar" class="sidebar" aria-label="Sessions">
   <div class="sidebar-head">
     <a class="brand" href="/" aria-label="Clouds Coder">
-      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28"><defs><linearGradient id="ccBrandGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#14b8a6"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#ccBrandGrad)"/><path d="M12.5 11.5 8 16l4.5 4.5M19.5 11.5 24 16l-4.5 4.5M17.4 9.8l-2.8 12.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-mark" aria-hidden="true"><!--cc-logo:web-agent:brand:28--></span>
       <span class="brand-text"><strong data-i18n="app_title">Clouds Coder</strong><small data-i18n="ui_brand_tagline">Coding agent workspace</small></span>
     </a>
     <button id="sidebarCollapseBtn" class="icon-btn ic ic-panel-left" type="button" data-i18n-title="ui_toggle_sidebar" data-i18n-aria="ui_toggle_sidebar" title="Toggle sidebar" aria-label="Toggle sidebar"></button>
@@ -129,6 +131,7 @@ window.MathJax={
     </div>
     <div class="composer">
       <div id="askUserCard" class="ask-user-card" style="display:none"></div>
+      <div id="goalBar" class="goal-bar" hidden></div>
       <div id="promptComposerShell" class="composer-shell">
         <div id="ccAttachTray" class="cc-attach-tray" hidden data-i18n-title="ui_attach_hint" title="Attached files upload when you press Send"></div>
         <div class="prompt-wrapper">
@@ -160,6 +163,10 @@ window.MathJax={
               </div>
             </div>
             <button id="planModeBtn" class="subtle chip-btn ic ic-plan" type="button" title="Toggle Plan Mode" data-i18n-title="ui_plan_toggle">Plan: Auto</button>
+            <div id="goalDropdown" class="popup-dropdown goal-dropdown" hidden>
+              <button id="goalMenuBtn" class="subtle chip-btn caret ic ic-goal" type="button" aria-haspopup="true">Goal</button>
+              <div id="goalMenu" class="popup-menu popup-menu-wide goal-menu" style="display:none"></div>
+            </div>
           </div>
           <div class="composer-send">
             <div id="ctxLive" class="ctx-live" title="Remaining context budget">
@@ -383,7 +390,10 @@ window.MathJax={
 </html>
 """
 
-# split-source: order=1194 original-lines=101464-102415 hash=41a5b7bb238c63ca
+# split-source: order=1237 original-lines=102877-102877 hash=1b510a3834e82b00
+INDEX_HTML = embed_service_logos(INDEX_HTML)
+
+# split-source: order=1238 original-lines=102878-103829 hash=41a5b7bb238c63ca
 
 APP_CSS = r""".ic::before{content:"";display:inline-block;flex:0 0 auto;width:var(--ic-size,16px);height:var(--ic-size,16px);background-color:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;vertical-align:-3px}
 .ic-plus{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
@@ -1337,7 +1347,7 @@ html[data-density="compact"] .msg-event-card{padding:8px 10px}
 html[data-density="compact"] .composer textarea{min-height:46px;padding:10px 14px 4px}
 """
 
-# split-source: order=1195 original-lines=102416-107287 hash=5110bde12e4241b3
+# split-source: order=1239 original-lines=103830-108756 hash=b7ead817f325fbcc
 
 APP_JS = """/* clouds-coder-app-store-v1 */
 const S={sessions:[],sessionById:new Map(),sessionTotal:0,sessionHasMore:false,sessionNextOffset:0,sessionLoadingMore:false,sessionCatalogRevision:0,sessionSearch:'',sessionSearchTimer:0,activeId:null,snap:null,es:null,esId:'',skills:[],tools:[],providers:[],protocols:[],config:null,models:[],modelOptions:[],previewBySession:{},fileExplorerBySession:{},commandPageState:{},submissionBySession:new Map(),submissionRenderRaf:0,previewNonce:0,refreshTimer:null,refreshInFlight:false,pendingSnapshot:false,pendingFullSnapshot:false,scheduledFullSnapshot:false,sessionPollTimer:null,renderStateInFlight:false,lastRenderStatePullAt:0,lastFeedSig:'',lastBoardsSig:'',lastSessionsSig:'',lastVisibilityState:document.visibilityState||'visible',staticMode:false,frozen:false,bootRendered:false,panelHtml:{},renderSigs:Object.create(null),deferredHtml:Object.create(null),deferredHtmlTimer:0,openPopup:'',follow:{chat:true,sessionList:false,todos:false,tasks:false,activity:true,commands:true,diffs:true,catalog:true,fileExplorer:false},lastEventSeq:0,lastDeltaTs:0,deltaGapCount:0,deltaWatchdogTimer:null,deltaWatchdogStalls:0,deltaWatchdogSeq:0,deltaRenderRaf:0,deltaRenderChat:false,deltaRenderBoards:false,deltaRenderSessions:false,chatRenderRaf:0,chatRenderPendingReason:'',mathObserver:null,mathRoot:null,mdWorker:null,mdWorkerUrl:'',mdReqSeq:0,mdPending:Object.create(null),diffCenterDisabled:Object.create(null),previewCenterDisabled:Object.create(null),diffCenteredDone:Object.create(null),previewCenteredDone:Object.create(null),deferredFullSnapshotTimer:0,deferredFileExplorerTimer:0,modelCatalogTimer:0,modelCatalogInFlight:false,catalogRefreshInFlight:false,fileExplorerDeferUntil:0};
@@ -1996,7 +2006,7 @@ function _deltaEnsureSnapshot(){if(!S.snap||typeof S.snap!=='object')return fals
 function _deltaPushLimited(arr,row,maxCount){if(!Array.isArray(arr))return;if(!row||typeof row!=='object')return;arr.push(row);const maxN=Math.max(20,Number(maxCount)||120);if(arr.length>maxN){arr.splice(0,arr.length-maxN)}}
 function _deltaAdoptAgentRole(data){if(!_deltaEnsureSnapshot())return'';const role=_chatVirtAgentRoleKey(data?.agent_role);if(!role)return'';S.snap.agent_active_role=role;return role}
 function _deltaAppendActivity(type,data,ts){if(!_deltaEnsureSnapshot())return;const d=(data&&typeof data==='object')?data:{};const summary=String(d.summary||d.text||d.name||type||'').trim();if(!summary)return;_deltaPushLimited(S.snap.activity,{ts:Number(ts||Date.now()/1000),type:String(type||''),summary:summary},DELTA_MAX_ACTIVITY)}
-function _deltaAppendConversationRow(row){if(!_deltaEnsureSnapshot())return;_deltaPushLimited(S.snap.conversation_feed,row,DELTA_MAX_FEED)}
+function _deltaAppendConversationRow(row){if(!_deltaEnsureSnapshot()||!row||typeof row!=='object')return;const feed=S.snap.conversation_feed;feed.push(row);let extra=feed.length-Math.max(20,Number(DELTA_MAX_FEED)||120);/* Trim the oldest rows first and the user's own messages last. */for(let i=0;i<feed.length&&extra>0;){if(feed[i]&&feed[i].user_input){i+=1;continue}feed.splice(i,1);extra-=1}if(extra>0)feed.splice(0,extra)}
 function _deltaRemoveSchedulerQueued(queueId=0,text=''){
   if(!_deltaEnsureSnapshot())return 0;
   const qid=Number(queueId||0);
@@ -2247,6 +2257,7 @@ function _deltaApplyRuntimeEvent(evt){
       text=String(data.data.body||'');
     }
     const msgRow={role:role,text:text,ts:ts,type:rowType};
+    if(role==='user'&&data.user_input)msgRow.user_input=true;
     if(data&&typeof data==='object'&&data.data&&typeof data.data==='object')msgRow.data={...data.data};
     if(rowType==='scheduler_queued'){
       msgRow.scheduler_status=schedulerStatus||'queued';
@@ -4511,6 +4522,8 @@ function _chatVirtBuildMessageNode(m){
       else if(m.type==='upload'&&m.data)kind='upload';
       else if(m.type==='command'&&m.data)kind='command';
       else if(m.type==='web_search'&&m.data)kind='web_search';
+      else if(m.type==='goal'&&m.data)kind='goal';
+      else if(m.type==='slash_command'&&m.data)kind='slash_command';
       else if(parsedWebSearchText)kind='web_search';
   else if(m.type==='live_thinking')kind='live_thinking';
   else if(m.type==='live_response')kind='live_response';
@@ -4740,6 +4753,16 @@ function _chatVirtBuildMessageNode(m){
         d.innerHTML=_chatVirtToolPlanHtml(tools,rolePill);
         return d;
       }
+  if(kind==='slash_command'){
+    d.innerHTML=_slashCommandCardHtml(m.data);
+    d.setAttribute('data-math-request',`${String(m._vk||'')}:slash`);
+    return d;
+  }
+  if(kind==='goal'){
+    d.innerHTML=_goalCardHtml(m.data);
+    d.setAttribute('data-math-request',`${String(m._vk||'')}:goal`);
+    return d;
+  }
   if(kind==='web_search'){
     const info=(m&&typeof m.data==='object'&&Object.keys(m.data||{}).length)?m.data:(parsedWebSearchText||{});
     const phase=String(info.phase||'').trim();
@@ -5649,7 +5672,7 @@ function _opsTailSignature(rows,count,mapper){const arr=Array.isArray(rows)?rows
 function fmtCompactAge(ts){const n=Number(ts||0);if(!n)return '';const secs=Math.max(0,Math.floor(Date.now()/1000-n));if(secs<2)return t('compact_just_now');if(secs<60)return secs+'s '+t('compact_ago');const mins=Math.floor(secs/60);if(mins<60)return mins+'m '+t('compact_ago');const hrs=Math.floor(mins/60);if(hrs<24)return hrs+'h '+t('compact_ago');return Math.floor(hrs/24)+'d '+t('compact_ago');}
 function fmtLastCompact(snap){const reason=snap?.last_compact_reason||'';if(!reason)return '-';const age=fmtCompactAge(snap?.last_compact_ts);return age?(reason+' · '+age):reason;}
 function answerAskUser(text){const val=String(text||'').trim();if(!val||!S.activeId)return;const promptEl=E('prompt');if(promptEl){promptEl.value=val;}sendMessage();}
-function renderAskUserCard(){const card=E('askUserCard');if(!card)return;const pq=S.snap?.pending_user_question;const show=!S.snap?.running&&pq&&String(pq.question||'').trim();if(!show){if(card.style.display!=='none'){card.style.display='none';card.innerHTML='';}return;}const q=String(pq.question||'').trim();const opts=Array.isArray(pq.options)?pq.options.filter(o=>String(o||'').trim()):[];const allowFree=pq.allow_free_text!==false;const role=String(pq.role||'agent');const roleLabel=role&&role!=='agent'?_chatVirtAgentRoleLabel(role):'';let btns='';if(opts.length){btns='<div class="ask-user-options">'+opts.map((o,i)=>`<button type="button" class="ask-user-opt" data-ask-idx="${i}">${esc(String(o))}</button>`).join('')+'</div>';}const hint=allowFree?esc(t('ask_user_free_hint')):esc(t('ask_user_pick_hint'));const html=`<div class="ask-user-head"><span class="ask-user-badge">${esc(t('ask_user_title'))}</span>${roleLabel?`<span class="ask-user-role">${esc(roleLabel)}</span>`:''}</div><div class="ask-user-q">${esc(q)}</div>${btns}<div class="ask-user-hint">${hint}</div>`;if(card.innerHTML!==html){card.innerHTML=html;card.querySelectorAll('.ask-user-opt').forEach(b=>{b.addEventListener('click',()=>{const idx=parseInt(b.getAttribute('data-ask-idx')||'-1',10);if(idx>=0&&idx<opts.length)answerAskUser(opts[idx]);});});}card.style.display='';}
+function renderAskUserCard(){const card=E('askUserCard');if(!card)return;const pq=S.snap?.pending_user_question;const show=!S.snap?.running&&pq&&String(pq.question||'').trim();if(!show){if(card.style.display!=='none'){card.style.display='none';card.innerHTML='';}return;}const q=String(pq.question||'').trim();const _ov=o=>(o&&typeof o==='object')?String(o.value||o.label||''):String(o||'');const _ol=o=>(o&&typeof o==='object')?String(o.label||o.value||''):String(o||'');const opts=Array.isArray(pq.options)?pq.options.filter(o=>_ov(o).trim()):[];const allowFree=pq.allow_free_text!==false;const role=String(pq.role||'agent');const roleLabel=role&&role!=='agent'?_chatVirtAgentRoleLabel(role):'';let btns='';if(opts.length){btns='<div class="ask-user-options">'+opts.map((o,i)=>`<button type="button" class="ask-user-opt" data-ask-idx="${i}"${o&&typeof o==='object'&&o.description?` title="${esc(String(o.description))}"`:''}>${esc(_ol(o))}</button>`).join('')+'</div>';}const hint=allowFree?esc(t('ask_user_free_hint')):esc(t('ask_user_pick_hint'));const html=`<div class="ask-user-head"><span class="ask-user-badge">${esc(t('ask_user_title'))}</span>${roleLabel?`<span class="ask-user-role">${esc(roleLabel)}</span>`:''}</div><div class="ask-user-q">${esc(q)}</div>${btns}<div class="ask-user-hint">${hint}</div>`;if(card.innerHTML!==html){card.innerHTML=html;card.querySelectorAll('.ask-user-opt').forEach(b=>{b.addEventListener('click',()=>{const idx=parseInt(b.getAttribute('data-ask-idx')||'-1',10);if(idx>=0&&idx<opts.length)answerAskUser(_ov(opts[idx]));});});}card.style.display='';}
 function modelTokenBudgetText(task=false){const row=S.snap?.model_token_budget||{},used=Number(task?row.task_used:row.used)||0,limit=Number(task?row.task_limit:row.run_limit)||0;return `${used.toLocaleString()} / ${limit>0?limit.toLocaleString():'∞'}`}
 function renderRuntimeStatus(){const uiState=S.staticMode?(S.frozen?'static':'live'):'live';const boolWord=v=>t(v?'state_on':'state_off');const activeRole=String(S.snap?.agent_active_role||'').trim();const activeRoleLabel=activeRole?_chatVirtAgentRoleLabel(activeRole):'-';const _awaitingUser=!S.snap?.running&&S.snap?.pending_user_question&&String(S.snap?.pending_user_question?.question||'').trim();const _submission=_reconcileSubmissionState(S.activeId,S.snap);const _stateVal=S.snap?.running?t('running'):(S.snap?.scheduler_starting?t('starting'):(_submission?_submissionStatusLabel(_submission):(_awaitingUser?t('rt_awaiting_user'):t('idle'))));const _stateTone=_awaitingUser&&!_submission?'state-awaiting':((S.snap?.running||S.snap?.scheduler_starting||_submission)?'state-running':'state-idle');const runtimeItems=[{label:t('rt_session'),value:S.snap?.id||'-',mono:true},{label:t('rt_model'),value:S.snap?.model||'-',mono:true},{label:t('rt_thinking'),value:boolWord(S.snap?.thinking)},{label:t('rt_thinking_stream'),value:boolWord(S.snap?.thinking_stream)},{label:t('rt_response_stream'),value:boolWord(S.snap?.response_stream)},{label:t('rt_mode'),value:S.snap?.execution_mode||S.config?.execution_mode||'sync'},{label:t('rt_active_agent'),value:activeRoleLabel},{label:t('rt_blackboard'),value:S.snap?.blackboard?.status||'-'},{label:t('rt_task'),value:S.snap?.blackboard?.task_profile?.task_type||'-'},{label:t('rt_complexity'),value:S.snap?.blackboard?.task_profile?.complexity||'-'},{label:t('rt_judgement'),value:S.snap?.blackboard?.manager_judgement?.progress||'-'},{label:t('rt_budget'),value:S.snap?.blackboard?.task_profile?.round_budget??'-'},{label:t('rt_remaining'),value:S.snap?.blackboard?.manager_judgement?.remaining_rounds??'-'},{label:t('rt_blackboard_cycles'),value:S.snap?.blackboard?.manager_cycles??'-'},{label:t('rt_round_limit'),value:S.snap?.max_agent_rounds||'-'},{label:t('rt_round'),value:S.snap?.agent_round_index??'-'},{label:t('rt_phase'),value:S.snap?.agent_phase||t('idle')},{label:t('rt_queued_inputs'),value:S.snap?.queued_user_inputs_count??0},{label:t('rt_run_timeout'),value:`${S.snap?.max_run_seconds??'-'}s`},{label:t('rt_ctx_used'),value:S.snap?.context_tokens_estimate??'-'},{label:t('rt_ctx_limit'),value:S.snap?.context_effective_token_limit||S.snap?.context_token_upper_bound||'-'},{label:t('rt_ctx_mode'),value:t(S.snap?.context_token_limit_locked?'rt_manual_lock':'rt_adaptive')},{label:t('rt_ctx_left'),value:formatContextLeft(S.snap)},{label:t('rt_truncation'),value:S.snap?.truncation_count||0},{label:t('rt_trunc_retry'),value:S.snap?.live_truncation_attempts||0},{label:t('rt_trunc_tokens'),value:S.snap?.live_truncation_tokens||0},{label:t('rt_archive'),value:S.snap?.compact_segments_count||0},{label:'完整归档记录',value:S.snap?.full_history_records||0},{label:'累计 Token / 总配额',value:modelTokenBudgetText()},{label:'步骤 Token / 配额',value:modelTokenBudgetText(true)},{label:'输入缓存命中',value:S.snap?.model_token_budget?.cache?.reported_calls?`${(100*Number(S.snap.model_token_budget.cache.hit_ratio||0)).toFixed(1)}%`:'未知'},{label:t('rt_last_compact'),value:fmtLastCompact(S.snap)},{label:t('rt_ollama'),value:S.snap?.ollama_base_url||'-',mono:true,wide:true},{label:t('rt_files'),value:S.snap?.session_files_root||'-',mono:true,wide:true},{label:t('rt_ui_mode'),value:uiState},{label:t('rt_state'),value:_stateVal,tone:_stateTone}];setHtmlIfChanged('status',runtimeItems.map(item=>_runtimePillHtml(item.label,item.value,item)).join('')+agentContextChipsHtml(S.snap),'runtimeStatus')}
 function renderPlanLevelControls(){const _pmBtn=E('planModeBtn');if(_pmBtn){const _pm=S.snap?.plan_mode_preference||'auto';setTextIfChanged(_pmBtn,ccPlanModeLabel(_pm))}updateLevelBtn(S.snap?.user_task_level||0)}
@@ -5678,7 +5701,7 @@ function renderUserProcesses(){const host=E('userProcesses');if(!host)return;con
 async function refreshUserProcesses(force=false){if(USER_PROCESS_STATE.inFlight)return;if(!force&&Date.now()-Number(USER_PROCESS_STATE.lastLoadedAt||0)<1800)return;USER_PROCESS_STATE.inFlight=true;try{const out=await api('/api/processes?limit=100');USER_PROCESS_STATE.rows=Array.isArray(out.processes)?out.processes:[];USER_PROCESS_STATE.counts=out.counts||{};USER_PROCESS_STATE.lastLoadedAt=Date.now();if(USER_PROCESS_STATE.detailId&&!USER_PROCESS_STATE.rows.some(row=>String(row.id||'')===USER_PROCESS_STATE.detailId)){USER_PROCESS_STATE.detailId='';USER_PROCESS_STATE.detail=null}renderUserProcesses()}finally{USER_PROCESS_STATE.inFlight=false}}
 async function loadUserProcessDetail(id){const key=String(id||'');if(!key)return;if(USER_PROCESS_STATE.detailId===key){USER_PROCESS_STATE.detailId='';USER_PROCESS_STATE.detail=null;renderUserProcesses();return}const out=await api('/api/processes/'+encodeURIComponent(key));USER_PROCESS_STATE.detailId=key;USER_PROCESS_STATE.detail=out.process||null;renderUserProcesses()}
 async function stopUserProcess(id){const key=String(id||'');if(!key||!confirm('确定停止后台进程 '+key+' 吗？'))return;await api('/api/processes/'+encodeURIComponent(key)+'/stop',{method:'POST',body:JSON.stringify({reason:'user requested from process panel'})});await refreshUserProcesses(true)}
-function renderBoardsOptimized(){const ops=S.snap?.operations||[];renderRuntimeStatus();renderAskUserCard();renderCtxLive(S.snap);renderPlanLevelControls();_renderBridgeSyncFromSnapshot(S.snap||{});renderTodoTaskPanels();renderUserProcesses();refreshUserProcesses(false).catch(()=>{});renderActivityPanel();renderCommandsPanel(ops);renderDiffsPanel(ops);renderCatalogPanel();renderFilesPanelFromBoards(ops);renderUploadList();renderDownloadLinks();renderSkillsEntryLink()}
+function renderBoardsOptimized(){const ops=S.snap?.operations||[];renderRuntimeStatus();renderAskUserCard();renderGoalBar();renderGoalChip();renderCtxLive(S.snap);renderPlanLevelControls();_renderBridgeSyncFromSnapshot(S.snap||{});renderTodoTaskPanels();renderUserProcesses();refreshUserProcesses(false).catch(()=>{});renderActivityPanel();renderCommandsPanel(ops);renderDiffsPanel(ops);renderCatalogPanel();renderFilesPanelFromBoards(ops);renderUploadList();renderDownloadLinks();renderSkillsEntryLink()}
 function renderBoards(){renderBoardsOptimized();return;const uiState=S.staticMode?(S.frozen?'static':'live'):'live';const boolWord=v=>t(v?'state_on':'state_off');const activeRole=String(S.snap?.agent_active_role||'').trim();const activeRoleLabel=activeRole?_chatVirtAgentRoleLabel(activeRole):'-';const runtimeItems=[{label:t('rt_session'),value:S.snap?.id||'-',mono:true},{label:t('rt_model'),value:S.snap?.model||'-',mono:true},{label:t('rt_thinking'),value:boolWord(S.snap?.thinking)},{label:t('rt_thinking_stream'),value:boolWord(S.snap?.thinking_stream)},{label:t('rt_response_stream'),value:boolWord(S.snap?.response_stream)},{label:t('rt_mode'),value:S.snap?.execution_mode||S.config?.execution_mode||'sync'},{label:t('rt_active_agent'),value:activeRoleLabel},{label:t('rt_blackboard'),value:S.snap?.blackboard?.status||'-'},{label:t('rt_task'),value:S.snap?.blackboard?.task_profile?.task_type||'-'},{label:t('rt_complexity'),value:S.snap?.blackboard?.task_profile?.complexity||'-'},{label:t('rt_judgement'),value:S.snap?.blackboard?.manager_judgement?.progress||'-'},{label:t('rt_budget'),value:S.snap?.blackboard?.task_profile?.round_budget??'-'},{label:t('rt_remaining'),value:S.snap?.blackboard?.manager_judgement?.remaining_rounds??'-'},{label:t('rt_blackboard_cycles'),value:S.snap?.blackboard?.manager_cycles??'-'},{label:t('rt_round_limit'),value:S.snap?.max_agent_rounds||'-'},{label:t('rt_round'),value:S.snap?.agent_round_index??'-'},{label:t('rt_phase'),value:S.snap?.agent_phase||t('idle')},{label:t('rt_queued_inputs'),value:S.snap?.queued_user_inputs_count??0},{label:t('rt_run_timeout'),value:`${S.snap?.max_run_seconds??'-'}s`},{label:t('rt_ctx_used'),value:S.snap?.context_tokens_estimate??'-'},{label:t('rt_ctx_limit'),value:S.snap?.context_effective_token_limit||S.snap?.context_token_upper_bound||'-'},{label:t('rt_ctx_mode'),value:t(S.snap?.context_token_limit_locked?'rt_manual_lock':'rt_adaptive')},{label:t('rt_ctx_left'),value:formatContextLeft(S.snap)},{label:t('rt_truncation'),value:S.snap?.truncation_count||0},{label:t('rt_trunc_retry'),value:S.snap?.live_truncation_attempts||0},{label:t('rt_trunc_tokens'),value:S.snap?.live_truncation_tokens||0},{label:t('rt_archive'),value:S.snap?.compact_segments_count||0},{label:'完整归档记录',value:S.snap?.full_history_records||0},{label:'累计 Token / 总配额',value:modelTokenBudgetText()},{label:'步骤 Token / 配额',value:modelTokenBudgetText(true)},{label:'输入缓存命中',value:S.snap?.model_token_budget?.cache?.reported_calls?`${(100*Number(S.snap.model_token_budget.cache.hit_ratio||0)).toFixed(1)}%`:'未知'},{label:t('rt_last_compact'),value:fmtLastCompact(S.snap)},{label:t('rt_ollama'),value:S.snap?.ollama_base_url||'-',mono:true,wide:true},{label:t('rt_files'),value:S.snap?.session_files_root||'-',mono:true,wide:true},{label:t('rt_ui_mode'),value:uiState},{label:t('rt_state'),value:S.snap?.running?t('running'):t('idle'),tone:S.snap?.running?'state-running':'state-idle'}];E('status').innerHTML=runtimeItems.map(item=>_runtimePillHtml(item.label,item.value,item)).join('')+agentContextChipsHtml(S.snap);
 renderCtxLive(S.snap);
 const _pmBtn=E('planModeBtn');if(_pmBtn){const _pm=S.snap?.plan_mode_preference||'auto';_pmBtn.textContent=ccPlanModeLabel(_pm)}
@@ -5715,6 +5738,39 @@ function _normalizeModelCatalog(cat){const src=(cat&&typeof cat==='object')?cat:
 function _modelNameFromSelection(selection){const raw=String(selection||'').trim();if(!raw)return'';if(raw.includes('::')){const parts=raw.split('::',2);return String(parts[1]||parts[0]||'').trim()}return raw}
 function applyModelCatalog(cat){const norm=_normalizeModelCatalog(cat);const hasCat=!!(norm.options.length||norm.models.length||norm.selected);if(!hasCat)return false;S.modelOptions=norm.options;S.models=norm.models;S.config=S.config||{};if(norm.selected){S.config.model=norm.selected}else if(!String(S.config.model||'').trim()){const first=(norm.options[0]?.selection||norm.models[0]||'').trim();if(first)S.config.model=first}if(norm.thinking!==null)S.config.thinking=!!norm.thinking;if(norm.response_stream!==null)S.config.response_stream=!!norm.response_stream;renderModelControls();return true}
 function renderModelControls(){const sel=E('modelSelect');if(!sel)return;const active=document.activeElement===sel;const opts=S.modelOptions||[];const parts=[];if(opts.length){for(const it of opts){parts.push(`<option value=\"${esc(it.selection)}\">${esc(it.label||it.selection)}</option>`)}}else{const models=S.models||[];if(!models.length&&S.config?.model){parts.push(`<option value=\"${esc(S.config.model)}\">${esc(S.config.model)}</option>`)}for(const m of models){parts.push(`<option value=\"${esc(m)}\">${esc(m)}</option>`)}}const selected=String(S.config?.model||'').trim();let html=parts.join('');if(selected&&!parts.some(p=>p.includes(`value=\"${esc(selected)}\"`))){html+=`<option value=\"${esc(selected)}\">${esc(selected)}</option>`}setHtmlIfChanged('modelSelect',html,'modelSelect');if(selected&&sel.value!==selected&&!active)sel.value=selected}
+const CC_ACTIVE_SESSION_KEY='cc_active_session';
+function _rememberActiveSession(id){
+  const sid=String(id||'').trim();
+  if(!sid)return;
+  // sessionStorage keeps each tab on its own session across reloads;
+  // localStorage lets a new tab open the session viewed last.
+  try{sessionStorage.setItem(CC_ACTIVE_SESSION_KEY,sid)}catch(_){}
+  try{localStorage.setItem(CC_ACTIVE_SESSION_KEY,sid)}catch(_){}
+}
+function _rememberedSessionId(){
+  let sid='';
+  try{sid=String(sessionStorage.getItem(CC_ACTIVE_SESSION_KEY)||'')}catch(_){}
+  if(!sid){try{sid=String(localStorage.getItem(CC_ACTIVE_SESSION_KEY)||'')}catch(_){}}
+  return sid.trim();
+}
+async function _restoreRememberedSession(){
+  const sid=_rememberedSessionId();
+  if(!sid)return null;
+  const row=S.sessionById.get(sid)||(Array.isArray(S.sessions)?S.sessions.find(item=>String(item?.id||'')===sid):null);
+  if(row)return {id:sid,snapshot:null};
+  // Older than the loaded catalog page, or hidden by a search: ask for it
+  // directly.  A deleted or foreign session fails here and falls back.
+  try{
+    const snap=await api('/api/sessions/'+encodeURIComponent(sid)+'?lite=1');
+    if(snap&&String(snap.id||'')===sid){
+      // Show it in the sidebar too; the catalog merge drops duplicates later.
+      const listed={id:sid,title:String(snap.title||sid),title_origin:String(snap.title_origin||''),running:!!snap.running,updated_at:Number(snap.updated_at||0),created_at:Number(snap.created_at||0),message_count:Math.max(0,Number(snap.message_count||0)),ui_language:String(snap.ui_language||'')};
+      S.sessions=mergeSessionRows(S.sessions,[listed],{append:true});
+      return {id:sid,snapshot:snap};
+    }
+  }catch(_){}
+  return null;
+}
 async function refreshSessions(opt={}){
   const useProvidedCfg=Object.prototype.hasOwnProperty.call(opt,'statsConfig');
   const useProvidedRows=Object.prototype.hasOwnProperty.call(opt,'sessions');
@@ -5730,9 +5786,17 @@ async function refreshSessions(opt={}){
   if(sig!==S.lastSessionsSig){S.lastSessionsSig=sig;renderSessions()}
   renderStats();
   let selectedId='';
-  if(!S.activeId&&S.sessions.length&&autoSelect){
-    selectedId=String(S.sessions[0]?.id||'').trim();
-    if(selectedId)await selectSession(selectedId,opt.selectOptions||{});
+  if(!S.activeId&&autoSelect){
+    // On the first load, reopen the session this tab was showing before the
+    // reload; the first session in the list is only the fallback.
+    const restore=!S.sessionsReady?await _restoreRememberedSession():null;
+    if(restore&&!S.activeId){
+      selectedId=restore.id;
+      await selectSession(selectedId,restore.snapshot?{...(opt.selectOptions||{}),initialSnapshot:restore.snapshot}:(opt.selectOptions||{}));
+    }else if(!S.activeId&&S.sessions.length){
+      selectedId=String(S.sessions[0]?.id||'').trim();
+      if(selectedId)await selectSession(selectedId,opt.selectOptions||{});
+    }
   }
   // The welcome panel may show for "no session" only after the catalog has
   // loaded and the last session had its chance to be restored.
@@ -6072,6 +6136,7 @@ async function selectSession(id,opt={}){
   const catalogRow=S.sessionById.get(String(id||''))||(Array.isArray(S.sessions)?S.sessions.find(row=>String(row?.id||'')===String(id||'')):null)||{id};
   const initialSnapshot=(opt.initialSnapshot&&typeof opt.initialSnapshot==='object')?opt.initialSnapshot:_initialSessionSnapshot(catalogRow);
   S.activeId=id;
+  _rememberActiveSession(id);
   if(initialSnapshot)S.snap=initialSnapshot;
   S.frozen=false;
   S.lastEventSeq=0;
@@ -6147,7 +6212,7 @@ async function deleteSession(){if(!S.activeId){showError(t('select_session_first
 async function applyModel(){const sel=E('modelSelect');const btn=E('applyModelBtn');const model=sel?.value||'';if(!model){showError(t('no_model_selected'));return}if(S.staticMode&&S.frozen)resumeAutoUpdates();S.config=S.config||{};const prevModel=String(S.config.model||'');const prevSnapModel=String(S.snap?.model||'');const prevSnapCatalog=(S.snap&&typeof S.snap==='object')?S.snap.llm_model_catalog:undefined;try{S.config.model=model;if(S.snap&&typeof S.snap==='object'){S.snap.model=_modelNameFromSelection(model)||S.snap.model;if(!S.snap.llm_model_catalog||typeof S.snap.llm_model_catalog!=='object')S.snap.llm_model_catalog={};S.snap.llm_model_catalog.selected=model}renderModelControls();renderStats();if(S.snap)renderBoards();if(sel)sel.disabled=true;if(btn)btn.disabled=true;const path=S.activeId?('/api/sessions/'+S.activeId+'/config/model'):'/api/config/model';const changed=await api(path,{method:'POST',body:JSON.stringify({selection:model,model})});if(changed?.note)showError(changed.note);else showError('');if(!applyModelCatalog(changed)){const cat=await loadModelCatalog();if(!applyModelCatalog(cat)){S.config.model=String(changed?.selected||model||'').trim();renderModelControls()}}if(S.snap&&typeof S.snap==='object'){const selected=String(S.config?.model||model||'').trim();const modelName=_modelNameFromSelection(selected);if(modelName)S.snap.model=modelName;if(changed&&typeof changed==='object')S.snap.llm_model_catalog=changed;renderBoards()}scheduleSnapshot({forceFull:true,delayMs:40,allowWhenFrozen:true})}catch(err){S.config.model=prevModel;if(S.snap&&typeof S.snap==='object'){if(prevSnapModel)S.snap.model=prevSnapModel;if(prevSnapCatalog!==undefined)S.snap.llm_model_catalog=prevSnapCatalog;renderBoards()}renderModelControls();renderStats();showError(err.message||String(err))}finally{if(sel)sel.disabled=false;if(btn)btn.disabled=false}}
 
 async function uploadLlmConfigFile(file){try{if(!S.activeId){showError(t('select_session_first'));return}if(!file){return}const arr=await file.arrayBuffer();const payload={filename:'LLM.config.json',mime:file.type||'application/json',content_b64:ab2b64(arr)};const out=await api('/api/sessions/'+S.activeId+'/uploads',{method:'POST',body:JSON.stringify(payload)});const note=String(out?.note||out?.model_catalog?.note||'').trim();if(!out?.model_catalog){showError(t('config_uploaded_no_profiles'));}else{showError(note||'');const modal=E('llmConfigModal');if(modal)modal.style.display='none'}const cat=out?.model_catalog||await loadModelCatalog();if(!applyModelCatalog(cat)){renderModelControls()}await refreshSnapshot({forceFull:true,allowWhenFrozen:true})}catch(err){showError(err.message||String(err))}}
-async function sendMessage(){showError('');const promptEl=E('prompt');const promptText=promptEl.value.trim();const sessionId=String(S.activeId||'').trim();if(!promptText||!sessionId)return;if(S.staticMode&&S.frozen)resumeAutoUpdates();_setSubmissionState(sessionId,'submitting');promptEl.value='';try{const configuredWait=Number(S.config?.chat_upload_frontend_wait_ms);const handoffWait=Number.isFinite(configuredWait)?Math.max(0,Math.min(5000,configuredWait)):CHAT_UPLOAD_HANDOFF_WAIT_MS;const uploadWait=await waitForPendingUploads(handoffWait);if(uploadWait&&!uploadWait.ok&&(uploadWait.timeout||uploadWait.error)){showError(uploadWait.timeout?'上传仍在后台处理；任务已先提交，文件完成后会出现在工作区。':`上传继续在后台处理：${uploadWait.error.message||uploadWait.error}`)}const out=await api('/api/sessions/'+sessionId+'/message',{method:'POST',body:JSON.stringify({content:promptText})});_submissionStateFromAck(sessionId,out);S.lastDeltaTs=Date.now();if(String(S.activeId||'')===sessionId)scheduleSnapshot({forceFull:false,delayMs:40,allowWhenFrozen:true});scheduleSessionPoll(true);if(out&&out.queued&&!out.scheduler_started&&!out.deferred_start&&!out.live_input){const pos=Number(out.queue_position||0);const size=Number(out.queue_size||0);showError(`${t('event_scheduler_queued_title')}${pos?` · ${t('event_scheduler_queue_position')} ${pos}${size?`/${size}`:''}`:''}`)}}catch(err){_setSubmissionState(sessionId,'failed',{error:String(err?.message||err||'')});if(String(S.activeId||'')===sessionId&&!promptEl.value.trim())promptEl.value=promptText;showError(err.message||String(err))}}
+async function sendMessage(){showError('');const promptEl=E('prompt');const promptText=promptEl.value.trim();const sessionId=String(S.activeId||'').trim();if(!promptText||!sessionId)return;if(S.staticMode&&S.frozen)resumeAutoUpdates();_setSubmissionState(sessionId,'submitting');promptEl.value='';try{const configuredWait=Number(S.config?.chat_upload_frontend_wait_ms);const handoffWait=Number.isFinite(configuredWait)?Math.max(0,Math.min(5000,configuredWait)):CHAT_UPLOAD_HANDOFF_WAIT_MS;const uploadWait=await waitForPendingUploads(handoffWait);if(uploadWait&&!uploadWait.ok&&(uploadWait.timeout||uploadWait.error)){showError(uploadWait.timeout?'上传仍在后台处理；任务已先提交，文件完成后会出现在工作区。':`上传继续在后台处理：${uploadWait.error.message||uploadWait.error}`)}const out=await api('/api/sessions/'+sessionId+'/message',{method:'POST',body:JSON.stringify({content:promptText})});_submissionStateFromAck(sessionId,out);if(out&&(out.goal_command||out.slash_command)&&!out.running&&!out.queued&&!out.live_input&&!out.deferred_start&&!out.task_submitted&&S.submissionBySession)S.submissionBySession.delete(sessionId);if(out&&out.slash_command==='plan'&&S.snap){S.snap.plan_mode_preference=String(out.plan_mode||S.snap.plan_mode_preference||'auto');renderPlanLevelControls()}renderGoalChip();S.lastDeltaTs=Date.now();if(String(S.activeId||'')===sessionId)scheduleSnapshot({forceFull:false,delayMs:40,allowWhenFrozen:true});scheduleSessionPoll(true);if(out&&out.queued&&!out.scheduler_started&&!out.deferred_start&&!out.live_input){const pos=Number(out.queue_position||0);const size=Number(out.queue_size||0);showError(`${t('event_scheduler_queued_title')}${pos?` · ${t('event_scheduler_queue_position')} ${pos}${size?`/${size}`:''}`:''}`)}}catch(err){_setSubmissionState(sessionId,'failed',{error:String(err?.message||err||'')});if(String(S.activeId||'')===sessionId&&!promptEl.value.trim())promptEl.value=promptText;showError(err.message||String(err))}}
 async function interruptRun(){if(!S.activeId)return;if(S.staticMode&&S.frozen)resumeAutoUpdates();const sessionId=String(S.activeId||'');await api('/api/sessions/'+sessionId+'/interrupt',{method:'POST'});_setSubmissionState(sessionId,'complete');S.lastDeltaTs=Date.now();if(!S.es||S.es.readyState===2){scheduleSnapshot({forceFull:false,delayMs:140,allowWhenFrozen:true})}}
 async function compactNow(){if(!S.activeId)return;if(S.staticMode&&S.frozen)resumeAutoUpdates();await api('/api/sessions/'+S.activeId+'/compact',{method:'POST'});S.lastDeltaTs=Date.now();scheduleCompactRefreshBurst(COMPACT_AUTO_REFRESH_COUNT);if(!S.es||S.es.readyState===2){scheduleSnapshot({forceFull:false,delayMs:180,allowWhenFrozen:true})}}
 async function clearStaleTodos(){if(!S.activeId){showError(t('select_session_first'));return}if(S.staticMode&&S.frozen)resumeAutoUpdates();await api('/api/sessions/'+S.activeId+'/todos/clear-stale',{method:'POST'});S.lastDeltaTs=Date.now();if(!S.es||S.es.readyState===2){scheduleSnapshot({forceFull:false,delayMs:160,allowWhenFrozen:true})}}
@@ -6211,7 +6276,7 @@ window.addEventListener('DOMContentLoaded',()=>{bindClick('memoryModeAction',(e)
 window.addEventListener('DOMContentLoaded',()=>{const search=E('sessionSearch');if(search){search.value=S.sessionSearch;search.addEventListener('input',()=>scheduleSessionSearch(search.value))}});
 """
 
-# split-source: order=1196 original-lines=107288-107727 hash=777ca16376b8fabe
+# split-source: order=1240 original-lines=108757-109196 hash=777ca16376b8fabe
 
 APP_JS += r"""
 /* clouds-coder web-agent shell v2: layout, palette, guide, tour */
@@ -6653,7 +6718,167 @@ applyMainI18n=function(){const out=_ccOrigApplyMainI18n.apply(this,arguments);tr
 window.addEventListener('DOMContentLoaded',()=>{try{ccBindShell()}catch(err){console.error('cc shell init failed',err)}});
 """
 
-# split-source: order=1197 original-lines=107728-107746 hash=e61fa6d36d88e37a
+# split-source: order=1241 original-lines=109197-109305 hash=9da5081c43d2c34c
+
+APP_JS += r"""
+/* goal mode: status bar above the composer and cards in the conversation */
+Object.assign(I18N['en'],{goal_label:'Goal',goal_st_active:'Active',goal_st_paused:'Paused',goal_st_complete:'Achieved',goal_st_impossible:'Not possible',goal_st_budget_limited:'Budget used up',goal_st_cleared:'Cleared',goal_evaluating:'Checking the condition',goal_turn:'turn {n}/{max}',goal_tokens:'{n} tokens',goal_pause:'Pause',goal_resume:'Resume',goal_clear:'Clear',goal_reason:'Evaluator',goal_next:'Next step',goal_condition:'Condition',goal_ph_set:'Goal set',goal_ph_continue:'Goal not met yet',goal_ph_complete:'Goal achieved',goal_ph_impossible:'Goal judged impossible',goal_ph_budget_limited:'Goal budget used up',goal_ph_paused:'Goal paused',goal_ph_pause:'Goal paused',goal_ph_resume:'Goal resumed',goal_ph_clear:'Goal cleared',goal_ph_waiting:'Goal waiting for you',goal_ph_deferred:'Goal continues after your message',goal_ph_status:'Goal status',goal_ph_error:'Goal command not applied',goal_next_turn:'next: turn {n}',goal_hint:'Type /goal <condition> to set a goal; /goal pause, /goal resume, /goal clear'});
+Object.assign(I18N['zh-CN'],{goal_label:'目标',goal_st_active:'进行中',goal_st_paused:'已暂停',goal_st_complete:'已达成',goal_st_impossible:'无法达成',goal_st_budget_limited:'预算用尽',goal_st_cleared:'已清除',goal_evaluating:'正在检查完成条件',goal_turn:'第 {n}/{max} 轮',goal_tokens:'{n} tokens',goal_pause:'暂停',goal_resume:'继续',goal_clear:'清除',goal_reason:'评估',goal_next:'下一步',goal_condition:'完成条件',goal_ph_set:'已设定目标',goal_ph_continue:'目标尚未达成',goal_ph_complete:'目标已达成',goal_ph_impossible:'目标被判定为无法达成',goal_ph_budget_limited:'目标预算已用尽',goal_ph_paused:'目标已暂停',goal_ph_pause:'目标已暂停',goal_ph_resume:'目标已继续',goal_ph_clear:'目标已清除',goal_ph_waiting:'目标等待你的回复',goal_ph_deferred:'处理完你的新消息后继续目标',goal_ph_status:'目标状态',goal_ph_error:'目标命令未生效',goal_next_turn:'接下来：第 {n} 轮',goal_hint:'输入 /goal <完成条件> 设定目标；/goal pause、/goal resume、/goal clear'});
+Object.assign(I18N['zh-TW'],{goal_label:'目標',goal_st_active:'進行中',goal_st_paused:'已暫停',goal_st_complete:'已達成',goal_st_impossible:'無法達成',goal_st_budget_limited:'預算用盡',goal_st_cleared:'已清除',goal_evaluating:'正在檢查完成條件',goal_turn:'第 {n}/{max} 輪',goal_tokens:'{n} tokens',goal_pause:'暫停',goal_resume:'繼續',goal_clear:'清除',goal_reason:'評估',goal_next:'下一步',goal_condition:'完成條件',goal_ph_set:'已設定目標',goal_ph_continue:'目標尚未達成',goal_ph_complete:'目標已達成',goal_ph_impossible:'目標被判定為無法達成',goal_ph_budget_limited:'目標預算已用盡',goal_ph_paused:'目標已暫停',goal_ph_pause:'目標已暫停',goal_ph_resume:'目標已繼續',goal_ph_clear:'目標已清除',goal_ph_waiting:'目標等待你的回覆',goal_ph_deferred:'處理完你的新訊息後繼續目標',goal_ph_status:'目標狀態',goal_ph_error:'目標指令未生效',goal_next_turn:'接下來：第 {n} 輪',goal_hint:'輸入 /goal <完成條件> 設定目標；/goal pause、/goal resume、/goal clear'});
+Object.assign(I18N['ja'],{goal_label:'ゴール',goal_st_active:'実行中',goal_st_paused:'一時停止',goal_st_complete:'達成',goal_st_impossible:'達成不可',goal_st_budget_limited:'予算切れ',goal_st_cleared:'解除済み',goal_evaluating:'完了条件を確認中',goal_turn:'{n}/{max} ターン',goal_tokens:'{n} トークン',goal_pause:'一時停止',goal_resume:'再開',goal_clear:'解除',goal_reason:'評価',goal_next:'次の手順',goal_condition:'完了条件',goal_ph_set:'ゴールを設定しました',goal_ph_continue:'ゴールはまだ未達成です',goal_ph_complete:'ゴールを達成しました',goal_ph_impossible:'ゴールは達成不可と判定されました',goal_ph_budget_limited:'ゴールの予算を使い切りました',goal_ph_paused:'ゴールを一時停止しました',goal_ph_pause:'ゴールを一時停止しました',goal_ph_resume:'ゴールを再開しました',goal_ph_clear:'ゴールを解除しました',goal_ph_waiting:'ゴールはあなたの返答を待っています',goal_ph_deferred:'新しいメッセージの後でゴールを続けます',goal_ph_status:'ゴールの状態',goal_ph_error:'ゴールのコマンドは適用されませんでした',goal_next_turn:'次：{n} ターン目',goal_hint:'/goal <完了条件> でゴールを設定、/goal pause・/goal resume・/goal clear'});
+function _goalFmtDuration(sec){const s=Math.max(0,Math.round(Number(sec)||0));if(s<60)return s+'s';const m=Math.floor(s/60);if(m<60)return m+'m';return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'}
+function _goalFmtTokens(n){const v=Math.max(0,Number(n)||0);if(v>=1e6)return (v/1e6).toFixed(v>=1e7?0:1)+'M';if(v>=1e3)return (v/1e3).toFixed(v>=1e4?0:1)+'k';return String(Math.round(v))}
+function _goalElapsed(goal){const g=goal||{};let used=Number(g.time_used_seconds)||0;const since=Number(g.active_since)||0;if(g.status==='active'&&since>0){const live=(Number(g.time_banked_seconds)||0)+Date.now()/1000-since;if(live>=0)used=live}return used}
+function _goalTone(status){return status==='active'?'live':status==='complete'?'ok':status==='paused'?'warn':status==='cleared'?'neutral':'warn'}
+function _goalTurnNow(goal){const g=goal||{},done=Number(g.turns)||0,max=Number(g.max_turns)||0;return g.status==='active'&&(!max||done<max)?done+1:done}
+function _goalMeta(goal){const g=goal||{},parts=[];if(Number(g.max_turns)>0)parts.push(t('goal_turn',{n:_goalTurnNow(g),max:Number(g.max_turns)}));parts.push(_goalFmtDuration(_goalElapsed(g))+(Number(g.time_budget_seconds)>0?' / '+_goalFmtDuration(g.time_budget_seconds):''));if(Number(g.tokens_used)>0||Number(g.token_budget)>0)parts.push(t('goal_tokens',{n:_goalFmtTokens(g.tokens_used)+(Number(g.token_budget)>0?' / '+_goalFmtTokens(g.token_budget):'')}));return parts.join(' · ')}
+function _goalCardHtml(info){
+  const d=(info&&typeof info==='object')?info:{};const g=(d.goal&&typeof d.goal==='object')?d.goal:{};
+  const phase=String(d.phase||'status');const status=String(g.status||'');
+  const title=t('goal_ph_'+phase)===('goal_ph_'+phase)?String(d.summary||t('goal_label')):t('goal_ph_'+phase);
+  const pills=[];
+  if(status)pills.push(_chatVirtEventPillHtml(t('goal_st_'+status),_goalTone(status)==='live'?'info':_goalTone(status)));
+  if(Number(g.max_turns)>0)pills.push(_chatVirtEventPillHtml(t('goal_turn',{n:Number(d.turn)||_goalTurnNow(g),max:Number(g.max_turns)}),'neutral','mono'));
+  const grid=[];
+  if(d.reason)grid.push(_chatVirtEventCellHtml(t('goal_reason'),String(d.reason),{}));
+  if(d.next_step&&phase!=='complete')grid.push(_chatVirtEventCellHtml(t('goal_next'),String(d.next_step),{}));
+  const notes=[];
+  if((phase==='error'||phase==='waiting'||phase==='deferred')&&d.summary)notes.push(`<div class="msg-event-note">${esc(String(d.summary||''))}</div>`);
+  if(phase==='continue')notes.push(`<div class="msg-event-note">${esc(t('goal_next_turn',{n:(Number(d.turn)||0)+1}))}</div>`);
+  if(phase==='preferences')notes.push(`<div class="msg-event-note">${esc(t(d.mode==='on'?'goal_propose_on':'goal_propose_off'))}</div>`);
+  if(phase==='set'&&d.origin==='proposal')notes.push(`<div class="msg-event-note">${esc(t('goal_from_proposal'))}</div>`);
+  if(status&&g.status_reason&&phase!=='continue'&&String(g.status_reason)!==String(d.reason||''))notes.push(`<div class="msg-event-note">${esc(String(g.status_reason))}</div>`);
+  if(phase==='set'||phase==='status'){if(g.objective)grid.push(_chatVirtEventCellHtml(t('goal_condition'),String(g.objective),{}));if(status)notes.push(`<div class="msg-event-note mono">${esc(_goalMeta(g))}</div>`)}
+  if(phase==='status'&&!status)notes.push(`<div class="msg-event-note">${esc(t('goal_hint'))}</div>`);
+  const tone=phase==='complete'?'success':(phase==='continue'||phase==='set'||phase==='status'||phase==='resume')?'notice':'warning';
+  const sub=(phase==='set'||phase==='status')?'':String(g.objective||'').slice(0,160);
+  return _chatVirtEventCardHtml(title,sub,pills,grid,notes.length?`<div class="msg-event-body">${notes.join('')}</div>`:'',`msg-event-card-runtime msg-goal-card ${tone}`);
+}
+function renderGoalBar(){
+  const bar=E('goalBar');if(!bar)return;
+  const g=(S.snap&&S.snap.goal&&typeof S.snap.goal==='object')?S.snap.goal:{};
+  const status=String(g.status||'');
+  if(status!=='active'&&status!=='paused'){if(!bar.hidden){bar.hidden=true;bar.innerHTML=''}return}
+  const last=(g.last_verdict&&typeof g.last_verdict==='object')?g.last_verdict:{};
+  const state=g.evaluating?t('goal_evaluating'):t('goal_st_'+status);
+  const reason=last.reason?`<div class="goal-bar-reason"><b>${esc(t('goal_reason'))}</b> ${esc(String(last.reason))}${last.next_step?` <b>${esc(t('goal_next'))}</b> ${esc(String(last.next_step))}`:''}</div>`:'';
+  const acts=(status==='active'?[['pause',t('goal_pause')]]:[['resume',t('goal_resume')]]).concat([['clear',t('goal_clear')]]);
+  const html=`<div class="goal-bar-main"><span class="goal-bar-mark ${_goalTone(status)}${g.evaluating?' busy':''}" aria-hidden="true"></span><span class="goal-bar-label">${esc(t('goal_label'))}</span><span class="goal-bar-state">${esc(state)}</span><span class="goal-bar-objective" title="${esc(String(g.objective||''))}">${esc(String(g.objective||''))}</span><span class="goal-bar-meta">${esc(_goalMeta(g))}</span><span class="goal-bar-actions">${acts.map(([a,l])=>`<button type="button" class="goal-bar-btn" data-goal-action="${a}">${esc(l)}</button>`).join('')}</span></div>${reason}`;
+  if(bar.innerHTML!==html)bar.innerHTML=html;
+  bar.hidden=false;bar.dataset.status=status;
+}
+async function goalAction(action){const sid=String(S.activeId||'').trim();if(!sid)return;try{await api('/api/sessions/'+sid+'/message',{method:'POST',body:JSON.stringify({content:'/goal '+action})})}catch(err){showError(String(err&&err.message||err))}scheduleSnapshot({forceFull:false,delayMs:60,allowWhenFrozen:true})}
+document.addEventListener('click',ev=>{const btn=ev.target&&ev.target.closest?ev.target.closest('[data-goal-action]'):null;if(!btn)return;ev.preventDefault();goalAction(String(btn.dataset.goalAction||''))});
+setInterval(()=>{if(S.snap&&S.snap.goal&&S.snap.goal.status==='active')renderGoalBar()},15000);
+
+/* goal menu next to the plan button, and /plan cards */
+Object.assign(I18N['en'],{goal_menu_none:'No goal is set. Send /goal <condition> to start one.',goal_menu_budget:'Budget for the next /goal',goal_menu_turns:'Turns',goal_menu_tokens:'Tokens',goal_menu_time:'Time (min)',goal_menu_default:'default {n}',goal_menu_unlimited:'no limit',goal_menu_turn_note:'One goal turn is one whole agent run, and a run can use up to the Agent round limit. The default comes from Admin (Default goal turns).',goal_menu_propose:'Let the model propose a goal (needs your confirmation)',goal_menu_saved:'Saved',goal_menu_bad:'Use a number, e.g. 50000 or 50k',goal_ph_preferences:'Goal settings',goal_propose_on:'The agent may propose a goal; you confirm it first',goal_propose_off:'The agent will not propose goals',slash_plan_title:'Plan mode',slash_plan_note_on:'The agent proposes a plan before it works.',slash_plan_note_off:'The agent works without a plan proposal.',slash_plan_note_auto:'The agent decides per task.',slash_plan_task:'The task was sent.',goal_from_proposal:'Proposed by the agent and confirmed by you.'});
+Object.assign(I18N['zh-CN'],{goal_menu_none:'尚未设定目标。发送 /goal <完成条件> 开始。',goal_menu_budget:'下一个 /goal 的预算',goal_menu_turns:'轮数',goal_menu_tokens:'Tokens',goal_menu_time:'时间（分钟）',goal_menu_default:'默认 {n}',goal_menu_unlimited:'不限',goal_menu_turn_note:'目标的一轮是一次完整的智能体运行，每次运行最多可用到 Agent 最大轮数。默认值来自 Admin 的“目标默认轮数”。',goal_menu_propose:'允许模型提议目标（需确认）',goal_menu_saved:'已保存',goal_menu_bad:'请输入数字，例如 50000 或 50k',goal_ph_preferences:'目标设置',goal_propose_on:'智能体可以提议目标，需你确认后生效',goal_propose_off:'智能体不会提议目标',slash_plan_title:'计划模式',slash_plan_note_on:'智能体先提出计划再执行。',slash_plan_note_off:'智能体不提出计划，直接执行。',slash_plan_note_auto:'由智能体按任务决定。',slash_plan_task:'任务已发送。',goal_from_proposal:'由智能体提议，经你确认。'});
+Object.assign(I18N['zh-TW'],{goal_menu_none:'尚未設定目標。傳送 /goal <完成條件> 開始。',goal_menu_budget:'下一個 /goal 的預算',goal_menu_turns:'輪數',goal_menu_tokens:'Tokens',goal_menu_time:'時間（分鐘）',goal_menu_default:'預設 {n}',goal_menu_unlimited:'不限',goal_menu_turn_note:'目標的一輪是一次完整的智能體執行，每次執行最多可用到 Agent 最大輪數。預設值來自 Admin 的「目標預設輪數」。',goal_menu_propose:'允許模型提議目標（需確認）',goal_menu_saved:'已儲存',goal_menu_bad:'請輸入數字，例如 50000 或 50k',goal_ph_preferences:'目標設定',goal_propose_on:'智能體可以提議目標，需你確認後生效',goal_propose_off:'智能體不會提議目標',slash_plan_title:'計畫模式',slash_plan_note_on:'智能體先提出計畫再執行。',slash_plan_note_off:'智能體不提出計畫，直接執行。',slash_plan_note_auto:'由智能體依任務決定。',slash_plan_task:'任務已送出。',goal_from_proposal:'由智能體提議，經你確認。'});
+Object.assign(I18N['ja'],{goal_menu_none:'ゴールは未設定です。/goal <完了条件> を送ると始まります。',goal_menu_budget:'次の /goal の予算',goal_menu_turns:'ターン数',goal_menu_tokens:'トークン',goal_menu_time:'時間（分）',goal_menu_default:'既定 {n}',goal_menu_unlimited:'上限なし',goal_menu_turn_note:'ゴールの 1 ターンはエージェントの 1 回の実行で、1 回の実行では Agent 最大ラウンド数まで使えます。既定値は Admin の「ゴールの既定ターン数」です。',goal_menu_propose:'モデルによるゴールの提案を許可（確認が必要）',goal_menu_saved:'保存しました',goal_menu_bad:'数値を入力してください（例: 50000 または 50k）',goal_ph_preferences:'ゴールの設定',goal_propose_on:'エージェントがゴールを提案できます。設定する前に確認します',goal_propose_off:'エージェントはゴールを提案しません',slash_plan_title:'プランモード',slash_plan_note_on:'エージェントは作業前にプランを提案します。',slash_plan_note_off:'エージェントはプランを提案せずに作業します。',slash_plan_note_auto:'タスクごとにエージェントが判断します。',slash_plan_task:'タスクを送信しました。',goal_from_proposal:'エージェントが提案し、あなたが確認しました。'});
+function _goalPrefs(){return(S.snap&&S.snap.goal_preferences&&typeof S.snap.goal_preferences==='object')?S.snap.goal_preferences:{}}
+function _goalSnapStatus(){const g=(S.snap&&S.snap.goal&&typeof S.snap.goal==='object')?S.snap.goal:{};return String(g.status||'')}
+function _goalMenuVisible(){const st=_goalSnapStatus();const p=E('prompt');const typed=!!(p&&/^\s*\/goal(?:\s|$)/i.test(String(p.value||'')));return typed||st==='active'||st==='paused'||!!_goalPrefs().allow_model_proposals||S.openPopup==='goalMenu'}
+function _goalFmtTokenInput(n){const v=Number(n)||0;if(v<=0)return'';if(v%1000000===0)return(v/1000000)+'m';if(v%1000===0)return(v/1000)+'k';return String(v)}
+function _goalParseTokenInput(raw){const s=String(raw||'').trim().toLowerCase().replace(/[,_\s]/g,'');if(!s)return 0;const m=s.match(/^(\d+(?:\.\d+)?)(k|m)?$/);if(!m)return NaN;return Math.round(Number(m[1])*(m[2]==='m'?1000000:m[2]==='k'?1000:1))}
+function renderGoalMenuState(){
+  const host=E('goalMenuState');if(!host)return;
+  const g=(S.snap&&S.snap.goal&&typeof S.snap.goal==='object')?S.snap.goal:{};const st=String(g.status||'');
+  let html;
+  if(st==='active'||st==='paused'){
+    const acts=(st==='active'?[['pause',t('goal_pause')]]:[['resume',t('goal_resume')]]).concat([['clear',t('goal_clear')]]);
+    html=`<div class="goal-menu-status"><span class="goal-bar-mark ${_goalTone(st)}${g.evaluating?' busy':''}" aria-hidden="true"></span><b>${esc(g.evaluating?t('goal_evaluating'):t('goal_st_'+st))}</b><span class="goal-menu-meta mono">${esc(_goalMeta(g))}</span></div><div class="goal-menu-objective">${esc(String(g.objective||''))}</div><div class="goal-menu-actions">${acts.map(([a,l])=>`<button type="button" class="goal-bar-btn" data-goal-action="${a}">${esc(l)}</button>`).join('')}</div>`;
+  }else html=`<div class="goal-menu-empty">${esc(t('goal_menu_none'))}</div>`;
+  if(host.innerHTML!==html)host.innerHTML=html;
+}
+function renderGoalMenu(){
+  const menu=E('goalMenu');if(!menu)return;
+  const p=_goalPrefs();const def=Number(p.default_turns)||30;const lim=Number(p.max_turns_limit)||500;
+  menu.innerHTML=`<div id="goalMenuState" class="goal-menu-sec"></div><div class="goal-menu-sec"><div class="goal-menu-h">${esc(t('goal_menu_budget'))}</div><div class="goal-menu-grid"><label>${esc(t('goal_menu_turns'))}<input id="goalPrefTurns" type="number" min="0" max="${lim}" step="1" inputmode="numeric" placeholder="${esc(t('goal_menu_default',{n:def}))}" value="${Number(p.max_turns)>0?Number(p.max_turns):''}"></label><label>${esc(t('goal_menu_tokens'))}<input id="goalPrefTokens" type="text" inputmode="numeric" placeholder="${esc(t('goal_menu_unlimited'))}" value="${esc(_goalFmtTokenInput(p.token_budget))}"></label><label>${esc(t('goal_menu_time'))}<input id="goalPrefTime" type="number" min="0" step="1" inputmode="numeric" placeholder="${esc(t('goal_menu_unlimited'))}" value="${Number(p.time_budget_seconds)>0?Math.round(Number(p.time_budget_seconds)/60):''}"></label></div><div class="goal-menu-note">${esc(t('goal_menu_turn_note'))}</div></div><label class="goal-menu-check"><input id="goalPrefPropose" type="checkbox"${p.allow_model_proposals?' checked':''}><span>${esc(t('goal_menu_propose'))}</span></label><div id="goalPrefStatus" class="goal-menu-foot" aria-live="polite"></div>`;
+  renderGoalMenuState();
+}
+async function saveGoalPrefs(){
+  const sid=String(S.activeId||'').trim();if(!sid)return;
+  const status=E('goalPrefStatus');const turnsRaw=String(E('goalPrefTurns')?.value||'').trim();const tokens=_goalParseTokenInput(E('goalPrefTokens')?.value);const minutes=String(E('goalPrefTime')?.value||'').trim();
+  const lim=Number(_goalPrefs().max_turns_limit)||500;const turns=turnsRaw?Math.round(Number(turnsRaw)):0;const mins=minutes?Number(minutes):0;
+  if(!Number.isFinite(tokens)||!Number.isFinite(turns)||turns<0||turns>lim||!Number.isFinite(mins)||mins<0){if(status){status.textContent=t('goal_menu_bad');status.className='goal-menu-foot bad'}return}
+  const body={max_turns:turns,token_budget:tokens,time_budget_seconds:Math.round(mins*60),allow_model_proposals:!!E('goalPrefPropose')?.checked};
+  try{const out=await api('/api/sessions/'+encodeURIComponent(sid)+'/config/goal',{method:'POST',body:JSON.stringify(body)});if(S.snap&&out&&out.preferences)S.snap.goal_preferences=out.preferences;if(status){status.textContent=t('goal_menu_saved');status.className='goal-menu-foot ok'}renderGoalChip()}catch(err){if(status){status.textContent=String(err&&err.message||err);status.className='goal-menu-foot bad'}}
+}
+function renderGoalChip(){
+  const wrap=E('goalDropdown'),btn=E('goalMenuBtn');if(!wrap||!btn)return;
+  const show=_goalMenuVisible();if(wrap.hidden===show)wrap.hidden=!show;
+  const st=_goalSnapStatus();const label=(st==='active'||st==='paused')?`${t('goal_label')}: ${t('goal_st_'+st)}`:t('goal_label');
+  setTextIfChanged(btn,label);btn.classList.toggle('is-on',st==='active');btn.setAttribute('data-goal-status',st||'none');
+  if(S.openPopup==='goalMenu')renderGoalMenuState();
+}
+function _slashCommandCardHtml(info){
+  const d=(info&&typeof info==='object')?info:{};const mode=['on','off','auto'].includes(String(d.mode||''))?String(d.mode):'auto';
+  if(String(d.command||'')!=='plan')return _chatVirtEventCardHtml(String(d.summary||'/'),'',[],[],'','msg-event-card-runtime notice');
+  const notes=[`<div class="msg-event-note">${esc(t('slash_plan_note_'+mode))}</div>`];if(d.action==='task')notes.push(`<div class="msg-event-note">${esc(t('slash_plan_task'))}</div>`);
+  return _chatVirtEventCardHtml(t('slash_plan_title'),'',[_chatVirtEventPillHtml(t('ui_plan_label',{mode:t('ui_plan_'+mode)}),mode==='on'?'info':'neutral')],[],`<div class="msg-event-body">${notes.join('')}</div>`,'msg-event-card-runtime msg-slash-card notice');
+}
+window.addEventListener('DOMContentLoaded',()=>{
+  bindPopupButton('goalMenuBtn','goalMenu',(menu)=>{
+    menu.addEventListener('click',ev=>{const b=ev.target&&ev.target.closest?ev.target.closest('[data-goal-action]'):null;if(!b)return;ev.preventDefault();goalAction(String(b.dataset.goalAction||''))});
+    menu.addEventListener('change',ev=>{if(ev.target&&/^goalPref/.test(String(ev.target.id||'')))saveGoalPrefs()});
+  });
+  E('goalMenuBtn')?.addEventListener('click',()=>{if(S.openPopup==='goalMenu')renderGoalMenu();renderGoalChip()});
+  E('prompt')?.addEventListener('input',renderGoalChip);
+  renderGoalChip();
+});
+"""
+
+# split-source: order=1242 original-lines=109306-109352 hash=4360689693f804ef
+
+APP_CSS += r"""
+.goal-bar{border:1px solid var(--teal-line);border-radius:var(--r-lg);background:var(--teal-soft);padding:7px 10px;margin-bottom:8px;font-size:12.5px;color:var(--fg-2)}
+.goal-bar[data-status="paused"]{border-color:var(--amber-line);background:var(--amber-soft)}
+.goal-bar-main{display:flex;align-items:center;gap:8px;min-width:0}
+.goal-bar-mark{flex:0 0 auto;width:12px;height:12px;border-radius:50%;border:2px solid var(--teal);box-sizing:border-box;position:relative}
+.goal-bar-mark::after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--teal)}
+.goal-bar-mark.warn{border-color:var(--amber)}.goal-bar-mark.warn::after{background:var(--amber)}
+.goal-bar-mark.busy{animation:goalPulse 1.2s ease-in-out infinite}
+@keyframes goalPulse{50%{opacity:.35}}
+.goal-bar-label{font-weight:600;color:var(--fg)}
+.goal-bar-state{color:var(--teal);font-weight:500;white-space:nowrap}
+.goal-bar[data-status="paused"] .goal-bar-state{color:var(--amber)}
+.goal-bar-objective{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goal-bar-meta{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.goal-bar-actions{flex:0 0 auto;display:flex;gap:4px}
+.goal-bar-btn{font:inherit;font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg-2);cursor:pointer}
+.goal-bar-btn:hover{border-color:var(--line-strong);color:var(--fg)}
+.goal-bar-reason{margin-top:4px;padding-left:20px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.goal-bar-reason b{color:var(--fg-2);font-weight:600}
+.msg-event-card-runtime.success{--tone:var(--ok);border-left:3px solid var(--ok)}
+.msg-goal-card .msg-event-note.mono{font-family:var(--mono,ui-monospace,monospace);font-size:12px}
+@media (max-width:640px){.goal-bar-meta{display:none}}
+.ic-goal{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E%3Ccircle cx='12' cy='12' r='.8' fill='black'/%3E%3C/svg%3E")}
+.goal-dropdown[hidden]{display:none!important}
+#goalMenuBtn.is-on{background:var(--teal-soft);color:var(--teal)}
+#goalMenuBtn[data-goal-status="paused"]{background:var(--amber-soft);color:var(--amber)}
+.popup-menu.goal-menu{width:min(360px,calc(100vw - 24px));padding:8px 10px;font-size:12.5px;color:var(--fg-2)}
+.goal-menu-sec{padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.goal-menu-sec+.goal-menu-sec{padding-top:8px}
+.goal-menu-status{display:flex;align-items:center;gap:6px;min-width:0}
+.goal-menu-status b{color:var(--fg);font-weight:600;white-space:nowrap}
+.goal-menu-meta{margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.goal-menu-objective{margin:4px 0 6px 18px;color:var(--fg-2);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word}
+.goal-menu-actions{display:flex;gap:4px;margin-left:18px}
+.goal-menu-empty{color:var(--muted)}
+.goal-menu-h{font-weight:600;color:var(--fg);margin-bottom:6px}
+.goal-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.goal-menu-grid label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted)}
+.goal-menu-grid input{box-sizing:border-box;width:100%;height:28px;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);font:inherit;font-size:12.5px;font-variant-numeric:tabular-nums}
+.goal-menu-grid input:focus{outline:none;border-color:var(--teal)}
+.goal-menu-note{margin-top:6px;color:var(--muted);font-size:11.5px;line-height:1.45}
+.goal-menu-check{display:flex;align-items:flex-start;gap:7px;padding:8px 0 2px;cursor:pointer;color:var(--fg-2)}
+.goal-menu-check input{margin:2px 0 0;flex:0 0 auto}
+.goal-menu-foot{min-height:14px;font-size:11.5px;color:var(--muted)}
+.goal-menu-foot.ok{color:var(--ok)}.goal-menu-foot.bad{color:var(--danger,#d4453c)}
+"""
+
+# split-source: order=1243 original-lines=109353-109371 hash=e61fa6d36d88e37a
 
 APP_CSS += r"""
 .model-picker{display:inline-flex;align-items:center;gap:2px;max-width:min(36vw,380px);height:32px}.model-picker select{box-sizing:border-box;min-width:150px;max-width:min(22vw,230px);height:30px;min-height:30px;padding:0 28px 0 10px;line-height:1.2;border:0;border-radius:var(--r-sm) 0 0 var(--r-sm);appearance:none;-webkit-appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 4.75L6 2.25l2.5 2.5M3.5 7.25L6 9.75l2.5-2.5' fill='none' stroke='%238a93a3' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center;font-size:12.5px;font-weight:550;color:var(--fg)}.model-picker select:focus-visible{box-shadow:none}.model-picker:focus-within{border-color:var(--brand-line);box-shadow:var(--ring)}.model-picker .hidden{display:none}.model-picker button{box-sizing:border-box;flex:0 0 auto;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;line-height:1;border:0;border-radius:var(--r-xs);background:transparent;color:var(--muted)}.model-picker button:hover{background:var(--hover);color:var(--fg)}.model-picker #modelManageBtn{font-size:17px!important;font-weight:500;line-height:1}
@@ -6674,7 +6899,7 @@ html,body{scrollbar-gutter:auto}
 @media(hover:none),(pointer:coarse){*:active{scrollbar-color:var(--web-scrollbar-thumb) transparent}*:active::-webkit-scrollbar-thumb{background:var(--web-scrollbar-thumb)!important;background-clip:padding-box!important}}
 """
 
-# split-source: order=1198 original-lines=107747-107786 hash=3bb1241d6a6545d4
+# split-source: order=1244 original-lines=109372-109411 hash=3bb1241d6a6545d4
 
 APP_TS = """type SessionSummary={id:string;title:string;running:boolean;updated_at:number};
 type Msg={role:string;text:string;type?:string;data?:Record<string,unknown>;thinking?:string;agent_role?:string;[key:string]:unknown};

@@ -11,7 +11,7 @@ from __future__ import annotations
 # tool_call_id and read role must not be shared instance attributes.
 _READ_DISPATCH_CONTEXT = threading.local()
 
-# split-source: order=927 original-lines=14109-14112 hash=b73d192c0c84a8ba
+# split-source: order=962 original-lines=14303-14306 hash=b73d192c0c84a8ba
 
 def compact_successful_write_history(messages: list[dict]) -> list[dict]:
     from liquid_kernel.context import compact_successful_writes

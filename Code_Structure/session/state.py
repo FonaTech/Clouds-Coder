@@ -5,10 +5,26 @@
 
 from __future__ import annotations
 
-# split-source: order=1191 original-lines=33641-98444 hash=948fd4e0782de413
+# split-source: order=1226 original-lines=33856-99737 hash=d33ad9eb160d2f06
 
 
 class SessionState:
+    # Goal-mode defaults for instances built without __init__ (tests and
+    # integrations); __init__ gives every session its own values.
+    goal_state: dict | None = None
+    goal_preferences: dict | None = None
+    goal_default_turns = GOAL_DEFAULT_MAX_TURNS
+    goal_evaluating = False
+    _goal_continuation_turn = False
+    _goal_turn_started_at = 0.0
+
+    @property
+    def goal_lock(self) -> threading.RLock:
+        lock = self.__dict__.get("_goal_lock")
+        if lock is None:
+            lock = self.__dict__.setdefault("_goal_lock", threading.RLock())
+        return lock
+
     def _evidence_controller(self) -> EvidenceRetrievalController:
         with _EVIDENCE_CONTROLLER_INIT_LOCK:
             controller = getattr(self, '_evidence_retrieval_controller', None)
@@ -624,6 +640,15 @@ class SessionState:
         self.deferred_start_inputs: list[dict] = []
         self.deferred_start_seq = 0
         self.deferred_start_worker_started = False
+        # Goal mode (see GOAL_* constants). Empty dict: no goal set.
+        self.goal_state: dict = {}
+        # Per-session choices from the composer's goal menu; 0 means "use the default".
+        self.goal_preferences: dict = self._goal_normalize_preferences({})
+        self.goal_default_turns = GOAL_DEFAULT_MAX_TURNS
+        self._goal_lock = threading.RLock()
+        self.goal_evaluating = False
+        self._goal_continuation_turn = False
+        self._goal_turn_started_at = 0.0
         self.deferred_start_worker_lock = threading.Lock()
         self.deferred_start_recent_submissions: list[dict] = []
         self.scheduler_visible_inputs: list[dict] = []
@@ -760,6 +785,7 @@ class SessionState:
         self._cached_llm_complexity = ""
         self._cached_complexity_dimensions: dict = {}  # scope/steps/skill/output dimensions
         self._pending_media_inputs: list[dict] = []
+        self._media_input_probe_attempts: dict[tuple[str, str], float] = {}
         self._pending_runtime_updates: list[dict] = []
         self._deferred_runtime_sync_requested = False
         self.tool_retry_counts: dict[str, int] = {}
@@ -1093,18 +1119,71 @@ class SessionState:
         model = str(model_override or row.get("model", self.ollama.model) or self.ollama.model).strip().lower()
         return "|".join([provider, base_url, endpoint, model])
 
+    def _confirmed_media_capabilities(self, profile: dict, model: str) -> dict[str, bool]:
+        key = self._profile_cache_key(profile, model)
+        cached = self.multimodal_capability_cache.get(key, {})
+        confirmed = parse_capability_overrides(cached.get("capabilities", {}) if isinstance(cached, dict) else {})
+        for record in probe_provider_models(profile, cached_only=True):
+            if str(record.get("id", "")).casefold() != model.casefold():
+                continue
+            advertised = record.get("capabilities", {})
+            if isinstance(advertised, dict) and advertised.get("vision") is True:
+                confirmed["input_image"] = True
+            confirmed.update(parse_capability_overrides(advertised))
+            break
+        confirmed.update(resolve_configured_media_capabilities(profile, model))
+        return confirmed
+
     def _capabilities_from_profile(self, profile: dict | None = None, model_override: str = "") -> dict[str, bool]:
         row = profile if isinstance(profile, dict) else dict(self.model_profiles.get(self.active_profile_id, {}))
         provider = str(row.get("provider", self.ollama.provider) or self.ollama.provider)
         model = str(model_override or row.get("model", self.ollama.model) or self.ollama.model)
-        declared = parse_capability_overrides(row.get("capabilities", {}))
-        inferred = infer_model_multimodal_capabilities(provider, model)
-        merged = merge_multimodal_capabilities(inferred, declared)
-        key = self._profile_cache_key(row, model)
-        cached = self.multimodal_capability_cache.get(key, {})
-        if isinstance(cached, dict):
-            merged = merge_multimodal_capabilities(merged, parse_capability_overrides(cached.get("capabilities", {})))
-        return merged
+        return merge_multimodal_capabilities(
+            infer_model_multimodal_capabilities(provider, model), self._confirmed_media_capabilities(row, model),
+        )
+
+    def _ensure_media_input_capabilities(self, media_types: set[str]) -> dict[str, bool]:
+        """Probe only requested input types whose support is still unknown."""
+        profile = dict(self.model_profiles.get(self.active_profile_id, {}))
+        caps = self._capabilities_from_profile(profile)
+        if not profile:
+            return caps
+        model = str(profile.get("model") or self.ollama.model)
+        key = self._profile_cache_key(profile, model)
+        confirmed = self._confirmed_media_capabilities(profile, model)
+        unknown = {kind for kind in media_types if f"input_{kind}" not in confirmed}
+        if not unknown:
+            return caps
+        provider = str(profile.get("provider", "") or "").lower()
+        if is_openai_like_provider(provider) or provider == "anthropic":
+            probe_provider_models(profile)
+            confirmed = self._confirmed_media_capabilities(profile, model)
+        tool_cancel = self._current_tool_cancel_event()
+
+        def cancelled() -> bool:
+            return bool(self.cancel_requested or (tool_cancel is not None and tool_cancel.is_set()))
+
+        for kind in sorted(unknown):
+            cap_key = f"input_{kind}"
+            if cap_key in confirmed or cancelled():
+                continue
+            with self.lock:
+                attempt_key = (key, kind)
+                now = time.monotonic()
+                if self._media_input_probe_attempts.get(attempt_key, 0) > now:
+                    continue
+                self._media_input_probe_attempts[attempt_key] = now + 60
+            supported, note = self.ollama._active_probe_input_capability(kind, cancel_check=cancelled)
+            if supported is None or cancelled():
+                continue
+            with self.lock:
+                if key != self._profile_cache_key():
+                    break
+                entry = self.multimodal_capability_cache.setdefault(key, {})
+                entry.setdefault("capabilities", {})[cap_key] = supported
+                entry.setdefault("details", {})[cap_key] = note
+                entry.update(updated_at=now_ts(), provider=provider, model=model)
+        return self._capabilities_from_profile()
 
     def _ensure_active_profile_capabilities(self, force_probe: bool = False) -> dict[str, bool]:
         profile = dict(self.model_profiles.get(self.active_profile_id, {}))
@@ -1116,10 +1195,7 @@ class SessionState:
             if isinstance(cached, dict):
                 caps = parse_capability_overrides(cached.get("capabilities", {}))
                 if caps:
-                    merged_cached = merge_multimodal_capabilities(
-                        self._capabilities_from_profile(profile),
-                        caps,
-                    )
+                    merged_cached = self._capabilities_from_profile(profile)
                     profile["capabilities"] = merged_cached
                     self.model_profiles[self.active_profile_id] = profile
                     return merged_cached
@@ -1130,15 +1206,15 @@ class SessionState:
             return merged
         try:
             probed = self.ollama.probe_multimodal_capabilities(force=True if force_probe else False)
-            merged = merge_multimodal_capabilities(self._capabilities_from_profile(profile), probed)
             entry = self.ollama.probe_cache_entry()
             self.multimodal_capability_cache[key] = {
-                "capabilities": merged,
+                "capabilities": entry.get("observed_capabilities", probed),
                 "details": entry.get("details", {}),
                 "updated_at": float(entry.get("updated_at", now_ts()) or now_ts()),
                 "provider": str(profile.get("provider", "")),
                 "model": str(profile.get("model", "")),
             }
+            merged = self._capabilities_from_profile(profile)
             profile["capabilities"] = merged
             self.model_profiles[self.active_profile_id] = profile
             self.updated_at = now_ts()
@@ -1146,17 +1222,16 @@ class SessionState:
             return merged
         except Exception as exc:
             merged = self._capabilities_from_profile(profile)
-            self.multimodal_capability_cache[key] = {
-                "capabilities": merged,
-                "details": {"probe_error": trim(str(exc), 240)},
-                "updated_at": now_ts(),
-                "provider": str(profile.get("provider", "")),
-                "model": str(profile.get("model", "")),
-            }
+            entry = self.multimodal_capability_cache.setdefault(key, {})
+            entry.setdefault("details", {})["probe_error"] = trim(str(exc), 240)
             return merged
 
     def _recent_multimodal_inputs(self, max_items: int = 4, max_total_bytes: int = 12 * 1024 * 1024) -> list[dict]:
-        caps = self._capabilities_from_profile()
+        with self.lock:
+            rows = list(self.uploads)
+        requested = {str(row.get("kind", "")).strip().lower() for row in rows if isinstance(row, dict)}
+        requested &= {"image", "audio", "video"}
+        caps = self._ensure_media_input_capabilities(requested) if requested else self._capabilities_from_profile()
         wants_image = bool(caps.get("input_image", False))
         wants_audio = bool(caps.get("input_audio", False))
         wants_video = bool(caps.get("input_video", False))
@@ -1172,8 +1247,6 @@ class SessionState:
         items: list[dict] = []
         used_rel: set[str] = set()
         total = 0
-        with self.lock:
-            rows = list(self.uploads)
         for row in reversed(rows):
             kind = str(row.get("kind", "") or "").strip().lower()
             if kind not in kind_allow:
@@ -1222,22 +1295,46 @@ class SessionState:
                 used_rel=used_rel,
             )
             items.extend(extra)
-        # Merge pending media inputs from read_file (multimodal file reads)
-        with self.lock:
-            pending = list(getattr(self, "_pending_media_inputs", []))
-            self._pending_media_inputs = []
-        for media in pending:
-            kind = str(media.get("type", "") or "").strip().lower()
-            if kind not in kind_allow:
-                continue
-            rel = str(media.get("workspace_path", "") or "")
-            if rel in used_rel:
-                continue
-            if len(items) >= max_items:
-                break
-            items.append(media)
-            used_rel.add(rel)
         return items
+
+    def _media_inputs_for_tool_results(
+        self, messages: list[dict], media_inputs: list[dict] | None,
+    ) -> tuple[list[dict] | None, set[str]]:
+        if not getattr(self, "_pending_media_inputs", None):
+            return media_inputs, set()
+        call_ids = {row.get("tool_call_id") for row in messages if row.get("role") == "tool"}
+        caps = self._capabilities_from_profile()
+        with self.lock:
+            pending = [
+                row for row in self._pending_media_inputs
+                if row["read_call_id"] in call_ids and caps.get(f"input_{row['type']}")
+            ]
+        if not pending:
+            return media_inputs, set()
+        combined = []
+        delivered = set()
+        seen = set()
+        remaining = 28 * 1024 * 1024  # Base64 bytes for up to 20 MB of input.
+        for row in [*reversed(pending), *(media_inputs or [])]:
+            path = row.get("workspace_path") or row.get("name")
+            size = len(row.get("data_b64", ""))
+            if path not in seen:
+                if not size or size > remaining or len(combined) >= 4:
+                    continue
+                seen.add(path)
+                combined.append(row)
+                remaining -= size
+            read_id = row.get("read_call_id")
+            if read_id:
+                delivered.add(read_id)
+        return combined, delivered
+
+    def _acknowledge_media_tool_results(self, call_ids: set[str]) -> None:
+        if call_ids:
+            with self.lock:
+                self._pending_media_inputs = [
+                    row for row in self._pending_media_inputs if row["read_call_id"] not in call_ids
+                ]
 
     def _is_external_user_message_for_goal_tracking(self, row: dict | None) -> bool:
         if not isinstance(row, dict):
@@ -1804,6 +1901,10 @@ class SessionState:
         if not profile:
             return
         stored = dict(profile)
+        if "capability_overrides" not in stored:
+            stored["capability_overrides"] = resolve_configured_media_capabilities(
+                stored, str(stored.get("model", "") or ""),
+            )
         row = dict(stored)
         # Restore the selected model's persisted runtime controls before the
         # client is configured. This keeps effort/streaming identical after a
@@ -1823,7 +1924,7 @@ class SessionState:
         if isinstance(cached, dict):
             cached_caps = parse_capability_overrides(cached.get("capabilities", {}))
             if cached_caps:
-                merged = merge_multimodal_capabilities(self._capabilities_from_profile(row), cached_caps)
+                merged = self._capabilities_from_profile(stored)
                 row["capabilities"] = merged
                 stored["capabilities"] = merged
         stored["request_timeout"] = row["request_timeout"]
@@ -2590,7 +2691,7 @@ class SessionState:
                             continue
                         caps = parse_capability_overrides(centry.get("capabilities", {}))
                         clean_cache[key] = {
-                            "capabilities": merge_multimodal_capabilities(default_multimodal_capabilities(), caps),
+                            "capabilities": caps,
                             "details": centry.get("details", {}) if isinstance(centry.get("details"), dict) else {},
                             "updated_at": float(centry.get("updated_at", 0.0) or 0.0),
                             "provider": str(centry.get("provider", "")),
@@ -2850,6 +2951,11 @@ class SessionState:
                         "role": str(_pq.get("role", "") or "agent"),
                         "ts": float(_pq.get("ts", 0.0) or 0.0),
                     }
+                    if isinstance(_pq.get("goal_proposal"), dict) and str(_pq["goal_proposal"].get("objective", "") or "").strip():
+                        self.pending_user_question["goal_proposal"] = {
+                            "objective": trim(str(_pq["goal_proposal"].get("objective", "")).strip(), GOAL_OBJECTIVE_MAX_CHARS),
+                            "max_turns": int(_pq["goal_proposal"].get("max_turns", 0) or 0),
+                        }
                     for _pq_scope_key in (
                         "kind",
                         "parent_step_id",
@@ -2929,6 +3035,12 @@ class SessionState:
                             }
                         )
                     self.user_bubble_log = clean_bubbles[-MAX_USER_BUBBLE_LOG:]
+                self.goal_state = self._goal_normalize_state(raw.get("goal_state"))
+                self.goal_preferences = self._goal_normalize_preferences(raw.get("goal_preferences"))
+                if self.goal_state.get("status") == "active" and not bool(getattr(self, "running", False)):
+                    # A saved active goal does not restart turns on its own
+                    # after a server restart; the user resumes it.
+                    self._goal_set_status("paused", "server restarted; use /goal resume to continue")
                 self.run_generation = int(raw.get("run_generation", self.run_generation) or self.run_generation)
                 self._sync_llm_gate_generation()
                 self.agent_round_index = int(raw.get("agent_round_index", self.agent_round_index) or 0)
@@ -3414,6 +3526,8 @@ class SessionState:
             "deferred_start_seq": int(deferred_start_seq_snapshot),
             "scheduler_visible_inputs": scheduler_visible_inputs_snapshot,
             "user_bubble_log": self.user_bubble_log[-MAX_USER_BUBBLE_LOG:],
+            "goal_state": copy.deepcopy(self.goal_state or {}),
+            "goal_preferences": dict(self.goal_preferences or {}),
             "run_generation": int(self.run_generation),
             "agent_round_index": int(self.agent_round_index),
             "current_phase": str(self.current_phase or "idle"),
@@ -6849,6 +6963,9 @@ class SessionState:
         user_profile_text = f"{user_profile_block}\n\n" if user_profile_block else ""
         task_memory_block = self._blackboard_memory_context_markdown(max_chars=3200)
         task_memory_text = f"{task_memory_block}\n\n" if task_memory_block else ""
+        goal_block = self._goal_prompt_block()
+        if goal_block:
+            task_memory_text = f"{goal_block}\n\n{task_memory_text}"
         mcp_block = self._mcp_prompt_block()
         mcp_text = f"{mcp_block}\n\n" if mcp_block else ""
         # Dynamic skill awareness — unified hint
@@ -7020,6 +7137,7 @@ class SessionState:
         self.last_context_actual_prompt_tokens = prompt
         self.last_context_actual_completion_tokens = int(usage.get("completion_tokens", 0) or 0)
         self.last_context_actual_total_tokens = int(usage.get("total_tokens", 0) or 0)
+        self._goal_note_usage(self.last_context_actual_total_tokens or prompt + self.last_context_actual_completion_tokens)
         self.last_context_actual_source = str(usage.get("source", "model-usage") or "model-usage")
         self.last_context_actual_context_label = trim(str(context_label or ""), 80)
         self.last_context_actual_ts = now_ts()
@@ -21076,7 +21194,10 @@ body{padding:18px}
                         if fn.get("arguments") not in (None, "")
                         else candidate.get("arguments", candidate.get("input", candidate))
                     )
-                items = self._todo_payload_items(payload, limit=40) if isinstance(payload, dict) else []
+                source_args = decode_structured_todo_container(payload)
+                if not isinstance(source_args, dict):
+                    source_args, _ = parse_tool_arguments_with_error(payload)
+                items = self._todo_payload_items(source_args, limit=40)
                 if not items:
                     items = self._extract_text_items_from_raw_args(payload)
                 clean_items: list[object] = []
@@ -21090,12 +21211,17 @@ body{padding:18px}
                         if content:
                             clean_items.append(content)
                 if clean_items:
+                    recovered_args = {"items": clean_items}
+                    cursor = self._todo_payload_in_progress_index(source_args)
+                    recovered_args["in_progress_index"] = 0 if cursor is None else cursor
+                    if "preparation" in source_args:
+                        recovered_args["preparation"] = source_args["preparation"]
                     return {
                         "id": make_id("tool"),
                         "type": "function",
                         "function": {
                             "name": "TodoWriteRescue",
-                            "arguments": {"items": clean_items, "in_progress_index": 0},
+                            "arguments": recovered_args,
                         },
                     }
         return None
@@ -21184,7 +21310,8 @@ body{padding:18px}
         short_instruction = (
             "The previous completed responses contained reasoning but no final action. "
             "Return one preparation action: observe or ask_user if material context is missing; "
-            "use TodoWrite with an honest preparation assessment only when ready. Do not invent readiness to escape this retry."
+            "use TodoWrite with an honest preparation assessment only when ready. Do not invent readiness to escape this retry. "
+            + SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION
             if bootstrap
             else
             "The previous completed responses contained reasoning but no final action. "
@@ -21240,7 +21367,8 @@ body{padding:18px}
         second_instruction = (
             "/no_think\nThinking is disabled for this compatibility retry. "
             "Take one real preparation action. Continue observation or ask_user for missing context; "
-            "submit TodoWrite with preparation only if ready. Output no analysis."
+            "submit TodoWrite with preparation only if ready. Output no analysis. "
+            + SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION
             if bootstrap
             else
             "/no_think\nThinking is disabled for this compatibility retry. "
@@ -22767,6 +22895,9 @@ body{padding:18px}
                 if canonicalize_tool_name(tool_choice) in {"TodoWrite", "TodoWriteRescue"}:
                     tool_choice = ""
             tools = guarded_tools
+        media_inputs, media_tool_call_ids = self._media_inputs_for_tool_results(messages, media_inputs)
+        if media_tool_call_ids:
+            self._emit_multimodal_attach_status(scope=context_label, media_inputs=media_inputs)
         system = self._inject_runtime_environment_context(system)
         estimated_prompt_tokens = self._estimate_model_call_prompt_tokens(
             messages,
@@ -22884,6 +23015,7 @@ body{padding:18px}
                     context_label=context_label,
                 )
                 self._mark_tool_messages_seen(messages)
+                self._acknowledge_media_tool_results(media_tool_call_ids)
                 return response
             except OllamaError as exc:
                 if visible_response_stream:
@@ -23008,6 +23140,7 @@ body{padding:18px}
                             context_label=f"{context_label}:no-media",
                         )
                         self._mark_tool_messages_seen(messages)
+                        self._acknowledge_media_tool_results(media_tool_call_ids)
                         return response
                     except OllamaError:
                         if visible_response_stream:
@@ -25341,69 +25474,44 @@ body{padding:18px}
 
 
     def _run_read_media(self, fp: Path, rel: str, media_type: str) -> str:
-        """Read a media file and return description or inject into multimodal context."""
+        """Read a media file and queue it for the model consuming this tool result."""
         if not fp.exists():
             return f"Error: file not found: {rel}"
-        caps = self._capabilities_from_profile()
-        cap_key = f"input_{media_type}"
         file_size = fp.stat().st_size
         size_kb = file_size / 1024
-        if bool(caps.get(cap_key, False)) and file_size < 20 * 1024 * 1024:
-            # Model supports this media type — check format compatibility first
-            ext = fp.suffix.lower()
-            if media_type == "image" and ext == ".svg":
-                # SVG: read as text source code instead of injecting as image
-                try:
-                    svg_text = fp.read_text(encoding="utf-8", errors="replace")
-                    return (
-                        f"[SVG file: {rel} ({size_kb:.1f} KB)]\n"
-                        f"SVG source code (use for analysis, do not send as image):\n"
-                        f"```svg\n{trim(svg_text, 12000)}\n```"
-                    )
-                except Exception as exc:
-                    return f"Error reading SVG file: {exc}"
-            if media_type == "image" and ext in IMAGE_FORMATS_NEED_CONVERSION:
-                # Try converting to a safe format via Pillow
-                converted, conv_mime, method = _convert_image_to_safe_format(fp)
-                if converted:
-                    b64 = base64.b64encode(converted).decode("ascii")
-                    mime = conv_mime
-                else:
-                    return (
-                        f"[{media_type} file: {rel} ({size_kb:.1f} KB, format={ext})] "
-                        f"Note: format {ext} could not be converted for native vision. "
-                        f"File exists at {fp}. Use bash tools to process it if needed."
-                    )
-            else:
-                # Safe format — encode directly
-                try:
-                    b64 = base64.b64encode(fp.read_bytes()).decode("ascii")
-                    mime = guess_mime_from_name(fp.name)
-                except Exception as exc:
-                    return f"Error reading {media_type} file: {exc}"
-            media_item = {
-                "type": media_type,
-                "data_b64": b64,
-                "mime": mime,
-                "name": fp.name,
-                "workspace_path": str(rel),
-            }
-            # Store for injection into next API call
-            with self.lock:
-                self._pending_media_inputs.append(media_item)
+        label = f"[{media_type} file: {rel} ({size_kb:.1f} KB)]"
+        if file_size <= 0 or file_size >= 20 * 1024 * 1024:
+            return f"{label} Native input requires a nonempty file smaller than 20 MB."
+        ext = fp.suffix.lower()
+        if media_type == "image" and ext == ".svg":
+            svg_text = fp.read_text(encoding="utf-8", errors="replace")
+            return f"[SVG file: {rel} ({size_kb:.1f} KB)]\nSVG source code:\n```svg\n{trim(svg_text, 12000)}\n```"
+        caps = self._ensure_media_input_capabilities({media_type})
+        if not caps.get(f"input_{media_type}"):
             return (
-                f"[{media_type} file loaded: {rel} ({size_kb:.1f} KB, {mime})] "
-                f"The {media_type} has been attached to the conversation for native {media_type} analysis. "
-                f"Describe or analyze it directly."
+                f"{label} Native {media_type} input is unavailable for the active model. "
+                "Use a text-based tool if needed."
             )
+        if media_type == "image" and ext in IMAGE_FORMATS_NEED_CONVERSION:
+            data, mime, _ = _convert_image_to_safe_format(fp)
+            if not data or len(data) >= 20 * 1024 * 1024:
+                return f"{label} Could not convert {ext} to a supported image below 20 MB."
         else:
-            # Model doesn't support this media type — return metadata only
-            reason = "model does not support" if not caps.get(cap_key) else "file too large"
-            return (
-                f"[{media_type} file: {rel} ({size_kb:.1f} KB)] "
-                f"Note: {reason} native {media_type} input. "
-                f"File exists at {fp}. Use bash tools to process it if needed."
-            )
+            data, mime = fp.read_bytes(), guess_mime_from_name(fp.name)
+        media_item = {
+            "type": media_type,
+            "data_b64": base64.b64encode(data).decode("ascii"),
+            "mime": mime,
+            "name": fp.name,
+            "workspace_path": str(rel),
+            "read_call_id": str(getattr(_READ_DISPATCH_CONTEXT, "tool_call_id", "") or ""),
+        }
+        with self.lock:
+            self._pending_media_inputs = [*self._pending_media_inputs[-7:], media_item]
+        return (
+            f"[{media_type} file loaded: {rel} ({size_kb:.1f} KB, {mime})] "
+            "The file is queued for native analysis in the next model request."
+        )
 
     def _tool_result_context_content(
         self,
@@ -25867,7 +25975,9 @@ body{padding:18px}
                 if name == "bash":
                     out = self._dispatch_tool(name, args if isinstance(args, dict) else {}, str(agent_type or ""))
                 elif name == "read_file":
-                    out = self._dispatch_tool(name, args if isinstance(args, dict) else {}, str(agent_type or ""))
+                    out = self._dispatch_tool(
+                        name, args if isinstance(args, dict) else {}, str(agent_type or ""), tool_call_id=tc["id"],
+                    )
                 elif name == "write_file":
                     out = self._dispatch_tool(name, args if isinstance(args, dict) else {}, str(agent_type or ""))
                 elif name == "edit_file":
@@ -46676,6 +46786,23 @@ body{padding:18px}
         goal = self._unwrap_program_ide_task_text(goal)
         if not goal:
             return {}
+        if bool(getattr(self, "_goal_continuation_turn", False)):
+            # A goal turn continues the same task: keep the level, mode and
+            # plan restored from the blackboard instead of classifying again.
+            self._goal_continuation_turn = False
+            if int(self.runtime_task_level or 0) in TASK_LEVEL_CHOICES:
+                return {
+                    "level": int(self.runtime_task_level or 0),
+                    "execution_mode": self._effective_execution_mode(),
+                    "participants": list(self.runtime_participants),
+                    "assigned_expert": str(self.runtime_assigned_expert or ""),
+                    "scale_preference": str(self.runtime_scale_preference or "balanced"),
+                    "round_budget": int(self.runtime_round_budget or 0),
+                    "requires_user_confirmation": False,
+                    "requires_todos": self._runtime_level_requires_todos(),
+                    "inherit_previous_state": True,
+                    "source": "goal-continuation",
+                }
         # --- User override short-circuit: user manually set level, skip manager ---
         _utlo = int(getattr(self, 'user_task_level_override', 0) or 0)
         if _utlo > 0 and _utlo in TASK_LEVEL_CHOICES:
@@ -50235,7 +50362,10 @@ body{padding:18px}
             fn = spec.get("function", {}) if isinstance(spec, dict) else {}
             name = str(fn.get("name", "") or "").strip()
             canonical = canonicalize_tool_name(name)
-            if canonical in {"TodoWrite", "TodoWriteRescue"} or canonical in read_names:
+            if canonical in {"TodoWrite", "TodoWriteRescue"}:
+                tools.append(self._single_no_plan_todo_writer_spec(spec))
+                continue
+            if canonical in read_names:
                 tools.append(spec)
                 continue
             # Keep this capability check generic for dynamically mounted MCP
@@ -50355,7 +50485,7 @@ body{padding:18px}
         allowed_commands = {
             "pwd", "ls", "find", "rg", "grep", "egrep", "fgrep", "cat", "head", "tail",
             "sed", "awk", "cut", "sort", "uniq", "wc", "file", "stat", "du", "tree",
-            "realpath", "readlink", "env", "which", "type", "echo", "printf", "git",
+            "realpath", "readlink", "env", "which", "whoami", "type", "echo", "printf", "git",
         }
         segments = re.split(r"\s*(?:&&|\|\||[;|])\s*", text)
         for segment in segments:
@@ -50420,9 +50550,11 @@ body{padding:18px}
                 return False
         return True
 
-    def _single_no_plan_todo_is_perception_result(self, item: dict | None) -> bool:
-        """Return true for a successful, read-only observation result."""
-        if not isinstance(item, dict) or not bool(item.get("ok", False)):
+    def _single_no_plan_todo_is_perception_result(
+        self, item: dict | None, *, require_success: bool = True,
+    ) -> bool:
+        """Classify observation results and, optionally, failed observation attempts."""
+        if not isinstance(item, dict) or (require_success and not item.get("ok", False)):
             return False
         name = canonicalize_tool_name(item.get("name", ""))
         args = item.get("args", {}) if isinstance(item.get("args"), dict) else {}
@@ -50493,6 +50625,25 @@ body{padding:18px}
                     return True
         return False
 
+    def _single_no_plan_todo_writer_spec(self, spec: dict) -> dict:
+        """Advertise the first-list requirements without changing update tools."""
+        if not getattr(self, "_task_preparation_required", False) or self._runtime_task_level_for_todo_policy() < 1:
+            return spec
+        fn = spec["function"]
+        properties = fn["parameters"]["properties"]
+        preparation = properties["preparation"]
+        return tool_def(
+            fn["name"],
+            "Initialize the Todo list once you understand the task and its current state. "
+            "Send the preparation assessment and ordered items together, with exactly one in_progress item.",
+            {
+                "preparation": {**preparation, "required": list(preparation["properties"])},
+                "items": properties["items"],
+                "in_progress_index": properties["in_progress_index"],
+            },
+            ["preparation", "items"],
+        )
+
     def _single_no_plan_todo_bootstrap_tools(self, *, include_perception: bool = False) -> list[dict]:
         """Return the tools available while establishing the first Todo graph.
 
@@ -50512,7 +50663,7 @@ body{padding:18px}
             # explicit writers accepted by the bootstrap gate below.
             name = str(fn.get("name", "") or "").strip()
             if name in allowed:
-                tools.append(spec)
+                tools.append(self._single_no_plan_todo_writer_spec(spec))
         return tools
 
     def _single_no_plan_todo_filter_bootstrap_calls(self, tool_calls: object) -> tuple[list, list[str]]:
@@ -50595,6 +50746,7 @@ body{padding:18px}
                     "one TodoWrite or TodoWriteRescue call with suitable next actions and the preparation assessment. "
                     "Do not create a list while context is materially missing. ask_user is available for a necessary "
                     "clarification. Do not call implementation tools or finish_task.\n"
+                    f"{SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION}\n"
                     "</single-no-plan-todo-bootstrap>"
                 ),
                 "ts": now_ts(),
@@ -50632,6 +50784,7 @@ body{padding:18px}
                         "once ready, submit the model's own evidence-based TodoWrite or TodoWriteRescue and preparation "
                         "assessment, preserving ordered stages and exactly one in_progress item. "
                         "Do not manufacture a checklist merely to escape this phase.\n"
+                        f"{SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION}\n"
                         "</single-no-plan-todo-bootstrap-retry>"
                     ),
                     "ts": now_ts(),
@@ -51363,6 +51516,9 @@ body{padding:18px}
             base = base + read_context_note + " "
         if web_search_context_note:
             base = base + web_search_context_note + " "
+        goal_note = self._goal_prompt_block()
+        if goal_note:
+            base = base + goal_note + " "
         if task_memory_note:
             base = base + task_memory_note + " "
         if long_content_memory_note:
@@ -51604,7 +51760,7 @@ body{padding:18px}
             "resume", "continue", "resumeexisting", "inprogressindex", "activeindex",
             "currentindex", "nextindex", "updatemode", "mode", "operation", "update",
             "action", "revisionreason", "reason", "changereason", "why",
-            "revisionevidence", "references", "planupdates", "options", "meta", "control",
+            "revisionevidence", "references", "planupdates", "options", "meta", "control", "preparation",
             "tool", "toolname", "name", "type", "function", "arguments", "input",
             "role", "toolcallid", "finishreason", "index", "choices", "usage",
         }
@@ -52442,10 +52598,8 @@ body{padding:18px}
                 "task_preparation_required",
                 "Before initializing Todos, understand the actual goal and current state, consider available skills, "
                 "and read selected workflows completely. Continue read-only discovery or ask_user for material gaps. "
-                "When ready, resubmit the same intended new rows (omit invented ids) with preparation="
-                '{"goal":"brief understood objective","state":"relevant observed or user-provided state",'
-                '"skills":"selection or reason no skill is relevant","basis":"user_context|observed_context|continuation",'
-                '"ready":true,"missing":[]}. One read is not proof of readiness; no fixed read count is required.')
+                "When ready, resubmit the same intended new rows (omit invented ids). "
+                + SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION)
         goal_summary = str(preparation.get("goal", "") or "").strip()
         state_summary = str(preparation.get("state", "") or "").strip()
         skill_decision = str(preparation.get("skills", "") or "").strip()
@@ -53937,16 +54091,20 @@ body{padding:18px}
         # Safe auto-repair only for todo tools; file/code tools require regenerate.
         if canonicalize_tool_name(name) not in {"TodoWrite", "TodoWriteRescue"}:
             return False, ""
-        items = self._todo_payload_items(raw_args, limit=40) if isinstance(raw_args, dict) else []
+        source = decode_structured_todo_container(raw_args)
+        if not isinstance(source, dict):
+            source, _ = parse_tool_arguments_with_error(raw_args)
+        items = self._todo_payload_items(source, limit=40)
         if not items:
             items = self._extract_text_items_from_raw_args(raw_args)
         if not items:
             return False, "no recoverable todo items from malformed arguments"
+        cursor = self._todo_payload_in_progress_index(source)
+        repaired_args = {"items": items, "in_progress_index": 0 if cursor is None else cursor, "resume": True}
+        if "preparation" in source:
+            repaired_args["preparation"] = source["preparation"]
         try:
-            output = self._dispatch_tool(
-                "TodoWrite",
-                {"items": items, "in_progress_index": 0, "resume": True},
-            )
+            output = self._dispatch_tool("TodoWrite", repaired_args)
             return True, output
         except Exception as exc:
             return False, f"rescue failed: {exc}"
@@ -54344,6 +54502,28 @@ body{padding:18px}
         allow_free_text = args.get("allow_free_text", True)
         if not isinstance(allow_free_text, bool):
             allow_free_text = str(allow_free_text or "").strip().lower() not in {"false", "0", "no", "off"}
+        goal_proposal: dict = {}
+        goal_condition = str(args.get("goal_condition", "") or "").strip()
+        if goal_condition:
+            if not bool((getattr(self, "goal_preferences", None) or {}).get("allow_model_proposals", False)):
+                return (
+                    "Error: goal proposals are off in this session, so goal_condition was not shown to the user. "
+                    "Continue the task; do not propose a goal again."
+                )
+            if (getattr(self, "goal_state", None) or {}).get("status") in {"active", "paused"}:
+                return "Error: this session already has a goal; do not propose another. Continue the current goal."
+            if len(goal_condition) > GOAL_OBJECTIVE_MAX_CHARS:
+                return f"Error: goal_condition is longer than {GOAL_OBJECTIVE_MAX_CHARS} characters; state one checkable condition."
+            accept_label, decline_label = GOAL_PROPOSAL_LABELS.get(
+                normalize_ui_language(getattr(self, "ui_language", "")), GOAL_PROPOSAL_LABELS["en"]
+            )
+            goal_proposal = {"objective": goal_condition, "max_turns": self._goal_default_max_turns()}
+            options = [
+                {"label": accept_label, "value": GOAL_PROPOSAL_ACCEPT},
+                {"label": decline_label, "value": GOAL_PROPOSAL_DECLINE},
+            ]
+            allow_free_text = False
+            question = trim(f"{question}\n\n/goal {goal_condition}", 2000 + GOAL_OBJECTIVE_MAX_CHARS)
         # If neither free text nor options are available the user could never answer;
         # fall back to allowing free text.
         if not options and not allow_free_text:
@@ -54355,6 +54535,7 @@ body{padding:18px}
             "allow_free_text": bool(allow_free_text),
             "role": self._sanitize_agent_role(role_key) or (role_key or "agent"),
             "ts": now_ts(),
+            **({"goal_proposal": goal_proposal} if goal_proposal else {}),
         }
         # Flag consumed by both run loops to break-and-pause without finalizing.
         self._ask_user_pause_pending = True
@@ -54367,13 +54548,17 @@ body{padding:18px}
                     "options": list(options),
                     "allow_free_text": bool(allow_free_text),
                     "role": self.pending_user_question["role"],
+                    **({"goal_proposal": dict(goal_proposal)} if goal_proposal else {}),
                 },
             )
         except Exception:
             pass
         opt_hint = ""
         if options:
-            opt_hint = " Options presented: " + " | ".join(options[:8]) + "."
+            # Options may be {label, value} rows; list the values the user can send.
+            opt_hint = " Options presented: " + " | ".join(_ask_user_option_value(option) for option in options[:8]) + "."
+        if goal_proposal:
+            opt_hint += " If the user accepts, the goal is set and this run continues as its first turn."
         return (
             "Question surfaced to the user; the run is now paused and awaiting their reply. "
             "Do not take further action — execution will resume automatically when the user responds."
@@ -54676,6 +54861,8 @@ body{padding:18px}
             # context counts as "already visible". Tools run serially within a
             # session, so an attribute is enough here.
             _READ_DISPATCH_CONTEXT.read_role = role_key
+            previous_tool_call_id = getattr(_READ_DISPATCH_CONTEXT, "tool_call_id", "")
+            _READ_DISPATCH_CONTEXT.tool_call_id = str(tool_call_id or "")
             try:
                 out = self._run_read(
                     rel,
@@ -54694,6 +54881,7 @@ body{padding:18px}
                 )
             finally:
                 _READ_DISPATCH_CONTEXT.read_role = ""
+                _READ_DISPATCH_CONTEXT.tool_call_id = previous_tool_call_id
             coordinator = getattr(self, "collaboration_write_coordinator", None)
             if coordinator is not None and not str(out).startswith("Error"):
                 try:
@@ -56023,6 +56211,7 @@ body{padding:18px}
 
     def submit_user_message(self, content: str):
         start_worker = False
+        accepted_goal_proposal: dict | None = None
         dropped_stale_inputs = 0
         removed_runtime_hints = 0
         acquired = False
@@ -56175,6 +56364,10 @@ body{padding:18px}
                         clean_goal,
                         question=_pending_user_question,
                     )
+                    _proposal = _pending_user_question.get("goal_proposal")
+                    if isinstance(_proposal, dict) and str(clean_goal or "").strip() == GOAL_PROPOSAL_ACCEPT:
+                        # Applied after the session lock is released (goal_lock is taken first elsewhere).
+                        accepted_goal_proposal = dict(_proposal, asked_at=float(_pending_user_question.get("ts", 0.0) or 0.0))
                     self.pending_user_question = None
                     self._ask_user_pause_pending = False
                     self.runtime_reclassify_required = False
@@ -56206,6 +56399,8 @@ body{padding:18px}
                     self._mark_runtime_goal_reset_pending(clean_goal, reason="new-user-message")
                 self.running = True
                 self.run_started_at = now_ts()
+                self._goal_continuation_turn = False
+                self._goal_turn_started_at = self.run_started_at
                 self.run_last_heartbeat = self.run_started_at
                 self.collaboration_agent_last_heartbeat = 0.0
                 self.collaboration_agent_current_file = ""
@@ -56214,7 +56409,7 @@ body{padding:18px}
                 self.current_phase = "starting"
                 self.current_tool_name = ""
                 self.updated_at = now_ts()
-                self._emit("message", {"role": "user", "text": content, "summary": "user message"})
+                self._emit("message", {"role": "user", "text": content, "summary": "user message", "user_input": True})
                 # _emit(message) performs the immediate durable event persist.
                 # Do not write the same complete encrypted state a second time.
                 start_worker = True
@@ -56255,6 +56450,8 @@ body{padding:18px}
                 "live_input": True,
                 "best_effort": bool(row.get("best_effort", False)),
             }
+        if accepted_goal_proposal:
+            self._goal_accept_proposal(accepted_goal_proposal)
         try:
             self._maybe_auto_rename_session_title("message-accepted")
         except Exception:
@@ -56291,6 +56488,12 @@ body{padding:18px}
         # owns the session lock.  Set the flag and terminate Bash first, then do
         # the visible/persisted bookkeeping on a best-effort short lock.
         self.cancel_requested = True
+        with self.goal_lock:
+            interrupt_goal = bool(self.goal_state) and self.goal_state.get("status") == "active" and bool(self.running)
+            if interrupt_goal:
+                self._goal_set_status("paused", "interrupted by the user")
+        if interrupt_goal:
+            self._goal_emit("paused", "Goal paused: the run was interrupted; /goal resume continues it")
         _proc = getattr(self, "_running_bash_proc", None)
         if _proc is not None:
             try:
@@ -56328,6 +56531,758 @@ body{padding:18px}
                 self.lock.release()
             except Exception:
                 pass
+
+    # ── Goal mode ──────────────────────────────────────────────────────────
+    # One completion condition per session.  The user sets it with /goal; the
+    # runtime keeps starting turns until a separate evaluator call finds the
+    # condition met in the run's evidence, judges it impossible, a budget runs
+    # out, or the goal stalls.  Interrupts pause the goal.
+
+    @staticmethod
+    def _goal_parse_amount(raw: str, unit_scale: dict) -> int:
+        match = re.fullmatch(r"(\d+(?:\.\d+)?)([a-z]*)", str(raw or "").strip().lower())
+        if not match or match.group(2) not in unit_scale:
+            raise ValueError(f"invalid amount: {raw}")
+        return int(float(match.group(1)) * unit_scale[match.group(2)])
+
+    @staticmethod
+    def parse_plan_command(text: str) -> dict | None:
+        """Parse '/plan …'.  Returns None when the text is not a plan command.
+
+        ``/plan`` turns plan mode on; ``/plan on|off|auto`` sets it;
+        ``/plan <task>`` turns it on and returns the task to submit.
+        """
+        match = re.match(r"^/plan(?:\s+|$)([\s\S]*)$", str(text or "").strip(), flags=re.IGNORECASE)
+        if not match:
+            return None
+        rest = match.group(1).strip()
+        if rest.lower() in PLAN_MODE_USER_CHOICES:
+            return {"preference": rest.lower(), "task": ""}
+        return {"preference": "on", "task": rest}
+
+    def plan_command(self, command: dict) -> dict:
+        """Apply a parsed /plan command: the same setting as the composer's plan button."""
+        pref = str((command or {}).get("preference", "on") or "on").strip().lower()
+        if pref not in PLAN_MODE_USER_CHOICES:
+            pref = "on"
+        self.plan_mode_user_preference = pref
+        self._schedule_persist_delayed(0.2)
+        summary = {
+            "on": "Plan mode on: the agent proposes a plan before it works",
+            "off": "Plan mode off",
+            "auto": "Plan mode auto: the agent decides per task",
+        }[pref]
+        task = str((command or {}).get("task", "") or "").strip()
+        try:
+            self._emit("slash_command", {
+                "command": "plan", "phase": "plan_mode", "mode": pref, "summary": summary,
+                **({"action": "task"} if task else {}),
+            })
+        except Exception:
+            pass
+        return {"ok": True, "slash_command": "plan", "plan_mode": pref, "summary": summary}
+
+    @classmethod
+    def parse_goal_command(cls, text: str) -> dict | None:
+        """Parse '/goal …'.  Returns None when the text is not a goal command.
+
+        Forms: ``/goal`` or ``/goal status``; ``/goal pause|resume|clear``;
+        ``/goal propose on|off`` (model goal proposals, which need the user's
+        confirmation); ``/goal [--turns N] [--tokens N[k|m]] [--time N[s|m|h]] <condition>``.
+        """
+        raw = str(text or "").strip()
+        match = re.match(r"^/goal(?:\s+|$)([\s\S]*)$", raw, flags=re.IGNORECASE)
+        if not match:
+            return None
+        rest = match.group(1).strip()
+        word = rest.lower()
+        if word in {"", "status", "show"}:
+            return {"action": "status"}
+        if word in {"pause", "resume", "clear"}:
+            return {"action": word}
+        if word in {"stop", "off", "cancel"}:
+            return {"action": "clear"}
+        propose = re.fullmatch(r"propose\s+(on|off)", word)
+        if propose:
+            return {"action": "preferences", "allow_model_proposals": propose.group(1) == "on"}
+        budgets: dict = {}
+        flag = re.compile(r"^--(turns|tokens|time)(?:=|\s+)(\S+)\s*", flags=re.IGNORECASE)
+        while True:
+            found = flag.match(rest)
+            if not found:
+                break
+            name, value = found.group(1).lower(), found.group(2)
+            rest = rest[found.end():]
+            if name == "turns":
+                budgets["max_turns"] = cls._goal_parse_amount(value, {"": 1})
+            elif name == "tokens":
+                budgets["token_budget"] = cls._goal_parse_amount(value, {"": 1, "k": 1000, "m": 1_000_000})
+            else:
+                budgets["time_budget_seconds"] = cls._goal_parse_amount(value, {"": 60, "s": 1, "m": 60, "h": 3600})
+        objective = rest.strip()
+        if not objective:
+            raise ValueError("goal condition required: /goal <condition>")
+        if len(objective) > GOAL_OBJECTIVE_MAX_CHARS:
+            raise ValueError(f"goal condition is longer than {GOAL_OBJECTIVE_MAX_CHARS} characters")
+        if "max_turns" in budgets and not 1 <= int(budgets["max_turns"]) <= GOAL_MAX_TURNS_LIMIT:
+            raise ValueError(f"--turns must be between 1 and {GOAL_MAX_TURNS_LIMIT}")
+        return {"action": "set", "objective": objective, **budgets}
+
+    def _goal_default_max_turns(self) -> int:
+        """Turn budget of a goal set without --turns: the session preference, else the admin default."""
+        prefs = getattr(self, "goal_preferences", None) or {}
+        for value in (prefs.get("max_turns"), getattr(self, "goal_default_turns", GOAL_DEFAULT_MAX_TURNS)):
+            try:
+                turns = int(value or 0)
+            except (TypeError, ValueError):
+                turns = 0
+            if turns > 0:
+                return max(1, min(GOAL_MAX_TURNS_LIMIT, turns))
+        return GOAL_DEFAULT_MAX_TURNS
+
+    @staticmethod
+    def _goal_normalize_preferences(raw: object) -> dict:
+        """Composer goal-menu choices; budgets of 0 fall back to the defaults."""
+        src = raw if isinstance(raw, dict) else {}
+
+        def _int(key: str, limit: int) -> int:
+            try:
+                return max(0, min(limit, int(src.get(key, 0) or 0)))
+            except (TypeError, ValueError):
+                return 0
+
+        return {
+            "max_turns": _int("max_turns", GOAL_MAX_TURNS_LIMIT),
+            "token_budget": _int("token_budget", GOAL_TOKEN_BUDGET_LIMIT),
+            "time_budget_seconds": _int("time_budget_seconds", GOAL_TIME_BUDGET_LIMIT_SECONDS),
+            "allow_model_proposals": bool(src.get("allow_model_proposals", False)),
+        }
+
+    def goal_public_preferences(self) -> dict:
+        """Composer goal-menu state; ``default_turns`` is the admin default (--goal_turns)."""
+        prefs = self._goal_normalize_preferences(getattr(self, "goal_preferences", None))
+        try:
+            default_turns = max(1, min(GOAL_MAX_TURNS_LIMIT, int(getattr(self, "goal_default_turns", 0) or 0)))
+        except (TypeError, ValueError):
+            default_turns = GOAL_DEFAULT_MAX_TURNS
+        prefs["default_turns"] = default_turns
+        prefs["effective_turns"] = int(prefs.get("max_turns", 0) or 0) or default_turns
+        prefs["max_turns_limit"] = GOAL_MAX_TURNS_LIMIT
+        return prefs
+
+    def goal_set_preferences(self, updates: dict) -> dict:
+        """Merge composer goal-menu changes; returns the stored preferences."""
+        merged = dict(self.goal_preferences or {})
+        merged.update({key: value for key, value in (updates or {}).items() if key in GOAL_PREFERENCE_KEYS})
+        self.goal_preferences = self._goal_normalize_preferences(merged)
+        self._schedule_persist_delayed(0.2)
+        return dict(self.goal_preferences)
+
+    def _goal_normalize_state(self, raw: object) -> dict:
+        src = raw if isinstance(raw, dict) else {}
+        objective = trim(str(src.get("objective", "") or "").strip(), GOAL_OBJECTIVE_MAX_CHARS)
+        status = str(src.get("status", "") or "").strip().lower()
+        if not objective or status not in GOAL_STATUSES:
+            return {}
+
+        def _num(key: str, cast=int, default=0, row: dict | None = None):
+            try:
+                return max(0, cast((row if row is not None else src).get(key, default) or default))
+            except Exception:
+                return default
+
+        raw_verdicts = src.get("verdicts") if isinstance(src.get("verdicts"), list) else []
+        verdicts = [
+            {
+                "turn": _num("turn", row=row),
+                "verdict": str(row.get("verdict", "") or "")[:20],
+                "reason": trim(str(row.get("reason", "") or ""), 600),
+                "next_step": trim(str(row.get("next_step", "") or ""), 400),
+                "ts": _num("ts", float, 0.0, row=row),
+            }
+            for row in raw_verdicts[-GOAL_VERDICT_HISTORY_MAX:]
+            if isinstance(row, dict)
+        ]
+        return {
+            "id": str(src.get("id", "") or make_id("goal")),
+            "objective": objective,
+            "status": status,
+            "status_reason": trim(str(src.get("status_reason", "") or ""), 400),
+            "created_at": _num("created_at", float, 0.0) or now_ts(),
+            "updated_at": _num("updated_at", float, 0.0) or now_ts(),
+            "active_since": _num("active_since", float, 0.0) if status == "active" else 0.0,
+            "time_used_seconds": _num("time_used_seconds", float, 0.0),
+            "turns": _num("turns"),
+            "max_turns": min(GOAL_MAX_TURNS_LIMIT, _num("max_turns") or self._goal_default_max_turns()),
+            "token_budget": _num("token_budget"),
+            "tokens_used": _num("tokens_used"),
+            "time_budget_seconds": _num("time_budget_seconds"),
+            "no_progress_streak": _num("no_progress_streak"),
+            "error_streak": _num("error_streak"),
+            "evaluation_failures": _num("evaluation_failures"),
+            "verdicts": verdicts,
+        }
+
+    def _goal_time_used(self, state: dict | None = None, at: float | None = None) -> float:
+        goal = state if isinstance(state, dict) else (self.goal_state or {})
+        used = float(goal.get("time_used_seconds", 0.0) or 0.0)
+        since = float(goal.get("active_since", 0.0) or 0.0)
+        if goal.get("status") == "active" and since > 0:
+            used += max(0.0, float(at or now_ts()) - since)
+        return used
+
+    def _goal_set_status(self, status: str, reason: str = "") -> None:
+        """Change the goal status, folding active time into the total."""
+        goal = self.goal_state
+        if not goal or status not in GOAL_STATUSES:
+            return
+        stamp = now_ts()
+        if goal.get("status") == "active" and status != "active":
+            goal["time_used_seconds"] = self._goal_time_used(goal, stamp)
+            goal["active_since"] = 0.0
+        elif status == "active" and goal.get("status") != "active":
+            goal["active_since"] = stamp
+        goal["status"] = status
+        goal["status_reason"] = trim(str(reason or ""), 400)
+        goal["updated_at"] = stamp
+
+    def goal_public_state(self) -> dict:
+        """Goal fields for snapshots, the IDE feed and command replies."""
+        goal = self.goal_state or {}
+        if not goal:
+            return {}
+        verdicts = list(goal.get("verdicts") or [])
+        return {
+            "id": str(goal.get("id", "")),
+            "objective": str(goal.get("objective", "")),
+            "status": str(goal.get("status", "")),
+            "status_reason": str(goal.get("status_reason", "")),
+            "turns": int(goal.get("turns", 0) or 0),
+            "max_turns": int(goal.get("max_turns", 0) or 0),
+            "tokens_used": int(goal.get("tokens_used", 0) or 0),
+            "token_budget": int(goal.get("token_budget", 0) or 0),
+            "time_used_seconds": round(self._goal_time_used(goal), 1),
+            "time_budget_seconds": int(goal.get("time_budget_seconds", 0) or 0),
+            "created_at": float(goal.get("created_at", 0.0) or 0.0),
+            "updated_at": float(goal.get("updated_at", 0.0) or 0.0),
+            "evaluating": bool(getattr(self, "goal_evaluating", False)),
+            "active_since": float(goal.get("active_since", 0.0) or 0.0),
+            "time_banked_seconds": round(float(goal.get("time_used_seconds", 0.0) or 0.0), 1),
+            "last_verdict": dict(verdicts[-1]) if verdicts else {},
+            "verdicts": [dict(row) for row in verdicts[-8:]],
+        }
+
+    def _goal_emit(self, phase: str, summary: str, **extra) -> None:
+        """Publish one goal card for the web and IDE feeds."""
+        data = {"phase": phase, "summary": trim(str(summary or ""), 600), "goal": self.goal_public_state()}
+        data.update({key: value for key, value in extra.items() if value not in (None, "")})
+        try:
+            self._emit("goal", data)
+        except Exception:
+            pass
+
+    def _goal_note_usage(self, total_tokens: int) -> None:
+        goal = self.goal_state
+        if goal and goal.get("status") == "active" and int(total_tokens or 0) > 0:
+            goal["tokens_used"] = int(goal.get("tokens_used", 0) or 0) + int(total_tokens)
+
+    def _goal_accept_proposal(self, proposal: dict) -> None:
+        """The user accepted an ask_user goal proposal: set the goal; the resumed run is its first turn."""
+        objective = str((proposal or {}).get("objective", "") or "").strip()
+        if not objective or len(objective) > GOAL_OBJECTIVE_MAX_CHARS:
+            return
+        self.goal_command({"action": "set", "objective": objective, "source": "proposal"})
+        asked_at = float((proposal or {}).get("asked_at", 0.0) or 0.0)
+        with self.goal_lock:
+            goal = self.goal_state or {}
+            # The evaluator reads the conversation from the question on, so the work
+            # that led to the proposal counts as evidence.
+            if goal and 0.0 < asked_at < float(goal.get("created_at", 0.0) or 0.0):
+                goal["created_at"] = asked_at
+
+    def _goal_proposal_prompt_block(self) -> str:
+        if not bool((getattr(self, "goal_preferences", None) or {}).get("allow_model_proposals", False)):
+            return ""
+        if (getattr(self, "goal_state", None) or {}).get("status") in {"active", "paused"}:
+            return ""
+        return (
+            "<goal-proposals>The user allows you to propose a session goal. When the task is long or has a checkable"
+            " end state (tests pass, a build succeeds, a file meets a stated check), you may call ask_user once with"
+            " goal_condition set to one verifiable completion condition and a one-sentence question. The goal starts"
+            " only if the user accepts; then the runtime keeps starting turns until an evaluator finds the condition"
+            " met. Do not propose a goal for short questions or chat, and do not propose again after the user"
+            " declines.</goal-proposals>"
+        )
+
+    def _goal_prompt_block(self) -> str:
+        """Model-facing goal anchor, rebuilt every request so compaction cannot drop it."""
+        goal = self.goal_state or {}
+        if goal.get("status") != "active":
+            return self._goal_proposal_prompt_block()
+        turn = int(goal.get("turns", 0) or 0) + 1
+        lines = [
+            f"<active-goal turn=\"{turn}\" max_turns=\"{int(goal.get('max_turns', 0) or 0)}\">",
+            "The user set this completion condition with /goal. It stays the objective of every turn until it holds:",
+            str(goal.get("objective", "")),
+            "After each turn a separate evaluator, which sees only this conversation, decides whether the condition holds."
+            " Work on the part of the condition that is still unmet, verify it with a real check (run the tests, the build or"
+            " a listing) and leave that output in the conversation. A claim without visible evidence does not count."
+            " Do not ask the user for routine confirmation. If the condition cannot be met in this environment, state the"
+            " blocker and the evidence for it plainly.",
+        ]
+        verdicts = list(goal.get("verdicts") or [])
+        if verdicts:
+            last = verdicts[-1]
+            lines.append(f"Last evaluator verdict ({last.get('verdict', '')}): {last.get('reason', '')}")
+            if str(last.get("next_step", "") or "").strip():
+                lines.append(f"Evaluator's next step: {last.get('next_step', '')}")
+        lines.append("</active-goal>")
+        return "\n".join(lines)
+
+    def goal_command(self, command: dict) -> dict:
+        """Apply a parsed /goal command to this session's goal state.
+
+        ``set`` returns ``start_text``: the caller submits it as the user's
+        message, which starts the first turn.  ``resume`` returns
+        ``resume_run`` when the session is idle and the next turn must start.
+        """
+        action = str((command or {}).get("action", "status") or "status")
+        out: dict = {"ok": True, "goal_command": True, "action": action}
+        phase, summary = action, ""
+        with self.goal_lock:
+            goal = self.goal_state
+            status = str(goal.get("status", "") or "") if goal else ""
+            if action == "set":
+                stamp = now_ts()
+                prefs = self.goal_preferences or {}
+                self.goal_state = {
+                    "id": make_id("goal"),
+                    "objective": str(command.get("objective", "")).strip(),
+                    "status": "active",
+                    "status_reason": "",
+                    "created_at": stamp,
+                    "updated_at": stamp,
+                    "active_since": stamp,
+                    "time_used_seconds": 0.0,
+                    "turns": 0,
+                    "max_turns": int(command.get("max_turns", 0) or 0) or self._goal_default_max_turns(),
+                    "token_budget": int(command.get("token_budget", prefs.get("token_budget", 0)) or 0),
+                    "tokens_used": 0,
+                    "time_budget_seconds": int(command.get("time_budget_seconds", prefs.get("time_budget_seconds", 0)) or 0),
+                    "no_progress_streak": 0,
+                    "error_streak": 0,
+                    "evaluation_failures": 0,
+                    "verdicts": [],
+                }
+                out["start_text"] = self.goal_state["objective"]
+                summary = (
+                    "Goal set from the agent's proposal" if command.get("source") == "proposal" else "Goal set"
+                ) + (" (replaced the previous goal)" if goal else "")
+            elif action == "pause":
+                if status != "active":
+                    out.update(ok=False, error="no active goal to pause")
+                else:
+                    self._goal_set_status("paused", "paused by the user")
+                    summary = "Goal paused"
+            elif action == "resume":
+                if status != "paused":
+                    out.update(ok=False, error="no paused goal to resume" if status != "active" else "goal is already active")
+                else:
+                    self._goal_set_status("active", "")
+                    for key in ("no_progress_streak", "error_streak", "evaluation_failures"):
+                        self.goal_state[key] = 0
+                    out["resume_run"] = not bool(getattr(self, "running", False))
+                    summary = "Goal resumed"
+            elif action == "preferences":
+                self.goal_set_preferences({
+                    key: command[key] for key in GOAL_PREFERENCE_KEYS if key in (command or {})
+                })
+                proposals = bool((self.goal_preferences or {}).get("allow_model_proposals", False))
+                summary = "Model goal proposals " + ("on: the agent may propose a goal for you to confirm" if proposals else "off")
+            elif action == "clear":
+                if not goal:
+                    out.update(ok=False, error="no goal is set")
+                else:
+                    self._goal_set_status("paused", "cleared by the user")
+                    summary = "Goal cleared"
+            else:
+                summary = "Goal status" if goal else "No goal is set"
+            out["goal"] = self.goal_public_state()
+            out["preferences"] = self.goal_public_preferences()
+            if action == "clear" and out.get("ok"):
+                out["goal"]["status"] = "cleared"
+                self.goal_state = {}
+        if out.get("ok"):
+            extra: dict = {"goal": out["goal"]} if action == "clear" else {}
+            if action == "preferences":
+                extra["mode"] = "on" if out["preferences"].get("allow_model_proposals") else "off"
+            if action == "set" and (command or {}).get("source") == "proposal":
+                extra["origin"] = "proposal"
+            self._goal_emit(phase, summary, **extra)
+            if action != "status":
+                self._schedule_persist_delayed(0.2)
+        else:
+            self._goal_emit("error", str(out.get("error", "")))
+        out["summary"] = summary or str(out.get("error", ""))
+        return out
+
+    def _goal_turn_evidence(self, max_chars: int = GOAL_EVIDENCE_MAX_CHARS) -> str:
+        """What the evaluator may judge: the conversation since the goal was set.
+
+        Newest rows win the character budget, so the last turn's checks are
+        always present; older work appears as far as the budget allows,
+        including the compaction summary that replaced earlier rows.
+        """
+        goal = self.goal_state or {}
+        since = float(goal.get("created_at", 0.0) or 0.0) - 1.0
+        with self.lock:
+            rows = [dict(row) for row in self.messages if isinstance(row, dict)]
+        tool_names: dict[str, str] = {}
+        for row in rows:
+            for call in row.get("tool_calls") or []:
+                if isinstance(call, dict):
+                    fn = call.get("function") if isinstance(call.get("function"), dict) else {}
+                    tool_names[str(call.get("id", ""))] = str(fn.get("name", "") or "tool")
+        blocks: list[str] = []
+        used = 0
+        for row in reversed(rows):
+            if float(row.get("ts", 0.0) or 0.0) < since:
+                break
+            role = str(row.get("role", "") or "")
+            text = self._runtime_message_text(row).strip()
+            if role == "user":
+                if self._runtime_message_control_tag(row) == "compact-resume" or text.lower().startswith("<compact-resume"):
+                    block = "EARLIER WORK (compaction summary):\n" + trim(text, 4000)
+                elif self._is_external_user_message_for_goal_tracking(row):
+                    block = "USER: " + trim(text, 1500)
+                else:
+                    continue
+            elif role == "assistant":
+                parts = []
+                clean = strip_thinking_content(text).strip()
+                if clean:
+                    parts.append("AGENT: " + trim(clean, 2000))
+                for call in row.get("tool_calls") or []:
+                    fn = call.get("function") if isinstance(call, dict) and isinstance(call.get("function"), dict) else {}
+                    parts.append(f"CALL {fn.get('name', 'tool')}: {trim(str(fn.get('arguments', '') or ''), 400)}")
+                if not parts:
+                    continue
+                block = "\n".join(parts)
+            elif role == "tool":
+                name = tool_names.get(str(row.get("tool_call_id", "")), "tool")
+                body = text if len(text) <= 2400 else text[:700] + "\n…\n" + text[-1700:]
+                block = f"RESULT {name}:\n{body}"
+            else:
+                continue
+            if used + len(block) > max_chars:
+                blocks.append("[older rows omitted]")
+                break
+            blocks.append(block)
+            used += len(block) + 2
+        blocks.reverse()
+        try:
+            todos = self.todo.render() if self.todo.snapshot() else ""
+        except Exception:
+            todos = ""
+        if todos:
+            blocks.append("TODO LIST:\n" + trim(todos, 3000))
+        return "\n\n".join(blocks)
+
+    def _build_goal_evaluator_client(self) -> OllamaClient:
+        """Fresh client for the evaluator; uses the arbiter model when one is set."""
+        client = OllamaClient(self.ollama.base_url, self.ollama.model)
+        active_profile = dict(self.model_profiles.get(self.active_profile_id, {}))
+        if active_profile:
+            try:
+                client.apply_profile(active_profile)
+            except Exception:
+                pass
+        model_override = str(getattr(self, "arbiter_model", "") or "").strip()
+        if model_override:
+            client.model = model_override
+        client.thinking_stream = False
+        client.timeout = GOAL_EVALUATOR_TIMEOUT_SECONDS
+        client.request_gate = self._ensure_llm_gate()
+        client.set_telemetry(
+            getattr(self, "telemetry_callback", None),
+            context_provider=lambda: {
+                "session_id": self.id,
+                "app_id": str((self.app_binding or {}).get("app_id", "") or ""),
+            },
+            name="goal_eval",
+        )
+        return client
+
+    def _goal_evaluate(self, evidence: str) -> dict:
+        """Ask a model that did not do the work whether the condition holds.
+
+        Returns {"verdict": met|not_met|impossible, "reason", "next_step"} or
+        {"verdict": "error", "reason"} when no usable answer came back.
+        """
+        goal = self.goal_state or {}
+        system = (
+            "You are the goal evaluator for an autonomous coding agent. You did not do the work. "
+            "Decide from the evidence alone whether the user's completion condition holds now.\n"
+            "- met: the evidence shows every part of the condition, for example test output with passing "
+            "results, a command with exit 0, or a listing that shows the required files. The agent saying "
+            "it is done is not evidence. Constraints in the condition (things that must not change) must not be "
+            "visibly violated.\n"
+            "- impossible: the evidence shows the condition cannot be met in this environment, for example "
+            "missing credentials or access, contradictory requirements, or a decision only the user can make, "
+            "and more turns would not change that.\n"
+            "- not_met: anything else. Name the single most useful next step.\n"
+            "If the condition contains a turn or time limit, judge it against the counters given.\n"
+            "Answer with JSON only: {\"verdict\":\"met|not_met|impossible\",\"reason\":\"<=60 words, cite the "
+            "evidence\",\"next_step\":\"<=40 words, empty when met\"}"
+        )
+        system = self._inject_runtime_environment_context(system)
+        counters = (
+            f"turn {int(goal.get('turns', 0) or 0)} of at most {int(goal.get('max_turns', 0) or 0)}; "
+            f"time used {int(self._goal_time_used(goal))} s; tokens used {int(goal.get('tokens_used', 0) or 0)}"
+        )
+        prompt = (
+            f"COMPLETION CONDITION:\n{goal.get('objective', '')}\n\nCOUNTERS: {counters}\n\n"
+            f"EVIDENCE (oldest first):\n{evidence or '(no rows)'}"
+        )
+        last_error = ""
+        for attempt in range(GOAL_EVALUATOR_ATTEMPTS):
+            if self.cancel_requested:
+                return {"verdict": "error", "reason": "interrupted"}
+            try:
+                rsp = self._build_goal_evaluator_client().chat(
+                    [{"role": "user", "content": prompt}],
+                    system=system,
+                    max_tokens=GOAL_EVALUATOR_MAX_TOKENS,
+                    temperature=0.0,
+                    think=False,
+                    stream_thinking=False,
+                    label="goal_eval",
+                    request_timeout=GOAL_EVALUATOR_TIMEOUT_SECONDS,
+                )
+            except Exception as exc:
+                last_error = trim(str(exc), 240) or exc.__class__.__name__
+                time.sleep(min(5.0, 1.0 + attempt * 2.0))
+                continue
+            raw = str((rsp or {}).get("content", "") or "")
+            payload = extract_json_object_from_text(raw, {}) or extract_json_object_from_text(
+                str((rsp or {}).get("thinking", "") or ""), {}
+            )
+            verdict = str(payload.get("verdict", "") or "").strip().lower().replace("-", "_").replace(" ", "_")
+            if verdict in {"met", "not_met", "impossible"}:
+                return {
+                    "verdict": verdict,
+                    "reason": trim(str(payload.get("reason", "") or ""), 600),
+                    "next_step": trim(str(payload.get("next_step", "") or ""), 400) if verdict != "met" else "",
+                }
+            last_error = "evaluator reply had no verdict: " + trim(raw, 160)
+        return {"verdict": "error", "reason": last_error or "no evaluator reply"}
+
+    def _goal_waiting_for_user(self) -> str:
+        """Why the run stopped for the user, if it did; the goal then waits for the reply."""
+        if isinstance(getattr(self, "pending_user_question", None), dict):
+            return "the agent asked you a question"
+        if bool(getattr(self, "runtime_plan_proposal", None)) and not bool(getattr(self, "runtime_plan_approved", False)):
+            return "a plan is waiting for your choice"
+        if bool(getattr(self, "runtime_confirmation_needed", False)) and int(getattr(self, "runtime_task_level", 0) or 0) == 5:
+            return "the task needs your confirmation"
+        return ""
+
+    def _goal_turn_tool_calls(self, since: float) -> int:
+        with self.lock:
+            from_messages = sum(
+                len(row.get("tool_calls") or [])
+                for row in self.messages
+                if isinstance(row, dict) and row.get("role") == "assistant" and float(row.get("ts", 0.0) or 0.0) >= since
+            )
+            from_events = sum(
+                1
+                for op in self.operations
+                if isinstance(op, dict) and op.get("type") == "tool_start" and float(op.get("ts", 0.0) or 0.0) >= since
+            )
+        # Compaction can remove this turn's rows from messages; events keep them.
+        return max(from_messages, from_events)
+
+    def _goal_has_unapplied_user_input(self) -> bool:
+        with self.live_input_queue_lock:
+            rows = list(self.pending_user_inputs or [])
+        return any(
+            isinstance(row, dict) and str(row.get("content", "") or "").strip() and not int(row.get("applied_count", 0) or 0)
+            for row in rows
+        )
+
+    @staticmethod
+    def _goal_error_needs_user(error: BaseException | None) -> bool:
+        """Errors more turns cannot fix: rejected credentials, unknown model, bad request."""
+        status = int(getattr(error, "status", 0) or 0) if error is not None else 0
+        return status in {400, 401, 403, 404}
+
+    def _goal_after_run(self, run_error: BaseException | None = None) -> dict | None:
+        """Evaluate the active goal once a run ends; return the next turn's directive or None."""
+        with self.goal_lock:
+            goal = self.goal_state
+            if not goal or goal.get("status") != "active":
+                return None
+            goal_id = str(goal.get("id", ""))
+        if self.cancel_requested:
+            with self.goal_lock:
+                if self.goal_state.get("id") == goal_id and self.goal_state.get("status") == "active":
+                    self._goal_set_status("paused", "interrupted by the user")
+            self._goal_emit("paused", "Goal paused: the run was interrupted")
+            return None
+        waiting = self._goal_waiting_for_user()
+        if waiting:
+            self._goal_emit("waiting", f"Goal waiting: {waiting}")
+            return None
+        if self._goal_has_unapplied_user_input():
+            # The user's message starts the next run; the goal is evaluated after it.
+            self._goal_emit("deferred", "Goal continues after your new message")
+            return None
+        if run_error is not None and self._goal_error_needs_user(run_error):
+            with self.goal_lock:
+                if self.goal_state.get("id") == goal_id:
+                    self._goal_set_status("paused", "the model request failed: " + trim(str(run_error), 240))
+            self._goal_emit("paused", "Goal paused: the model request failed; fix the model settings, then /goal resume")
+            return None
+        since = float(getattr(self, "_goal_turn_started_at", 0.0) or 0.0) or float(self.run_started_at or 0.0)
+        tool_calls = self._goal_turn_tool_calls(since)
+        self.goal_evaluating = True
+        self.current_phase = "goal-evaluating"
+        self._goal_emit("evaluating", "Checking the goal condition")
+        try:
+            verdict = self._goal_evaluate(self._goal_turn_evidence())
+        finally:
+            self.goal_evaluating = False
+        directive = None
+        with self.goal_lock:
+            goal = self.goal_state
+            if not goal or goal.get("id") != goal_id or goal.get("status") != "active":
+                return None  # paused, cleared or replaced while the evaluator ran
+            goal["turns"] = turn = int(goal.get("turns", 0) or 0) + 1
+            kind = str(verdict.get("verdict", "error"))
+            goal["evaluation_failures"] = int(goal.get("evaluation_failures", 0) or 0) + 1 if kind == "error" else 0
+            goal["error_streak"] = int(goal.get("error_streak", 0) or 0) + 1 if run_error is not None else 0
+            goal["no_progress_streak"] = int(goal.get("no_progress_streak", 0) or 0) + 1 if tool_calls == 0 else 0
+            goal.setdefault("verdicts", []).append({
+                "turn": turn, "verdict": kind, "reason": str(verdict.get("reason", "")),
+                "next_step": str(verdict.get("next_step", "")), "ts": now_ts(),
+            })
+            goal["verdicts"] = goal["verdicts"][-GOAL_VERDICT_HISTORY_MAX:]
+            goal["updated_at"] = now_ts()
+            tokens, budget = int(goal.get("tokens_used", 0) or 0), int(goal.get("token_budget", 0) or 0)
+            seconds, time_budget = self._goal_time_used(goal), int(goal.get("time_budget_seconds", 0) or 0)
+            if kind == "met":
+                self._goal_set_status("complete", str(verdict.get("reason", "")))
+                phase, summary = "complete", "Goal achieved"
+            elif kind == "impossible":
+                self._goal_set_status("impossible", str(verdict.get("reason", "")))
+                phase, summary = "impossible", "Goal stopped: the evaluator judged the condition impossible"
+            elif goal["evaluation_failures"] >= GOAL_EVALUATION_FAILURE_PAUSE:
+                self._goal_set_status("paused", "the evaluator failed: " + str(verdict.get("reason", "")))
+                phase, summary = "paused", f"Goal paused: the evaluator failed {goal['evaluation_failures']} times in a row"
+            elif goal["error_streak"] >= GOAL_ERROR_PAUSE_TURNS:
+                self._goal_set_status("paused", "runs failed: " + trim(str(run_error), 240))
+                phase, summary = "paused", f"Goal paused: {goal['error_streak']} runs in a row ended with an error"
+            elif goal["no_progress_streak"] >= GOAL_NO_PROGRESS_PAUSE_TURNS:
+                self._goal_set_status("paused", "no tool calls in the last turns")
+                phase, summary = "paused", f"Goal paused: no tool calls in {goal['no_progress_streak']} turns in a row"
+            elif turn >= (int(goal.get("max_turns", 0) or 0) or self._goal_default_max_turns()):
+                self._goal_set_status("budget_limited", f"turn budget of {goal.get('max_turns')} reached")
+                phase, summary = "budget_limited", f"Goal stopped: the turn budget of {goal.get('max_turns')} is used up"
+            elif budget and tokens >= budget:
+                self._goal_set_status("budget_limited", f"token budget of {budget} reached")
+                phase, summary = "budget_limited", f"Goal stopped: {tokens} of {budget} tokens used"
+            elif time_budget and seconds >= time_budget:
+                self._goal_set_status("budget_limited", f"time budget of {time_budget} s reached")
+                phase, summary = "budget_limited", f"Goal stopped: the time budget of {time_budget} s is used up"
+            else:
+                phase, summary = "continue", f"Goal not met yet; starting turn {turn + 1}"
+                directive = {
+                    "goal_id": goal_id, "turn": turn + 1, "verdict": kind,
+                    "reason": str(verdict.get("reason", "")), "next_step": str(verdict.get("next_step", "")),
+                }
+        self._goal_emit(phase, summary, verdict=kind, reason=str(verdict.get("reason", "")),
+                        next_step=str(verdict.get("next_step", "")), turn=turn, tool_calls=tool_calls)
+        return directive
+
+    def _goal_continuation_text(self, directive: dict) -> str:
+        goal = self.goal_state or {}
+        lines = [
+            f"<{GOAL_CONTINUATION_TAG} turn=\"{int(directive.get('turn', 0) or 0)}\" max_turns=\"{int(goal.get('max_turns', 0) or 0)}\">",
+            "The goal is not met yet. Continue working toward it in this turn; do not wait for the user.",
+            f"Goal: {goal.get('objective', '')}",
+        ]
+        if str(directive.get("reason", "") or "").strip():
+            lines.append(f"Evaluator: {directive.get('reason', '')}")
+        if str(directive.get("next_step", "") or "").strip():
+            lines.append(f"Next step: {directive.get('next_step', '')}")
+        lines.append(
+            "Re-check the current state before acting; earlier turns may have changed it. End the turn with visible "
+            "evidence for each part of the condition you completed."
+        )
+        lines.append(f"</{GOAL_CONTINUATION_TAG}>")
+        return "\n".join(lines)
+
+    def _goal_prepare_continuation_locked(self, directive: dict) -> bool:
+        """Set up the next goal turn in place of a new user message.  Caller holds self.lock.
+
+        The task's level, plan and Todo list carry over; a run that ended with
+        finish_current_task is reopened so the next turn does not stop at once.
+        """
+        goal = self.goal_state or {}
+        if goal.get("status") != "active" or goal.get("id") != directive.get("goal_id"):
+            return False
+        bb = self._ensure_blackboard()
+        if self._blackboard_is_finished_or_aborted(bb):
+            bb["approval"] = {"approved": False, "by": "", "note": "", "ts": 0.0}
+            bb["completion"] = self._new_completion_state()
+            bb["status"] = "CODING"
+            bb["manager_summary_attempts"] = 0
+        self._restore_runtime_policy_from_blackboard_locked()
+        self.runtime_confirmation_needed = False
+        self.runtime_reclassify_required = False
+        self.runtime_reclassify_goal = ""
+        self._mark_runtime_goal_reset_handled(reason="goal-continuation", clear_reclassify=True)
+        self.run_generation = int(self.run_generation) + 1
+        self._sync_llm_gate_generation()
+        self.messages.append(
+            self._runtime_control_message(
+                self._goal_continuation_text(directive),
+                control_tag=GOAL_CONTINUATION_TAG,
+                ui_data={"goal_id": goal.get("id", ""), "turn": int(directive.get("turn", 0) or 0)},
+                ui_visible=False,
+            )
+        )
+        stamp = now_ts()
+        self._goal_continuation_turn = True
+        self._goal_turn_started_at = stamp
+        self.running = True
+        self.run_started_at = stamp
+        self.run_last_heartbeat = stamp
+        self.run_recovered_at = 0.0
+        self.run_recovered_reason = ""
+        self.current_phase = "starting"
+        self.current_tool_name = ""
+        self.updated_at = stamp
+        return True
+
+    def goal_resume_run(self) -> bool:
+        """Start the next goal turn on an idle session after /goal resume."""
+        goal = self.goal_state or {}
+        if goal.get("status") != "active":
+            return False
+        directive = {"goal_id": goal.get("id", ""), "turn": int(goal.get("turns", 0) or 0) + 1}
+        last = (goal.get("verdicts") or [{}])[-1]
+        directive.update(reason=str(last.get("reason", "") or ""), next_step=str(last.get("next_step", "") or ""))
+        with self.lock:
+            if bool(self.running):
+                return False
+            self._reset_runtime_state_locked(purge_runtime_hints=True)
+            if not self._goal_prepare_continuation_locked(directive):
+                return False
+            self._persist()
+        self._emit("status", {"summary": f"goal turn {directive['turn']} started"})
+        threading.Thread(target=self._agent_worker, daemon=True).start()
+        return True
 
     def _reviewer_approval_log_gate(self, board: dict | None = None) -> tuple[bool, str]:
         bb = board if isinstance(board, dict) else self._ensure_blackboard()
@@ -61064,6 +62019,7 @@ body{padding:18px}
 
     def _agent_worker(self):
         single_role = "developer"
+        goal_run_error: BaseException | None = None
         try:
             self.kernel_runtime_degraded = False
             kernel_runtime = getattr(self, "kernel_runtime", None)
@@ -61442,7 +62398,8 @@ body{padding:18px}
                         "The prior response completed internal reasoning but emitted no TodoWrite action. "
                         "Use the existing observations to decide whether preparation is complete. If material context is missing, "
                         "choose the next read-only discovery or ask_user; otherwise submit your own TodoWrite with "
-                        "the brief preparation assessment. Do not manufacture a checklist to satisfy a turn count."
+                        "the brief preparation assessment. Do not manufacture a checklist to satisfy a turn count. "
+                        + SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION
                     )
                     if bootstrap_thinking_signal:
                         continuation += (
@@ -61482,6 +62439,11 @@ body{padding:18px}
                 bootstrap_invalid_tool_call = False
                 bootstrap_dropped_calls: list[str] = []
                 if bootstrap_waiting_for_turn:
+                    if not tool_calls and text.strip():
+                        recovered_call = self._recover_inline_todo_tool_call(text)
+                        if recovered_call and "preparation" in recovered_call["function"]["arguments"]:
+                            tool_calls = [recovered_call]
+                            text = ""
                     # Read-only calls are deliberately allowed during the
                     # adaptive bootstrap so the model can gather missing
                     # evidence. Only side-effect calls are dropped.
@@ -61490,7 +62452,7 @@ body{padding:18px}
                         bootstrap_invalid_tool_call = not tool_calls
                         self._emit(
                             "status",
-                            {"summary": "Todo bootstrap dropped side-effect calls: " + trim("; ".join(bootstrap_dropped_calls), 300)},
+                            {"summary": "Todo bootstrap withheld calls: " + trim("; ".join(bootstrap_dropped_calls), 300)},
                         )
                     if not tool_calls and not str(text or "").strip() and not str(thinking_text or "").strip():
                         text = "Todo bootstrap turn produced no TodoWrite action."
@@ -62363,6 +63325,7 @@ body{padding:18px}
                 interrupted_in_tools = False
                 single_round_tool_results: list[dict] = []
                 single_round_has_perception = False
+                single_round_has_failed_perception = False
                 single_round_has_mutation = False
                 single_round_has_todo = False
                 bootstrap_todo_success = False
@@ -62583,6 +63546,14 @@ body{padding:18px}
                     )
                     if self._single_no_plan_todo_is_perception_result(result_item):
                         single_round_has_perception = True
+                    failed_bootstrap_probe = (
+                        bootstrap_waiting_for_turn
+                        and not skip_dispatch
+                        and not result_item["ok"]
+                        and self._single_no_plan_todo_is_perception_result(result_item, require_success=False)
+                    )
+                    if failed_bootstrap_probe:
+                        single_round_has_failed_perception = True
                     if self._single_no_plan_todo_is_mutation_result(result_item):
                         single_round_has_mutation = True
                         self.single_no_plan_todo_bootstrap_write_seen = True
@@ -62648,16 +63619,19 @@ body{padding:18px}
                         if is_control_feedback:
                             self.todo_write_issue_count = 0
                             self.todo_last_issue = ""
+                            outcome = str(result_item.get("control_outcome", "") or "")
+                            if outcome.startswith("task_preparation_") or outcome == "selected_skill_reading_required":
+                                todo_control_summary = f"Todo preparation requires follow-up ({outcome})"
+                            elif outcome == "todo_no_progress":
+                                todo_control_summary = "todo unchanged; continue current task execution"
+                            else:
+                                todo_control_summary = (
+                                    "todo control gate preserved canonical current-step subtasks; "
+                                    "continue the existing in_progress item"
+                                )
                             self._emit(
                                 "status",
-                                {
-                                    "summary": (
-                                        "todo unchanged; continue current task execution"
-                                        if result_item.get("control_outcome") == "todo_no_progress" else
-                                        "todo control gate preserved canonical current-step subtasks; "
-                                        "continue the existing in_progress item"
-                                    )
-                                },
+                                {"summary": todo_control_summary},
                             )
                         elif state == "ok":
                             used_todo = True
@@ -62715,6 +63689,8 @@ body{padding:18px}
                         "result_ok": bool(result_item.get("ok", False)),
                         "result_status": "ok" if result_item.get("ok", False) else "error",
                     }
+                    if failed_bootstrap_probe:
+                        tool_message["content"] += "\n\n" + SINGLE_NO_PLAN_TODO_OBSERVATION_RETRY
                     if result_item.get("exit_code") is not None:
                         tool_message["exit_code"] = int(result_item.get("exit_code"))
                     # Not yet seen by the model: protected from microcompact
@@ -62877,16 +63853,21 @@ body{padding:18px}
                             "status",
                             {"summary": "Todo bootstrap kept open: model reported preparation gaps; observation continues"},
                         )
-                    elif single_round_has_perception and not single_round_has_mutation:
-                        # The adaptive bootstrap may legitimately contain one
-                        # or more read-only calls before the writer call. Keep
-                        # the gate active and let the model choose the next
-                        # observation or emit TodoWrite on the following turn.
+                    elif not single_round_has_mutation and (
+                        single_round_has_perception
+                        or (single_round_has_failed_perception and not single_round_has_todo)
+                    ):
+                        # Even a denied or failed read is a preparation action.
+                        # The next turn can correct it without losing a writer attempt.
                         consecutive_empty_action_rounds = 0
                         bootstrap_thinking_signal = ""
                         self._emit(
                             "status",
-                            {"summary": "Todo bootstrap perception continued; awaiting model TodoWrite action"},
+                            {"summary": (
+                                "Todo bootstrap perception continued; awaiting model TodoWrite action"
+                                if single_round_has_perception
+                                else "Todo bootstrap kept open: read-only probe failed; try a focused observation"
+                            )},
                         )
                     else:
                         bootstrap_failure_state = self._single_no_plan_todo_bootstrap_failure(
@@ -63395,6 +64376,7 @@ body{padding:18px}
                     self._blackboard_set_status("PAUSED", f"budget exhausted but finish blocked: {finish_result.get('reason', '')}")
                 self._emit("status", {"summary": f"Budget exhausted ({self.max_agent_rounds} rounds). finish={finish_result.get('reason', '')}"})
         except CircuitBreakerTriggered as exc:
+            goal_run_error = exc
             note = trim(str(exc), 320) or "Circuit breaker triggered."
             self._emit("status", {"summary": f"hard-stop: {note}"})
             self.messages.append({"role": "assistant", "content": note, "ts": now_ts(), "agent_role": single_role})
@@ -63408,11 +64390,13 @@ body{padding:18px}
                 },
             )
         except OllamaError as exc:
+            goal_run_error = exc
             if self.cancel_requested or int(getattr(exc, "status", 0) or 0) == 499:
                 self._emit("status", {"summary": "run interrupted"})
             else:
                 self._emit("error", {"summary": f"agent error: {exc}", "trace": traceback.format_exc()})
         except Exception as exc:
+            goal_run_error = exc
             self._emit("error", {"summary": f"agent error: {exc}", "trace": traceback.format_exc()})
         finally:
             if self.todo.has_open_items() and not self.cancel_requested and not getattr(self, "_loop_stop_requested", {}):
@@ -63431,6 +64415,17 @@ body{padding:18px}
                     self._generate_run_completion_summary()
             except Exception:
                 pass
+            # Goal mode: judge the condition before the run releases its slot,
+            # so the next turn can start without a gap.
+            goal_directive = None
+            goal_turn_started = False
+            try:
+                loop_stop = getattr(self, "_loop_stop_requested", {})
+                goal_directive = self._goal_after_run(
+                    goal_run_error or (RuntimeError("repeated-evidence loop was stopped") if loop_stop else None)
+                )
+            except Exception as exc:
+                self._emit("status", {"summary": f"goal evaluation failed: {trim(str(exc), 200)}"})
             requeued_pending_inputs: list[dict] = []
             discarded_pending_inputs = 0
             removed_runtime_hints = 0
@@ -63451,8 +64446,15 @@ body{padding:18px}
                         continue
                     requeued_pending_inputs.append(row)
                 removed_runtime_hints = self._reset_runtime_state_locked(purge_runtime_hints=True)
-                self.running = False
-                self.scheduler_starting = False
+                if goal_directive and not requeued_pending_inputs:
+                    try:
+                        goal_turn_started = self._goal_prepare_continuation_locked(goal_directive)
+                    except Exception as exc:
+                        goal_turn_started = False
+                        self._emit("status", {"summary": f"goal turn could not start: {trim(str(exc), 200)}"})
+                if not goal_turn_started:
+                    self.running = False
+                    self.scheduler_starting = False
                 self.run_last_heartbeat = now_ts()
                 self.updated_at = now_ts()
                 self._persist()
@@ -63482,8 +64484,14 @@ body{padding:18px}
                     self._emit("status", {"summary": _note})
             except Exception:
                 pass
-            self._emit("status", {"summary": "run finished"})
-            cb = self.run_finished_callback
+            if goal_turn_started:
+                # The session keeps its run slot across goal turns; the
+                # finish callback runs once, after the last turn.
+                self._emit("status", {"summary": f"goal turn {int(goal_directive.get('turn', 0) or 0)} started"})
+                threading.Thread(target=self._agent_worker, daemon=True).start()
+            else:
+                self._emit("status", {"summary": "run finished"})
+            cb = None if goal_turn_started else self.run_finished_callback
             if cb:
                 try:
                     cb(str(self.owner_user_id or ""), self.id)
@@ -63730,6 +64738,15 @@ body{padding:18px}
             inferred_assistant_role = self._sanitize_agent_role(self.active_agent_role)
             inferred_bus_target_role = ""
             message_start = max(0, len(self.messages) - msg_window)
+            # Compaction can replace a long user message with a file-buffer
+            # pointer.  The bubble log keeps the text under the same timestamp.
+            bubble_text_by_ts: dict[int, str] = {}
+            for entry in getattr(self, "user_bubble_log", None) or []:
+                if isinstance(entry, dict) and str(entry.get("text", "") or "").strip():
+                    try:
+                        bubble_text_by_ts[int(round(float(entry.get("ts", 0.0) or 0.0) * 1000))] = str(entry["text"]).strip()
+                    except Exception:
+                        pass
             for msg_index, msg in enumerate(self.messages[message_start:], start=message_start):
                 if self._is_ui_hidden_runtime_message(msg):
                     continue
@@ -63761,6 +64778,29 @@ body{padding:18px}
                     and all(str(name or "").strip().lower() in {"route_to_next_agent", "routetonext_agent"} for name in tool_names)
                 )
                 text = msg.get("content", "")
+                # Only messages the user wrote count as user input.  Runtime
+                # guidance, loaded skills and compaction markers use the user
+                # role on the wire but are not the user's words.
+                is_user_input = bool(
+                    role_key == "user"
+                    and msg_type == "message"
+                    and runtime_projection is None
+                    and not (isinstance(msg, dict) and msg.get("_skill_notify"))
+                    and isinstance(text, str)
+                )
+                if is_user_input and text.lstrip().startswith(UI_COMPACT_RESUME_ARCHIVED_MARKER):
+                    continue
+                if is_user_input and text.startswith("[file_buffer:"):
+                    try:
+                        ts_key = int(round(float(msg.get("ts", 0.0) or 0.0) * 1000))
+                    except Exception:
+                        ts_key = 0
+                    if ts_key in bubble_text_by_ts:
+                        text = bubble_text_by_ts[ts_key]
+                    else:
+                        summary = re.search(r"\ssummary=([\s\S]*)\]\s*$", text)
+                        if summary and self._is_runtime_internal_message({"role": "user", "content": summary.group(1)}):
+                            continue
                 if (
                     msg_type == "plan_notice"
                     and not str(text or "").strip()
@@ -63840,6 +64880,8 @@ body{padding:18px}
                 }
                 if isinstance(msg, dict) and int(msg.get("seq", 0) or 0) > 0:
                     row["seq"] = int(msg.get("seq", 0) or 0)
+                if is_user_input:
+                    row["user_input"] = True
                 if isinstance(msg, dict) and isinstance(msg.get("data"), dict):
                     public_data = dict(msg.get("data") or {})
                     if (
@@ -63919,6 +64961,7 @@ body{padding:18px}
                             "ts": ts_f,
                             "text": text,
                             "retained": True,
+                            "user_input": True,
                         }
                     )
             def operation_feed_id(op: dict) -> str:
@@ -64052,6 +65095,34 @@ body{padding:18px}
                     if agent_role:
                         row["agent_role"] = agent_role
                     conversation_feed.append(row)
+                elif t == "slash_command":
+                    d = op.get("data", {}) if isinstance(op.get("data"), dict) else {}
+                    conversation_feed.append(
+                        {
+                            "id": operation_feed_id(op),
+                            "seq": int(op.get("seq", 0) or 0),
+                            "role": "system",
+                            "type": "slash_command",
+                            "ts": op.get("ts", 0),
+                            "text": str(d.get("summary", "") or ""),
+                            "data": dict(d),
+                        }
+                    )
+                elif t == "goal":
+                    d = op.get("data", {}) if isinstance(op.get("data"), dict) else {}
+                    if str(d.get("phase", "") or "") == "evaluating":
+                        continue  # transient; the goal bar shows it
+                    conversation_feed.append(
+                        {
+                            "id": operation_feed_id(op),
+                            "seq": int(op.get("seq", 0) or 0),
+                            "role": "system",
+                            "type": "goal",
+                            "ts": op.get("ts", 0),
+                            "text": str(d.get("summary", "") or "Goal"),
+                            "data": dict(d),
+                        }
+                    )
                 elif t in {"tool_start", "tool_result"}:
                     d = op.get("data", {})
                     tool_name = str(d.get("name", "") or d.get("tool", "") or "").strip()
@@ -64280,6 +65351,8 @@ body{padding:18px}
                 "blackboard": blackboard_view,
                 "queued_user_inputs_count": len(self.pending_user_inputs),
                 "pending_user_question": (dict(self.pending_user_question) if isinstance(self.pending_user_question, dict) else None),
+                "goal": self.goal_public_state(),
+                "goal_preferences": self.goal_public_preferences(),
                 "scheduler_queued_inputs_count": sum(
                     1 for row in self.scheduler_visible_inputs
                     if isinstance(row, dict) and str(row.get("scheduler_status", "queued") or "queued") == "queued"
@@ -64358,7 +65431,11 @@ body{padding:18px}
                 "session_files_root": str(self.files_root),
                 "llm_model_catalog": model_catalog,
                 "messages": visible_messages,
-                "conversation_feed": conversation_feed[-conversation_window:],
+                "conversation_feed": _bounded_ui_feed_window(
+                    conversation_feed,
+                    conversation_window,
+                    UI_PINNED_USER_ROWS_LITE if lite else UI_PINNED_USER_ROWS_FULL,
+                ),
                 "uploads": upload_view,
                 "todos": todo_view,
                 "tasks": task_view,
@@ -64418,6 +65495,7 @@ body{padding:18px}
             cached["recovered_reason"] = str(getattr(self, "run_recovered_reason", cached.get("recovered_reason", "")) or "")
             cached["degraded"] = True
             cached["degraded_reason"] = trim(reason, 220)
+            cached["goal"] = self.goal_public_state()
             if uploads_view and not cached.get("uploads"):
                 cached["uploads"] = uploads_view
             # The gate has its own lock, so the live value is readable even

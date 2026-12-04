@@ -5,20 +5,20 @@
 
 from __future__ import annotations
 
-# split-source: order=785 original-lines=9260-9262 hash=745dbe7e9c6ea772
+# split-source: order=815 original-lines=9361-9363 hash=745dbe7e9c6ea772
 
 def now_ts() -> float:
     return time.time()
 
-# split-source: order=786 original-lines=9263-9265 hash=a8196f2cb960defc
+# split-source: order=816 original-lines=9364-9366 hash=a8196f2cb960defc
 
 
 _benign_socket_log_lock = threading.Lock()
 
-# split-source: order=787 original-lines=9266-9266 hash=aae2eb4df5cce110
+# split-source: order=817 original-lines=9367-9367 hash=aae2eb4df5cce110
 _benign_socket_log_state: dict[str, dict[str, float | int]] = {}
 
-# split-source: order=789 original-lines=9282-9306 hash=26688a84c92110ec
+# split-source: order=819 original-lines=9383-9407 hash=26688a84c92110ec
 
 
 def is_network_change_socket_error(exc: BaseException | None) -> bool:
@@ -45,7 +45,7 @@ def is_network_change_socket_error(exc: BaseException | None) -> bool:
     }
     return err in codes
 
-# split-source: order=790 original-lines=9307-9331 hash=e228125e8dd9ae7c
+# split-source: order=820 original-lines=9408-9432 hash=e228125e8dd9ae7c
 
 
 def is_benign_socket_error(exc: BaseException | None) -> bool:
@@ -72,7 +72,7 @@ def is_benign_socket_error(exc: BaseException | None) -> bool:
     }
     return err in benign_errno
 
-# split-source: order=791 original-lines=9332-9343 hash=172cf9bd7c8ecaf5
+# split-source: order=821 original-lines=9433-9444 hash=172cf9bd7c8ecaf5
 
 
 def _socket_error_code(exc: BaseException | None) -> str:
@@ -86,7 +86,7 @@ def _socket_error_code(exc: BaseException | None) -> str:
         return f"errno:{err}"
     return str(type(exc).__name__ if exc is not None else "OSError")
 
-# split-source: order=792 original-lines=9344-9380 hash=67186d8b6ed904ee
+# split-source: order=822 original-lines=9445-9481 hash=67186d8b6ed904ee
 
 
 def _log_benign_socket_error_limited(exc: BaseException | None, where: str = ""):
@@ -125,7 +125,7 @@ def _log_benign_socket_error_limited(exc: BaseException | None, where: str = "")
             msg = f"{msg} (+{suppressed} suppressed)"
         print(msg, file=sys.stderr)
 
-# split-source: order=793 original-lines=9381-9389 hash=34738138117df79e
+# split-source: order=823 original-lines=9482-9490 hash=34738138117df79e
 
 
 def swallow_benign_socket_error(exc: BaseException | None, where: str = "") -> bool:
@@ -136,7 +136,7 @@ def swallow_benign_socket_error(exc: BaseException | None, where: str = "") -> b
         _report_network_change(exc)
     return True
 
-# split-source: order=794 original-lines=9390-9405 hash=1ca16ae8018ba100
+# split-source: order=824 original-lines=9491-9506 hash=1ca16ae8018ba100
 
 
 def normalize_timeout_seconds(
@@ -154,7 +154,7 @@ def normalize_timeout_seconds(
         value = min(value, int(maximum))
     return max(int(minimum), int(value))
 
-# split-source: order=795 original-lines=9406-9417 hash=4e362612a8706766
+# split-source: order=825 original-lines=9507-9518 hash=4e362612a8706766
 
 def detect_local_lan_ip() -> str:
     try:
@@ -168,11 +168,11 @@ def detect_local_lan_ip() -> str:
         pass
     return "127.0.0.1"
 
-# split-source: order=796 original-lines=9418-9419 hash=e4278afeb56c9b4f
+# split-source: order=826 original-lines=9519-9520 hash=e4278afeb56c9b4f
 
 _LOCAL_LAN_IP_CACHE: dict[str, object] = {"ts": 0.0, "ip": ""}
 
-# split-source: order=797 original-lines=9420-9433 hash=ecee909e6f5285b0
+# split-source: order=827 original-lines=9521-9534 hash=ecee909e6f5285b0
 
 def detect_local_lan_ip_cached(max_age_seconds: float = 300.0) -> str:
     now = now_ts()
@@ -188,7 +188,7 @@ def detect_local_lan_ip_cached(max_age_seconds: float = 300.0) -> str:
     _LOCAL_LAN_IP_CACHE["ip"] = ip
     return ip
 
-# split-source: order=798 original-lines=9434-9439 hash=4a84023f672d5a44
+# split-source: order=828 original-lines=9535-9540 hash=4a84023f672d5a44
 
 # Listening ports registered at startup, so a network-change notice can print
 # each service's new LAN address with its port.
@@ -196,17 +196,17 @@ _NETWORK_CHANGE_STATE: dict[str, object] = {
     "listeners": [], "bind_host": "", "last_ip": "", "watching": False, "notice_ts": 0.0,
 }
 
-# split-source: order=799 original-lines=9440-9440 hash=c506bb68a21ea59d
+# split-source: order=829 original-lines=9541-9541 hash=c506bb68a21ea59d
 _network_change_lock = threading.Lock()
 
-# split-source: order=800 original-lines=9441-9442 hash=c588f5f196d2bb0d
+# split-source: order=830 original-lines=9542-9543 hash=c588f5f196d2bb0d
 # A new address can take several seconds to arrive after Wi-Fi reconnects.
 NETWORK_CHANGE_RECHECK_DELAYS = (1.0, 4.0, 10.0, 15.0, 30.0)
 
-# split-source: order=801 original-lines=9443-9443 hash=65aaffea8ffefac5
+# split-source: order=831 original-lines=9544-9544 hash=65aaffea8ffefac5
 NETWORK_CHANGE_NOTICE_INTERVAL_SECONDS = 60.0
 
-# split-source: order=802 original-lines=9444-9457 hash=a12de58c486ce47b
+# split-source: order=832 original-lines=9545-9558 hash=a12de58c486ce47b
 
 
 def register_network_change_listeners(listeners: object, *, bind_host: str, lan_ip: str) -> None:
@@ -222,7 +222,7 @@ def register_network_change_listeners(listeners: object, *, bind_host: str, lan_
         _NETWORK_CHANGE_STATE["bind_host"] = str(bind_host or "").strip()
         _NETWORK_CHANGE_STATE["last_ip"] = str(lan_ip or "").strip()
 
-# split-source: order=803 original-lines=9458-9465 hash=973164f62a9c131c
+# split-source: order=833 original-lines=9559-9566 hash=973164f62a9c131c
 
 
 def _network_change_urls(ip: str, rows: list) -> list[str]:
@@ -232,7 +232,7 @@ def _network_change_urls(ip: str, rows: list) -> list[str]:
         for label, scheme, port, path in rows
     ]
 
-# split-source: order=804 original-lines=9466-9517 hash=dbe3dfc329879a84
+# split-source: order=834 original-lines=9567-9618 hash=dbe3dfc329879a84
 
 
 def _network_change_watch(code: str = "", delays: tuple = NETWORK_CHANGE_RECHECK_DELAYS, sleep=time.sleep) -> str:
@@ -286,7 +286,7 @@ def _network_change_watch(code: str = "", delays: tuple = NETWORK_CHANGE_RECHECK
         with _network_change_lock:
             _NETWORK_CHANGE_STATE["watching"] = False
 
-# split-source: order=805 original-lines=9518-9537 hash=e3ac6f68f1670497
+# split-source: order=835 original-lines=9619-9638 hash=e3ac6f68f1670497
 
 
 def _report_network_change(exc: BaseException | None = None) -> bool:
@@ -308,18 +308,18 @@ def _report_network_change(exc: BaseException | None = None) -> bool:
         return False
     return True
 
-# split-source: order=825 original-lines=9845-9847 hash=dfed892a107f1c65
+# split-source: order=855 original-lines=9946-9948 hash=dfed892a107f1c65
 
 def make_id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:8]}"
 
-# split-source: order=826 original-lines=9848-9851 hash=67513f5713af9d3f
+# split-source: order=856 original-lines=9949-9952 hash=67513f5713af9d3f
 
 def sanitize_profile_id(raw: str) -> str:
     pid = re.sub(r"[^A-Za-z0-9._-]+", "-", (raw or "").strip().lower()).strip("-")
     return pid or "profile"
 
-# split-source: order=1004 original-lines=16576-16583 hash=794844d6c7fe3db4
+# split-source: order=1039 original-lines=16781-16788 hash=794844d6c7fe3db4
 
 def user_id_from_ip(ip: str) -> str:
     raw = str(ip or "").strip()
@@ -329,7 +329,7 @@ def user_id_from_ip(ip: str) -> str:
     safe_ip = re.sub(r"[^A-Za-z0-9._-]", "_", raw)
     return f"user_{safe_ip}_{token}"
 
-# split-source: order=1008 original-lines=17000-17013 hash=80f1c7a9452235b7
+# split-source: order=1043 original-lines=17205-17218 hash=80f1c7a9452235b7
 
 
 def _meta_string_list(value: object) -> list[str]:
@@ -345,7 +345,7 @@ def _meta_string_list(value: object) -> list[str]:
             out.append(txt)
     return out
 
-# split-source: order=1069 original-lines=20011-20016 hash=f5ed28063e7e4a7a
+# split-source: order=1104 original-lines=20217-20222 hash=f5ed28063e7e4a7a
 
 def _module_exists(name: str) -> bool:
     try:

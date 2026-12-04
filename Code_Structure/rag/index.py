@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1250 original-lines=115201-115217 hash=bc81238fa4cef592
+# split-source: order=1298 original-lines=116832-116848 hash=bc81238fa4cef592
 
 
 def _code_module_name(rel_path: str, language: str = "") -> str:
@@ -24,7 +24,7 @@ def _code_module_name(rel_path: str, language: str = "") -> str:
         parts = parts[:-1] + [stem]
     return ".".join(part for part in parts if part)
 
-# split-source: order=1251 original-lines=115218-115227 hash=4f22991749d8d80d
+# split-source: order=1299 original-lines=116849-116858 hash=4f22991749d8d80d
 
 
 def _code_choose_community(rel_path: str, language: str, labels: list[str] | None = None) -> str:
@@ -36,7 +36,7 @@ def _code_choose_community(rel_path: str, language: str, labels: list[str] | Non
         return f"test:{top}"
     return f"{str(language or 'code').strip() or 'code'}:{top}"
 
-# split-source: order=1252 original-lines=115228-115242 hash=497286dfec9f9fc5
+# split-source: order=1300 original-lines=116859-116873 hash=497286dfec9f9fc5
 
 
 def _code_query_terms(text: str, limit: int = 48) -> set[str]:
@@ -53,7 +53,7 @@ def _code_query_terms(text: str, limit: int = 48) -> set[str]:
             break
     return set(out)
 
-# split-source: order=1261 original-lines=116373-118067 hash=97877150ec596b87
+# split-source: order=1309 original-lines=118004-119698 hash=97877150ec596b87
 
 
 class TFGraphIDFIndex:
@@ -1750,7 +1750,7 @@ class TFGraphIDFIndex:
             "communities": dict(self.community_counts),
         }
 
-# split-source: order=1270 original-lines=121354-121842 hash=a9656c2b2bfdf2c1
+# split-source: order=1318 original-lines=122985-123473 hash=a9656c2b2bfdf2c1
 
 
 class CodeGraphIndex(TFGraphIDFIndex):

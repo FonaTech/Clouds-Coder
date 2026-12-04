@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1025 original-lines=18174-18297 hash=13838a58747da93b
+# split-source: order=1060 original-lines=18379-18503 hash=84f88ccb2a4df6b4
 
 
 def _admin_config_schema() -> list[dict]:
@@ -45,6 +45,7 @@ def _admin_config_schema() -> list[dict]:
         row("max_run_tokens", "runtime", "Run token quota (0 = unlimited)", "integer", 0, "--max_run_tokens", minimum=0, maximum=100000000),
         row("max_task_tokens", "runtime", "Plan-step token quota (0 = unlimited)", "integer", 0, "--max_task_tokens", minimum=0, maximum=100000000),
         row("max_rounds", "runtime", "Maximum agent rounds", "integer", MAX_AGENT_ROUNDS, "--max_rounds", minimum=MIN_AGENT_ROUNDS, maximum=MAX_AGENT_ROUNDS_CAP),
+        row("goal_turns", "runtime", "Default goal turns", "integer", GOAL_DEFAULT_MAX_TURNS, "--goal_turns", minimum=1, maximum=GOAL_MAX_TURNS_LIMIT),
         row("run_timeout", "runtime", "Run timeout (seconds)", "integer", MAX_RUN_SECONDS, "--run_timeout", minimum=MIN_RUN_TIMEOUT_SECONDS, maximum=MAX_RUN_TIMEOUT_SECONDS),
         row("shell_command_timeout", "runtime", "Shell timeout (seconds)", "integer", DEFAULT_SHELL_COMMAND_TIMEOUT_SECONDS, "--shell_command_timeout", minimum=MIN_SHELL_COMMAND_TIMEOUT_SECONDS, maximum=MAX_SHELL_COMMAND_TIMEOUT_SECONDS),
         row("shell_timeout_mode", "runtime", "Shell timeout mode", "enum", DEFAULT_SHELL_TIMEOUT_MODE, "--shell-timeout-mode", choices=list(SHELL_TIMEOUT_MODES)),
@@ -131,13 +132,13 @@ def _admin_config_schema() -> list[dict]:
         row("rag_file_name", "runtime", "Use filenames as RAG entities", "boolean", False, true_flag="--RAG_File_Name=on", false_flag="--RAG_File_Name=off"),
     ]
 
-# split-source: order=1026 original-lines=18298-18301 hash=40890890ea051821
+# split-source: order=1061 original-lines=18504-18507 hash=40890890ea051821
 
 
 def _admin_factory_config() -> dict:
     return {row["key"]: row.get("factory_default") for row in _admin_config_schema()}
 
-# split-source: order=1027 original-lines=18302-18318 hash=91442a49a475e8bc
+# split-source: order=1062 original-lines=18508-18524 hash=91442a49a475e8bc
 
 
 def _admin_upgrade_stored_config(stored: object) -> object:
@@ -156,7 +157,7 @@ def _admin_upgrade_stored_config(stored: object) -> object:
             out[name] = {**row, "language": UI_LANGUAGE_AUTO}
     return out
 
-# split-source: order=1028 original-lines=18319-18474 hash=e4ee3c750cce4f1e
+# split-source: order=1063 original-lines=18525-18680 hash=e4ee3c750cce4f1e
 
 
 def _admin_coerce_config(raw: object) -> tuple[dict, list[dict]]:
@@ -314,7 +315,7 @@ def _admin_coerce_config(raw: object) -> tuple[dict, list[dict]]:
     out["_effective_ports"] = effective_ports
     return out, errors
 
-# split-source: order=1029 original-lines=18475-18515 hash=63ed1152d4003ed4
+# split-source: order=1064 original-lines=18681-18721 hash=63ed1152d4003ed4
 
 
 def _admin_config_to_argv(config: dict) -> list[str]:
@@ -357,7 +358,7 @@ def _admin_config_to_argv(config: dict) -> list[str]:
                 argv.extend([flag, value_text])
     return argv
 
-# split-source: order=1030 original-lines=18516-18531 hash=12dc636b75f461e9
+# split-source: order=1065 original-lines=18722-18737 hash=12dc636b75f461e9
 
 
 def _admin_restart_probe_url(config: dict, restart_nonce: str, restart_from_boot_id: str) -> str:
@@ -375,7 +376,7 @@ def _admin_restart_probe_url(config: dict, restart_nonce: str, restart_from_boot
     )
     return f"http://{host}:{port}/api/health?{query}"
 
-# split-source: order=1031 original-lines=18532-18643 hash=f159b742e6d3f95a
+# split-source: order=1066 original-lines=18738-18849 hash=f159b742e6d3f95a
 
 
 def _admin_supervised_restart(
@@ -488,7 +489,7 @@ def _admin_supervised_restart(
     )
     return False
 
-# split-source: order=1033 original-lines=18662-18685 hash=d71699ae2f57e772
+# split-source: order=1068 original-lines=18868-18891 hash=d71699ae2f57e772
 
 def _admin_argparse_defaults(config: dict) -> dict:
     """Map canonical Admin config keys to argparse destinations."""
@@ -514,7 +515,7 @@ def _admin_argparse_defaults(config: dict) -> dict:
     out.pop("evolution_schedule", None)
     return out
 
-# split-source: order=1034 original-lines=18686-18706 hash=77b9b0b9223e21aa
+# split-source: order=1069 original-lines=18892-18912 hash=77b9b0b9223e21aa
 
 def _admin_config_from_namespace(args: argparse.Namespace) -> dict:
     values = _admin_factory_config()

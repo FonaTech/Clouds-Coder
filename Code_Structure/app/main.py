@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1325 original-lines=146901-148953 hash=00054fbdb144c8e3
+# split-source: order=1380 original-lines=148684-150743 hash=d20cd88972dcb63d
 
 
 def main():
@@ -48,6 +48,12 @@ def main():
         default=MAX_AGENT_ROUNDS,
         type=int,
         help=f"Per-run max agent rounds [{MIN_AGENT_ROUNDS}-{MAX_AGENT_ROUNDS_CAP}]",
+    )
+    parser.add_argument(
+        "--goal_turns",
+        default=GOAL_DEFAULT_MAX_TURNS,
+        type=int,
+        help=f"Default turn budget of a /goal set without --turns; one turn is one whole run [1-{GOAL_MAX_TURNS_LIMIT}]",
     )
     parser.add_argument(
         "--timeout",
@@ -1291,6 +1297,7 @@ def main():
         liquid_kernel_startup_policy=resolved_liquid_kernel_startup_policy,
         ide_password_login_enabled=bool(getattr(args, "ide_password_login_enabled", False)),
         max_run_tokens=max(0, int(args.max_run_tokens)), max_task_tokens=max(0, int(args.max_task_tokens)),
+        goal_default_turns=int(getattr(args, "goal_turns", GOAL_DEFAULT_MAX_TURNS) or GOAL_DEFAULT_MAX_TURNS),
     )
     app.configure_startup_language(resolved_language, resolved_language_source)
     startup_evolution = app.restore_liquid_kernel_startup(
@@ -2060,7 +2067,7 @@ def main():
             error_path=app.admin_restart_error_path,
         )
 
-# split-source: order=1326 original-lines=148954-148956 hash=032e6922518465de
+# split-source: order=1381 original-lines=150744-150746 hash=032e6922518465de
 
 if __name__ == "__main__":
     main()

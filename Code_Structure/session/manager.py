@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=767 original-lines=8878-8883 hash=86ab07aacf89e33f
+# split-source: order=796 original-lines=8961-8966 hash=86ab07aacf89e33f
 
 
 class SessionCreationLimitExceeded(RuntimeError):
@@ -13,7 +13,7 @@ class SessionCreationLimitExceeded(RuntimeError):
         self.status = dict(status or {})
         super().__init__(str(self.status.get("message", "daily session limit reached")))
 
-# split-source: order=1192 original-lines=98445-101087 hash=203608630a0222b0
+# split-source: order=1227 original-lines=99738-102385 hash=cefea2efcac6e599
 
 class SessionManager:
     def __init__(
@@ -151,6 +151,7 @@ class SessionManager:
         self.single_no_plan_todo_enabled = bool(cfg_single_todo_enabled)
         self.single_no_plan_todo_prompt = str(cfg_single_todo_prompt or "").strip()
         self.read_context_policy = DEFAULT_READ_CONTEXT_POLICY
+        self.goal_default_turns = GOAL_DEFAULT_MAX_TURNS
         self.tool_memory_policy = DEFAULT_TOOL_MEMORY_POLICY
         self.upload_callback = upload_callback
         self.reference_prepare_callback = reference_prepare_callback
@@ -590,6 +591,7 @@ class SessionManager:
         sess.auto_task_level_ceiling = normalize_auto_task_level_ceiling(
             getattr(self, "auto_task_level_ceiling", DEFAULT_AUTO_TASK_LEVEL_CEILING)
         )
+        sess.goal_default_turns = int(getattr(self, "goal_default_turns", GOAL_DEFAULT_MAX_TURNS) or GOAL_DEFAULT_MAX_TURNS)
         set_session_llm_concurrency_on_runtime(
             sess,
             getattr(self, "session_llm_concurrency", DEFAULT_SESSION_LLM_CONCURRENCY),
@@ -1864,7 +1866,9 @@ class SessionManager:
 
     def _probe_user_active_capabilities(self, force_probe: bool = False):
         profile = self._active_profile()
-        if not profile or not self._user_profile_is_runnable(profile):
+        if not profile or not self._user_profile_is_runnable(profile) or (
+            FAST_START_DEFER_CAPABILITY_PROBE and not force_probe
+        ):
             return
         client = OllamaClient(
             str(profile.get("base_url", self.ollama_base) or self.ollama_base),
@@ -1880,18 +1884,17 @@ class SessionManager:
         )
         client.apply_profile(profile)
         client.set_telemetry(self.telemetry_callback, context_provider=lambda: {}, name="capability_probe")
-        caps = client.probe_multimodal_capabilities(force=True if force_probe else False)
+        caps = client.probe_multimodal_capabilities(force=force_probe)
+        probe_entry = client.probe_cache_entry()
+        observed = probe_entry.get("observed_capabilities", caps)
+        model = str(profile.get("model", "") or "")
         merged = merge_multimodal_capabilities(
-            merge_multimodal_capabilities(
-                infer_model_multimodal_capabilities(str(profile.get("provider", "")), str(profile.get("model", ""))),
-                parse_capability_overrides(profile.get("capabilities", {})),
-            ),
-            caps,
+            infer_model_multimodal_capabilities(str(profile.get("provider", "")), model),
+            {**observed, **resolve_configured_media_capabilities(profile, model)},
         )
         profile["capabilities"] = merged
         self.user_model_profiles[self.user_active_profile_id] = profile
         self._persist_user_prefs()
-        probe_entry = client.probe_cache_entry()
         probe_details = probe_entry.get("details", {}) if isinstance(probe_entry, dict) else {}
         probe_updated_at = float(
             (probe_entry.get("updated_at", now_ts()) if isinstance(probe_entry, dict) else now_ts()) or now_ts()
@@ -1900,16 +1903,18 @@ class SessionManager:
             if self.user_active_profile_id not in sess.model_profiles:
                 continue
             row = dict(sess.model_profiles[self.user_active_profile_id])
-            row["capabilities"] = merged
-            sess.model_profiles[self.user_active_profile_id] = row
             cache_key = sess._profile_cache_key(row)
+            if cache_key != sess._profile_cache_key(profile):
+                continue
             sess.multimodal_capability_cache[cache_key] = {
-                "capabilities": merged,
+                "capabilities": observed,
                 "details": probe_details if isinstance(probe_details, dict) else {},
                 "updated_at": probe_updated_at,
                 "provider": str(row.get("provider", "")),
                 "model": str(row.get("model", "")),
             }
+            row["capabilities"] = sess._capabilities_from_profile(row)
+            sess.model_profiles[self.user_active_profile_id] = row
             if sess.active_profile_id == self.user_active_profile_id:
                 sess.ollama.apply_profile(row)
             sess.updated_at = now_ts()

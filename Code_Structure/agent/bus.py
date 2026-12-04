@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1107 original-lines=26867-26932 hash=e3208bbabbb43929
+# split-source: order=1142 original-lines=27073-27138 hash=e3208bbabbb43929
 
 class MessageBus:
     def __init__(self, inbox_dir: Path, crypto: CryptoBox):

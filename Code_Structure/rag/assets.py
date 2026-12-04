@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1273 original-lines=122222-122454 hash=95e14dc259996fcc
+# split-source: order=1321 original-lines=123853-124086 hash=6b9c7197241172c2
 
 RAG_ADMIN_INDEX_HTML = """<!doctype html>
 <html lang="en">
@@ -13,6 +13,7 @@ RAG_ADMIN_INDEX_HTML = """<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Clouds Coder RAG Admin</title>
+  <!--cc-favicon:rag-admin-->
   <link rel="stylesheet" href="/assets/style.css">
   <script defer src="/assets/rag-admin.js"></script>
 </head>
@@ -72,7 +73,7 @@ RAG_ADMIN_INDEX_HTML = """<!doctype html>
     <header class="rag-hero">
       <div>
         <p class="eyebrow">Clouds Coder</p>
-        <h1>TF-Graph_IDF RAG Admin</h1>
+        <h1><!--cc-logo:rag-admin:header:40-->TF-Graph_IDF RAG Admin</h1>
         <p class="subtitle">Global knowledge library, graph view, batch import, backup, and retrieval control.</p>
       </div>
       <div class="hero-actions">
@@ -240,7 +241,7 @@ RAG_ADMIN_INDEX_HTML = """<!doctype html>
 </html>
 """
 
-# split-source: order=1274 original-lines=122455-122558 hash=dc08c3ef867f7c4e
+# split-source: order=1322 original-lines=124087-124191 hash=51afdc7f5e465ae7
 
 RAG_ADMIN_CSS = """
 :root{
@@ -265,6 +266,7 @@ body{min-height:100vh}
 .rag-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:18px;padding:24px;border:1px solid rgba(23,49,34,.08);border-radius:28px;background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(236,244,229,.88));box-shadow:var(--shadow)}
 .eyebrow{margin:0 0 6px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
 .rag-hero h1{margin:0;font-size:34px;line-height:1.05}
+.rag-hero h1{display:flex;align-items:center;gap:14px}
 .subtitle{margin:10px 0 0;max-width:760px;color:var(--muted)}
 .hero-actions{display:flex;gap:10px;flex-wrap:wrap}
 .auth-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(13,31,21,.72);backdrop-filter:blur(8px)}
@@ -346,7 +348,7 @@ textarea{resize:vertical;min-height:120px}
 }
 """
 
-# split-source: order=1275 original-lines=122559-124796 hash=cfbbaafd6d3ddf31
+# split-source: order=1323 original-lines=124192-126429 hash=cfbbaafd6d3ddf31
 
 RAG_ADMIN_JS = """
 const S={config:null,library:null,tasks:null,graph:null,filesystem:null,query:null};
@@ -2586,10 +2588,12 @@ window.addEventListener('DOMContentLoaded',async()=>{
 });
 """
 
-# split-source: order=1276 original-lines=124797-124809 hash=a629a6953651964d
+# split-source: order=1324 original-lines=126430-126444 hash=fee50d12aa905102
 
 CODE_ADMIN_INDEX_HTML = (
     RAG_ADMIN_INDEX_HTML
+    .replace("<!--cc-favicon:rag-admin-->", "<!--cc-favicon:code-admin-->")
+    .replace("<!--cc-logo:rag-admin:", "<!--cc-logo:code-admin:")
     .replace("Clouds Coder RAG Admin", "Clouds Coder Code Library Admin")
     .replace("/assets/rag-admin.js", "/assets/code-admin.js")
     .replace("TF-Graph_IDF RAG Admin", "Code Graph Library Admin")
@@ -2601,7 +2605,14 @@ CODE_ADMIN_INDEX_HTML = (
     )
 )
 
-# split-source: order=1277 original-lines=124810-124840 hash=2392d18fa3cd2280
+# split-source: order=1325 original-lines=126445-126445 hash=15f04dc2c71b7801
+RAG_ADMIN_INDEX_HTML = embed_service_logos(RAG_ADMIN_INDEX_HTML)
+
+# split-source: order=1326 original-lines=126446-126446 hash=198a8a07eaf166da
+CODE_ADMIN_INDEX_HTML = embed_service_logos(CODE_ADMIN_INDEX_HTML)
+
+# split-source: order=1327 original-lines=126447-126478 hash=88f7a877cb2a9a5c
+
 CODE_ADMIN_CSS = (
     RAG_ADMIN_CSS
     + """
@@ -2634,7 +2645,7 @@ html,body{background:radial-gradient(circle at top left,#fff8fc 0,#ffeef5 42%,#f
 """
 )
 
-# split-source: order=1278 original-lines=124841-124845 hash=25e2546e58f05805
+# split-source: order=1328 original-lines=126479-126483 hash=25e2546e58f05805
 CODE_ADMIN_JS = (
     RAG_ADMIN_JS
     .replace("/api/rag/", "/api/code/")

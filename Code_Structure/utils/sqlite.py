@@ -53,7 +53,7 @@ def _connect_sqlite(
         raise
     return conn
 
-# split-source: order=1322 original-lines=146723-146807 hash=3479ea8c39f73747
+# split-source: order=1377 original-lines=148506-148590 hash=3479ea8c39f73747
 
 
 # 第九层：进程入口与服务启动。

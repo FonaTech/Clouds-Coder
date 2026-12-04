@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1108 original-lines=26933-27145 hash=b20ebea8e953a4f2
+# split-source: order=1143 original-lines=27139-27351 hash=b20ebea8e953a4f2
 
 class WorktreeManager:
     def __init__(

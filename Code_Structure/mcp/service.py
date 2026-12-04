@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1321 original-lines=146505-146722 hash=a8018e2d340fe392
+# split-source: order=1376 original-lines=148286-148505 hash=d6c830c4490ab2f9
 
 
 class McpServiceHandler(BaseHTTPRequestHandler):
@@ -102,12 +102,14 @@ class McpServiceHandler(BaseHTTPRequestHandler):
         body = "".join(rows) or '<tr><td colspan="5">no MCP servers configured</td></tr>'
         return (
             "<!doctype html><html><head><meta charset='utf-8'><title>MCP Service</title>"
+            f"{service_favicon_link('mcp-service')}"
             "<style>body{font:14px system-ui;margin:24px;background:#0b0e14;color:#cdd6f4}"
             "table{border-collapse:collapse;width:100%}td,th{border:1px solid #313244;padding:6px 10px;text-align:left}"
             "th{background:#181825}code{color:#89b4fa}input,button{font:inherit;padding:6px 9px;margin:4px 4px 4px 0}"
             "button{cursor:pointer}article{border:1px solid #313244;padding:10px;margin:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}"
-            ".ok{color:#a6e3a1}.warn{color:#f9e2af}.err{color:#f38ba8}</style></head><body>"
-            f"<h2>Clouds_Coder MCP Service</h2>"
+            ".ok{color:#a6e3a1}.warn{color:#f9e2af}.err{color:#f38ba8}"
+            "h2 .cc-service-logo{vertical-align:-7px;margin-right:10px;border-radius:8px}</style></head><body>"
+            f"<h2>{service_logo_svg('mcp-service', 30, 'header')}Clouds_Coder MCP Service</h2>"
             f"<p>ready <b>{h.get('ready',0)}/{h.get('total',0)}</b> · tools <b>{h.get('tool_count',0)}</b> · "
             f"monitor {'on' if h.get('monitor') else 'off'}</p>"
             "<table><tr><th>server</th><th>state</th><th>alive</th><th>tools</th><th>error</th></tr>"

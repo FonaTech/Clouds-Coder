@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=730 original-lines=7674-7685 hash=6073888fd5937940
+# split-source: order=759 original-lines=7757-7768 hash=6073888fd5937940
 
 
 def admin_language_payload(manager: object) -> dict:
@@ -19,12 +19,12 @@ def admin_language_payload(manager: object) -> dict:
         "supported_languages": supported_ui_languages_payload(),
     }
 
-# split-source: order=854 original-lines=10456-10458 hash=ad30cdd414ee4b37
+# split-source: order=884 original-lines=10557-10559 hash=ad30cdd414ee4b37
 
 
 _UI_TRUNCATION_MARKER = "\n…(truncated for UI)"
 
-# split-source: order=855 original-lines=10459-10467 hash=aba447d2c530d053
+# split-source: order=885 original-lines=10560-10568 hash=aba447d2c530d053
 
 
 def _ui_trim_text(value: object, limit: int) -> tuple[str, bool]:
@@ -35,7 +35,7 @@ def _ui_trim_text(value: object, limit: int) -> tuple[str, bool]:
     keep = max(1, limit - len(_UI_TRUNCATION_MARKER))
     return text[:keep] + _UI_TRUNCATION_MARKER, True
 
-# split-source: order=856 original-lines=10468-10528 hash=7ab38ccadacd41cf
+# split-source: order=886 original-lines=10569-10629 hash=7ab38ccadacd41cf
 
 
 def _bounded_ui_value(
@@ -98,7 +98,7 @@ def _bounded_ui_value(
         return out_list, truncated
     return _ui_trim_text(value, text_limit)
 
-# split-source: order=857 original-lines=10529-10580 hash=9ea54ca7928bbed7
+# split-source: order=887 original-lines=10630-10681 hash=9ea54ca7928bbed7
 
 
 def _bounded_ui_row(
@@ -152,7 +152,7 @@ def _bounded_ui_row(
         projected["ui_truncated"] = True
     return projected
 
-# split-source: order=858 original-lines=10581-10629 hash=6a2ea4d9d7a02580
+# split-source: order=888 original-lines=10682-10730 hash=6a2ea4d9d7a02580
 
 
 def _bounded_ui_rows(
@@ -203,7 +203,84 @@ def _bounded_ui_rows(
         selected.reverse()
     return selected, len(selected) < len(source)
 
-# split-source: order=859 original-lines=10630-10674 hash=3b11e1a68491cd75
+# split-source: order=889 original-lines=10731-10735 hash=ebc57b13f84d697f
+
+
+def _bounded_ui_is_pinned(row: object) -> bool:
+    """A message the user wrote; feed windows and byte budgets keep it."""
+    return isinstance(row, dict) and bool(row.get("user_input"))
+
+# split-source: order=890 original-lines=10736-10742 hash=86d6216d53ade134
+
+
+def _bounded_ui_row_identity(row: dict) -> str:
+    identity = str(row.get("id", "") or "").strip()
+    if identity:
+        return identity
+    return f"{row.get('ts', 0)}|{row.get('role', '')}|{str(row.get('text', '') or '')[:80]}"
+
+# split-source: order=891 original-lines=10743-10753 hash=e3d6164ec00d5edc
+
+
+def _bounded_ui_feed_window(rows: object, window: int, pin_limit: int) -> list[dict]:
+    """Tail window of a feed in time order that still holds the user's messages."""
+    source = [row for row in (list(rows) if isinstance(rows, (list, tuple, deque)) else []) if isinstance(row, dict)]
+    window = max(1, int(window or 1))
+    tail = source[-window:]
+    if len(source) <= window or int(pin_limit or 0) <= 0:
+        return tail
+    older = [row for row in source[:-window] if _bounded_ui_is_pinned(row)]
+    return older[-int(pin_limit):] + tail
+
+# split-source: order=892 original-lines=10754-10786 hash=c52d991c9f6fef64
+
+
+def _bounded_ui_feed_rows(
+    rows: object,
+    *,
+    max_rows: int,
+    byte_budget: int,
+    pin_limit: int,
+    pin_budget: int,
+    text_limit: int = 2800,
+    data_text_limit: int = 1200,
+    collection_limit: int = 24,
+    keep: str = "tail",
+) -> tuple[list[dict], bool]:
+    """Bound a conversation feed like _bounded_ui_rows and keep the user's messages.
+
+    The newest rows fill the window as before. User messages outside it are
+    added back, newest first, within pin_limit rows and pin_budget bytes. The
+    result keeps feed order. A head window (cursor paging) is left as it is.
+    """
+    source = [row for row in (list(rows) if isinstance(rows, (list, tuple, deque)) else []) if isinstance(row, dict)]
+    limits = {"text_limit": text_limit, "data_text_limit": data_text_limit, "collection_limit": collection_limit}
+    bounded, truncated = _bounded_ui_rows(source, max_rows=max_rows, byte_budget=byte_budget, keep=keep, **limits)
+    if keep == "head" or int(pin_limit or 0) <= 0:
+        return bounded, truncated
+    kept = {_bounded_ui_row_identity(row) for row in bounded}
+    missing = [row for row in source if _bounded_ui_is_pinned(row) and _bounded_ui_row_identity(row) not in kept]
+    if not missing:
+        return bounded, truncated
+    pinned, _ = _bounded_ui_rows(missing, max_rows=int(pin_limit), byte_budget=pin_budget, **limits)
+    order = {_bounded_ui_row_identity(row): index for index, row in enumerate(source)}
+    merged = sorted(pinned + bounded, key=lambda row: order.get(_bounded_ui_row_identity(row), len(order)))
+    return merged, truncated
+
+# split-source: order=893 original-lines=10787-10797 hash=c0d19911941f2a11
+
+
+def _bounded_ui_drop_oldest(rows: list, count: int) -> list:
+    """Drop the oldest feed rows; the user's own messages go last."""
+    count = max(0, int(count or 0))
+    unpinned = [index for index, row in enumerate(rows) if not _bounded_ui_is_pinned(row)]
+    drop = set(unpinned[:count])
+    if len(drop) < count:
+        pinned = [index for index, row in enumerate(rows) if _bounded_ui_is_pinned(row)]
+        drop.update(pinned[: count - len(drop)])
+    return [row for index, row in enumerate(rows) if index not in drop]
+
+# split-source: order=894 original-lines=10798-10845 hash=0ab0cacf8a9894a7
 
 
 def _enforce_ui_payload_budget(payload: dict, byte_budget: int) -> dict:
@@ -242,7 +319,10 @@ def _enforce_ui_payload_budget(payload: dict, byte_budget: int) -> dict:
         value = list(payload.get(key, []))
         minimum = minimums[key]
         remove = max(1, (len(value) - minimum + 1) // 2)
-        payload[key] = value[remove:]
+        if key in ("conversation_feed", "feed"):
+            payload[key] = _bounded_ui_drop_oldest(value, remove)
+        else:
+            payload[key] = value[remove:]
     for key in ("live_thinking", "live_response_text", "live_truncation_text", "recovered_reason"):
         if key in payload:
             payload[key], truncated = _ui_trim_text(payload.get(key, ""), 512)
@@ -250,7 +330,7 @@ def _enforce_ui_payload_budget(payload: dict, byte_budget: int) -> dict:
                 payload[f"{key}_truncated"] = True
     return payload
 
-# split-source: order=860 original-lines=10675-10730 hash=02abec25163d8472
+# split-source: order=895 original-lines=10846-10913 hash=a188997ed349b0fe
 
 
 def _apply_lite_snapshot_bounds(payload: dict) -> dict:
@@ -270,14 +350,26 @@ def _apply_lite_snapshot_bounds(payload: dict) -> dict:
     window_meta: dict[str, dict] = {}
     for key, max_rows, budget, text_limit, data_limit, collection_limit in windows:
         source = payload.get(key, [])
-        bounded, truncated = _bounded_ui_rows(
-            source,
-            max_rows=max_rows,
-            byte_budget=budget,
-            text_limit=text_limit,
-            data_text_limit=data_limit,
-            collection_limit=collection_limit,
-        )
+        if key == "conversation_feed":
+            bounded, truncated = _bounded_ui_feed_rows(
+                source,
+                max_rows=max_rows,
+                byte_budget=budget,
+                pin_limit=UI_PINNED_USER_ROWS_LITE,
+                pin_budget=UI_PINNED_USER_ROWS_BYTES,
+                text_limit=text_limit,
+                data_text_limit=data_limit,
+                collection_limit=collection_limit,
+            )
+        else:
+            bounded, truncated = _bounded_ui_rows(
+                source,
+                max_rows=max_rows,
+                byte_budget=budget,
+                text_limit=text_limit,
+                data_text_limit=data_limit,
+                collection_limit=collection_limit,
+            )
         payload[key] = bounded
         window_meta[key] = {
             "returned": len(bounded),
@@ -308,7 +400,7 @@ def _apply_lite_snapshot_bounds(payload: dict) -> dict:
     payload["ui_payload_limit_bytes"] = int(LITE_SNAPSHOT_MAX_BYTES)
     return _enforce_ui_payload_budget(payload, LITE_SNAPSHOT_MAX_BYTES)
 
-# split-source: order=1310 original-lines=139828-139867 hash=72f9d812840a61ba
+# split-source: order=1365 original-lines=141580-141619 hash=72f9d812840a61ba
 
 # ============================================================================
 # Architecture / 架构 / アーキテクチャ
@@ -350,7 +442,7 @@ class AgentHTTPServer(ThreadingHTTPServer):
                 return
             raise
 
-# split-source: order=1313 original-lines=141069-143054 hash=3d51944183ef5d0a
+# split-source: order=1368 original-lines=142821-144834 hash=bb8b79a5127ff902
 
 
 # Request router: serves chat APIs, admin APIs, SSE streams, asset endpoints,
@@ -2196,6 +2288,34 @@ class Handler(BaseHTTPRequestHandler):
                 pref = "auto"
             sess.plan_mode_user_preference = pref
             return self._send_json({"plan_mode": pref})
+        m = re.match(r"^/api/sessions/([^/]+)/config/goal$", path)
+        if m:
+            sess = mgr.get(m.group(1))
+            if not sess:
+                return self._send_json({"error": "session not found"}, status=404)
+            try:
+                body = self._read_json()
+            except Exception:
+                body = {}
+            if not isinstance(body, dict):
+                body = {}
+            updates: dict = {}
+            for key in ("max_turns", "token_budget", "time_budget_seconds"):
+                if key in body:
+                    try:
+                        updates[key] = max(0, int(float(body.get(key) or 0)))
+                    except (TypeError, ValueError):
+                        return self._send_json({"error": f"{key} must be a number"}, status=400)
+            if "allow_model_proposals" in body:
+                flag = body.get("allow_model_proposals")
+                updates["allow_model_proposals"] = (
+                    flag if isinstance(flag, bool) else str(flag or "").strip().lower() in {"1", "true", "on", "yes"}
+                )
+            if int(updates.get("max_turns", 0) or 0) > GOAL_MAX_TURNS_LIMIT:
+                return self._send_json({"error": f"max_turns must be between 0 and {GOAL_MAX_TURNS_LIMIT}"}, status=400)
+            if updates:
+                sess.goal_set_preferences(updates)
+            return self._send_json({"ok": True, "preferences": sess.goal_public_preferences()})
         m = re.match(r"^/api/sessions/([^/]+)/config/task-level$", path)
         if m:
             sess = mgr.get(m.group(1))
@@ -2338,7 +2458,7 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             sess.events.unsubscribe(sub)
 
-# split-source: order=1316 original-lines=143863-143976 hash=79a78cd04af97eeb
+# split-source: order=1371 original-lines=145643-145756 hash=79a78cd04af97eeb
 
 
 class SkillsReviewHandler(_RagAdminAuthMixin, BaseHTTPRequestHandler):
@@ -2454,7 +2574,7 @@ class SkillsReviewHandler(_RagAdminAuthMixin, BaseHTTPRequestHandler):
         if not self._handle_admin_auth_post(path):
             return self._send_json({"error": "not found"}, 404)
 
-# split-source: order=1320 original-lines=146034-146504 hash=e5c3c84a1d0a44ec
+# split-source: order=1375 original-lines=147814-148285 hash=fbc21d51a78daccb
 
 class CollaborationHandler(IdeHandler):
     server_version = "CloudsCoderCollaboration/1.0"
@@ -2732,7 +2852,8 @@ class CollaborationHandler(IdeHandler):
         path = unquote(parsed.path)
         query = parse_qs(parsed.query or "")
         if path == "/":
-            return self._send_text(self.app.web_ui_ide_index_html(), "text/html; charset=utf-8")
+            page = rebrand_service_logos(self.app.web_ui_ide_index_html(), "collaboration")
+            return self._send_text(page, "text/html; charset=utf-8")
         if path == "/api/ide/v2/auth/status":
             return self._send_json({
                 "ok": True,

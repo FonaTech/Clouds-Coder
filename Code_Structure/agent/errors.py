@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=912 original-lines=13797-13800 hash=1763dd2a03d63357
+# split-source: order=947 original-lines=13991-13994 hash=1763dd2a03d63357
 
 
 class CircuitBreakerTriggered(RuntimeError):

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=717 original-lines=7430-7445 hash=cf719689c29b9fe5
+# split-source: order=746 original-lines=7513-7528 hash=cf719689c29b9fe5
 
 
 def _normalize_js_lib_asset_ref(value: str) -> str:
@@ -23,7 +23,7 @@ def _normalize_js_lib_asset_ref(value: str) -> str:
         parts.append(part)
     return "/".join(parts)
 
-# split-source: order=718 original-lines=7446-7477 hash=3a5d75d402cda3c1
+# split-source: order=747 original-lines=7529-7560 hash=3a5d75d402cda3c1
 
 
 def _resolve_js_lib_asset_path(js_root: Path, asset_ref: str) -> Path | None:
@@ -57,7 +57,7 @@ def _resolve_js_lib_asset_path(js_root: Path, asset_ref: str) -> Path | None:
     candidates.sort(key=lambda p: (len(p.relative_to(js_root).parts), p.relative_to(js_root).as_posix()))
     return candidates[0]
 
-# split-source: order=719 original-lines=7478-7510 hash=b8a72269c55092be
+# split-source: order=748 original-lines=7561-7593 hash=b8a72269c55092be
 
 
 def _discover_extra_js_lib_files(js_root: Path, known_relative_paths: set[str]) -> list[dict]:
@@ -92,7 +92,7 @@ def _discover_extra_js_lib_files(js_root: Path, known_relative_paths: set[str]) 
         )
     return rows
 
-# split-source: order=829 original-lines=9869-9879 hash=697972e605b9b600
+# split-source: order=859 original-lines=9970-9980 hash=697972e605b9b600
 
 def safe_path(path_text: str, base: Path | None = None) -> Path:
     root = (base or WORKDIR).resolve()
@@ -105,7 +105,7 @@ def safe_path(path_text: str, base: Path | None = None) -> Path:
         raise ValueError(f"path escapes workspace: {path_text}")
     return path
 
-# split-source: order=830 original-lines=9880-9888 hash=316ad17289f49e36
+# split-source: order=860 original-lines=9981-9989 hash=316ad17289f49e36
 
 def _safe_js_filename(name: str, fallback: str = "lib.js") -> str:
     raw = Path(str(name or fallback)).name
@@ -116,12 +116,12 @@ def _safe_js_filename(name: str, fallback: str = "lib.js") -> str:
         safe = f"{safe}.js"
     return safe
 
-# split-source: order=831 original-lines=9889-9891 hash=c93f45cca8221fcf
+# split-source: order=861 original-lines=9990-9992 hash=c93f45cca8221fcf
 
 def _sha256_bytes(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
-# split-source: order=832 original-lines=9892-9901 hash=36451639056075f8
+# split-source: order=862 original-lines=9993-10002 hash=36451639056075f8
 
 def _sha256_file(fp: Path) -> str:
     h = hashlib.sha256()
@@ -133,7 +133,7 @@ def _sha256_file(fp: Path) -> str:
             h.update(block)
     return h.hexdigest()
 
-# split-source: order=833 original-lines=9902-9911 hash=54b483b1e7e9d8f0
+# split-source: order=863 original-lines=10003-10012 hash=54b483b1e7e9d8f0
 
 def _download_http_bytes(url: str, timeout: float = 25.0) -> tuple[bytes, str]:
     req = Request(
@@ -145,12 +145,12 @@ def _download_http_bytes(url: str, timeout: float = 25.0) -> tuple[bytes, str]:
         ctype = str(resp.headers.get("Content-Type", "") or "").strip()
         return resp.read(), ctype
 
-# split-source: order=834 original-lines=9912-9914 hash=faccd60e74e6e648
+# split-source: order=864 original-lines=10013-10015 hash=faccd60e74e6e648
 
 def offline_js_lib_root(workdir: Path = WORKDIR) -> Path:
     return (workdir / "js_lib").resolve()
 
-# split-source: order=835 original-lines=9915-9920 hash=ffde0fbf35697ed4
+# split-source: order=865 original-lines=10016-10021 hash=ffde0fbf35697ed4
 
 def _offline_js_entry_relative_path(entry: dict[str, object], fallback_name: str) -> str:
     rel = _normalize_js_lib_asset_ref(str(entry.get("relative_path", "") or ""))
@@ -158,7 +158,7 @@ def _offline_js_entry_relative_path(entry: dict[str, object], fallback_name: str
         return rel
     return _safe_js_filename(fallback_name, fallback_name)
 
-# split-source: order=836 original-lines=9921-9931 hash=17ffddf48af112d8
+# split-source: order=866 original-lines=10022-10032 hash=17ffddf48af112d8
 
 def _archive_member_relative_path(name: str) -> str:
     raw = _normalize_js_lib_asset_ref(name)
@@ -171,7 +171,7 @@ def _archive_member_relative_path(name: str) -> str:
         return ""
     return "/".join(parts)
 
-# split-source: order=837 original-lines=9932-9948 hash=173a419966e6f8f3
+# split-source: order=867 original-lines=10033-10049 hash=173a419966e6f8f3
 
 def _path_size_bytes(target: Path) -> int:
     try:
@@ -190,7 +190,7 @@ def _path_size_bytes(target: Path) -> int:
     except Exception:
         return 0
 
-# split-source: order=838 original-lines=9949-9990 hash=9d68a11646625063
+# split-source: order=868 original-lines=10050-10091 hash=9d68a11646625063
 
 def _extract_archive_to_dir(raw: bytes, install_root: Path) -> list[str]:
     install_root.mkdir(parents=True, exist_ok=True)
@@ -234,7 +234,7 @@ def _extract_archive_to_dir(raw: bytes, install_root: Path) -> list[str]:
             _write_bytes(rel, extracted.read())
     return written
 
-# split-source: order=839 original-lines=9991-9998 hash=a50266eec0068e7a
+# split-source: order=869 original-lines=10092-10099 hash=a50266eec0068e7a
 
 def _package_required_paths(entry: dict[str, object]) -> list[str]:
     rows: list[str] = []
@@ -244,7 +244,7 @@ def _package_required_paths(entry: dict[str, object]) -> list[str]:
             rows.append(rel)
     return rows
 
-# split-source: order=840 original-lines=9999-10015 hash=1b9c8268492b026e
+# split-source: order=870 original-lines=10100-10116 hash=1b9c8268492b026e
 
 def _package_required_globs(entry: dict[str, object]) -> list[tuple[str, int]]:
     rows: list[tuple[str, int]] = []
@@ -263,7 +263,7 @@ def _package_required_globs(entry: dict[str, object]) -> list[tuple[str, int]]:
         rows.append((pattern, minimum))
     return rows
 
-# split-source: order=841 original-lines=10016-10038 hash=6e59ff6950865a94
+# split-source: order=871 original-lines=10117-10139 hash=6e59ff6950865a94
 
 def _package_install_ready(
     install_root: Path,
@@ -288,7 +288,7 @@ def _package_install_ready(
     except Exception:
         return False
 
-# split-source: order=842 original-lines=10039-10075 hash=5f7a27ed100a7a2d
+# split-source: order=872 original-lines=10140-10176 hash=5f7a27ed100a7a2d
 
 def _postprocess_offline_js_package(entry: dict[str, object], install_root: Path):
     action = str(entry.get("package_postprocess", "") or "").strip().lower()
@@ -327,7 +327,7 @@ def _postprocess_offline_js_package(entry: dict[str, object], install_root: Path
         pkg_json.parent.mkdir(parents=True, exist_ok=True)
         pkg_json.write_text(json_dumps(obj, indent=2), encoding="utf-8")
 
-# split-source: order=843 original-lines=10076-10120 hash=4ab36bf5ad701f8e
+# split-source: order=873 original-lines=10177-10221 hash=4ab36bf5ad701f8e
 
 def _ensure_offline_js_package(
     root: Path,
@@ -374,7 +374,7 @@ def _ensure_offline_js_package(
             source = url
     return False, source, error, install_dir
 
-# split-source: order=844 original-lines=10121-10138 hash=d4f4dd20d3769b41
+# split-source: order=874 original-lines=10222-10239 hash=d4f4dd20d3769b41
 
 def _render_offline_js_catalog_md() -> str:
     rows = [
@@ -394,7 +394,7 @@ def _render_offline_js_catalog_md() -> str:
         rows.append(f"| `{lib_id}` | `{filename}` | {'<br>'.join(urls)} | {'<br>'.join(package_urls)} |")
     return "\n".join(rows) + "\n"
 
-# split-source: order=845 original-lines=10139-10149 hash=2dc5eec7887c2b9d
+# split-source: order=875 original-lines=10240-10250 hash=2dc5eec7887c2b9d
 
 def load_offline_js_lib_index(js_root: Path) -> dict:
     fp = (js_root / OFFLINE_JS_LIB_INDEX_FILE).resolve()
@@ -407,7 +407,7 @@ def load_offline_js_lib_index(js_root: Path) -> dict:
     except Exception:
         return {}
 
-# split-source: order=846 original-lines=10150-10308 hash=78b50a563c075547
+# split-source: order=876 original-lines=10251-10409 hash=78b50a563c075547
 
 def ensure_offline_js_libs(
     workdir: Path = WORKDIR,
@@ -568,7 +568,7 @@ def ensure_offline_js_libs(
     (root / OFFLINE_JS_LIB_README_FILE).write_text(_render_offline_js_catalog_md(), encoding="utf-8")
     return payload
 
-# split-source: order=847 original-lines=10309-10329 hash=e4aca336847a1b38
+# split-source: order=877 original-lines=10410-10430 hash=e4aca336847a1b38
 
 def _offline_js_catalog_entry_for_asset(asset_ref: str) -> dict | None:
     normalized = _normalize_js_lib_asset_ref(asset_ref)
@@ -591,7 +591,7 @@ def _offline_js_catalog_entry_for_asset(asset_ref: str) -> dict | None:
                 package_match = entry
     return package_match or exact
 
-# split-source: order=848 original-lines=10330-10387 hash=8ddd983ccf227371
+# split-source: order=878 original-lines=10431-10488 hash=8ddd983ccf227371
 
 def ensure_offline_js_asset(
     js_root: Path,
@@ -651,7 +651,7 @@ def ensure_offline_js_asset(
                 error = trim(str(exc), 220)
         return None, error
 
-# split-source: order=849 original-lines=10388-10393 hash=552bb8592df027b7
+# split-source: order=879 original-lines=10489-10494 hash=552bb8592df027b7
 
 def _normalize_external_js_url(url: str) -> str:
     raw = html.unescape(str(url or "").strip())
@@ -659,13 +659,13 @@ def _normalize_external_js_url(url: str) -> str:
         raw = f"https:{raw}"
     return raw
 
-# split-source: order=850 original-lines=10394-10397 hash=aa68cf01c617a357
+# split-source: order=880 original-lines=10495-10498 hash=aa68cf01c617a357
 
 def is_external_js_src(url: str) -> bool:
     low = str(url or "").strip().lower()
     return low.startswith("http://") or low.startswith("https://") or low.startswith("//")
 
-# split-source: order=851 original-lines=10398-10415 hash=7a832f0a00d387ec
+# split-source: order=881 original-lines=10499-10516 hash=7a832f0a00d387ec
 
 def match_offline_js_catalog_by_url(url: str) -> dict | None:
     target = _normalize_external_js_url(url).lower()
@@ -685,7 +685,7 @@ def match_offline_js_catalog_by_url(url: str) -> dict | None:
             return entry
     return None
 
-# split-source: order=852 original-lines=10416-10451 hash=f6b98368b8c7d7e3
+# split-source: order=882 original-lines=10517-10552 hash=f6b98368b8c7d7e3
 
 def cache_external_js_url(js_root: Path, url: str, *, allow_download: bool = True) -> tuple[Path | None, str]:
     target_url = _normalize_external_js_url(url)
@@ -723,7 +723,7 @@ def cache_external_js_url(js_root: Path, url: str, *, allow_download: bool = Tru
     except Exception as exc:
         return None, trim(str(exc), 220)
 
-# split-source: order=1009 original-lines=17014-17023 hash=2201010e78ad76eb
+# split-source: order=1044 original-lines=17219-17228 hash=2201010e78ad76eb
 
 def try_read_text(path: Path, max_bytes: int = 400_000) -> str | None:
     try:
@@ -735,7 +735,7 @@ def try_read_text(path: Path, max_bytes: int = 400_000) -> str | None:
     except Exception:
         return None
 
-# split-source: order=1032 original-lines=18644-18661 hash=99b050e65855c118
+# split-source: order=1067 original-lines=18850-18867 hash=99b050e65855c118
 
 
 def _start_offline_js_warmup(app) -> threading.Thread | None:

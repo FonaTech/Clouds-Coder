@@ -5,13 +5,13 @@
 
 from __future__ import annotations
 
-# split-source: order=911 original-lines=13793-13796 hash=7837bc958e112591
+# split-source: order=946 original-lines=13987-13990 hash=7837bc958e112591
 
 
 class EmptyActionError(RuntimeError):
     """Raised when assistant returns only thinking but no actionable output."""
 
-# split-source: order=1104 original-lines=25875-25880 hash=577f6c7ce048cc8a
+# split-source: order=1139 original-lines=26081-26086 hash=577f6c7ce048cc8a
 
 class ProcessManagerError(Exception):
     def __init__(self, message: str, *, status: int = 400, code: str = "process_error"):

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1129 original-lines=28528-28569 hash=a96e2959358e40d8
+# split-source: order=1164 original-lines=28734-28775 hash=a96e2959358e40d8
 
 
 class OllamaError(RuntimeError):
@@ -49,7 +49,7 @@ class OllamaError(RuntimeError):
                 **({'last_http_status': causal_status, 'cause_code': 'model_rate_limited' if causal_status == 429 else 'model_http_error'}
                    if deadline and causal_status else {})}
 
-# split-source: order=1149 original-lines=29006-31877 hash=a273a266b1e29ad9
+# split-source: order=1184 original-lines=29212-32091 hash=53ecce3f0ed41718
 
 
 class OllamaClient:
@@ -1538,46 +1538,49 @@ class OllamaClient:
         )
         return any(m in low for m in bad_markers)
 
-    def _active_probe_input_capability(self, media_type: str) -> tuple[bool, str]:
+    def _active_probe_input_capability(self, media_type: str, *, cancel_check=None) -> tuple[bool | None, str]:
         mtype = str(media_type or "").strip().lower()
         if mtype not in {"image", "audio", "video"}:
             return False, "unsupported media type"
         if str(self.provider or "").strip().lower() == "ollama" and mtype in {"audio", "video"}:
             return False, "ollama chat payload currently supports image attachments only"
-        probe_map = {
-            "image": (_capability_probe_png_bytes(), "image/png"),
-            "audio": (_capability_probe_audio_bytes(), "audio/wav"),
-            "video": (_capability_probe_video_bytes(), "video/mp4"),
-        }
-        probe_bytes, mime = probe_map[mtype]
+        if mtype == "image":
+            expected, color = secrets.choice((("red", (255, 0, 0)), ("blue", (0, 0, 255))))
+            probe_bytes, mime = _capability_probe_png_bytes(color), "image/png"
+            prompt = "What is the main color in the attached image? Answer with the color, or UNAVAILABLE if you cannot see it."
+        elif mtype == "audio":
+            expected = "tone"
+            probe_bytes, mime = _capability_probe_audio_bytes(), "audio/wav"
+            prompt = "Does the attached audio contain a tone, speech, or silence? Use one word, or UNAVAILABLE if you cannot hear it."
+        else:
+            expected = "red"
+            probe_bytes, mime = _capability_probe_video_bytes(), "video/mp4"
+            prompt = "What is the main color in the attached video? Answer with the color, or UNAVAILABLE if you cannot see it."
         data_b64 = base64.b64encode(probe_bytes).decode("ascii")
-        prompt_map = {
-            "image": "Capability probe: briefly describe this image in one sentence.",
-            "audio": "Capability probe: transcribe or describe this audio in one sentence.",
-            "video": "Capability probe: briefly describe this video in one sentence.",
-        }
-        temp_timeout = self.timeout
-        self.timeout = max(12, min(self.timeout or 40, 40))
         try:
             rsp = self.chat(
-                [{"role": "user", "content": prompt_map[mtype]}],
-                max_tokens=80,
+                [{"role": "user", "content": prompt}],
+                max_tokens=256,
                 temperature=0.0,
                 think=False,
                 stream_thinking=False,
+                effort=EFFORT_OFF,
                 media_inputs=[{"type": mtype, "data_b64": data_b64, "mime": mime, "name": f"probe.{mtype}"}],
                 probe_mode=True,
+                cancel_check=cancel_check,
+                request_timeout=min(self.timeout or 15, 15),
             )
             txt = str(rsp.get("content", "") or "").strip()
-            if self._looks_like_unsupported_text(txt):
-                return False, trim(txt, 160)
-            if txt or rsp.get("tool_calls"):
+            if re.search(rf"\b{expected}\b", txt, re.IGNORECASE):
                 return True, "ok"
-            return True, "accepted"
+            if txt.casefold().strip(".") == "unavailable" or self._looks_like_unsupported_text(txt):
+                return False, trim(txt, 160)
+            return None, "probe response did not confirm media perception"
         except Exception as exc:
-            return False, trim(str(exc), 180)
-        finally:
-            self.timeout = temp_timeout
+            note = trim(str(exc), 180)
+            if getattr(exc, "status", None) in {400, 415, 422} and self._looks_like_unsupported_text(note):
+                return False, note
+            return None, note
 
     def _active_probe_output_capability(self, media_type: str) -> tuple[bool, str]:
         mtype = str(media_type or "").strip().lower()
@@ -1619,16 +1622,21 @@ class OllamaClient:
                 return merge_multimodal_capabilities(default_multimodal_capabilities(), parse_capability_overrides(caps))
         caps = merge_multimodal_capabilities(default_multimodal_capabilities(), self.capabilities or {})
         details: dict[str, str] = {}
+        observed = {}
         for mtype, cap_key in (("image", "input_image"), ("audio", "input_audio"), ("video", "input_video")):
             ok, note = self._active_probe_input_capability(mtype)
-            caps[cap_key] = bool(ok)
+            if ok is not None:
+                caps[cap_key] = ok
+                observed[cap_key] = ok
             details[cap_key] = note
         for mtype, cap_key in (("image", "output_image"), ("audio", "output_audio"), ("video", "output_video")):
             ok, note = self._active_probe_output_capability(mtype)
             caps[cap_key] = bool(ok)
+            observed[cap_key] = bool(ok)
             details[cap_key] = note
         self._probe_cache[key] = {
             "capabilities": dict(caps),
+            "observed_capabilities": observed,
             "details": details,
             "provider": self.provider,
             "model": self.model,

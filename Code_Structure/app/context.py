@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1309 original-lines=128001-139827 hash=c8f1553bcb72e3b6
+# split-source: order=1364 original-lines=129678-141579 hash=a23a20746fc523f4
 
 
 class AppContext:
@@ -981,9 +981,11 @@ class AppContext:
         session_llm_concurrency: int | None = None,
         max_run_tokens: int = 0,
         max_task_tokens: int = 0,
+        goal_default_turns: int = GOAL_DEFAULT_MAX_TURNS,
     ):
         self.max_run_tokens = max(0, int(max_run_tokens or 0))
         self.max_task_tokens = max(0, int(max_task_tokens or 0))
+        self.goal_default_turns = max(1, min(GOAL_MAX_TURNS_LIMIT, int(goal_default_turns or GOAL_DEFAULT_MAX_TURNS)))
         self.workspace = Path(workspace).resolve()
         self.workspace_migration = _migrate_legacy_runtime_roots(self.workspace)
         self.base_url = base_url
@@ -5566,6 +5568,12 @@ document.addEventListener('DOMContentLoaded', function(){{
             context_lines.extend(f"- {path}" for path in attachments)
         context_lines.append("")
         context_lines.append(message)
+        goal_reply = self._handle_slash_command(
+            user_id, sess, message, wrap=lambda objective: "\n".join(context_lines[:-1] + [objective])
+        )
+        if goal_reply is not None:
+            goal_reply["session_id"] = sid
+            return goal_reply
         out = self.submit_user_message(user_id, sid, "\n".join(context_lines))
         result = dict(out if isinstance(out, dict) else {"ok": True, "result": out})
         result["session_id"] = sid
@@ -7021,6 +7029,8 @@ document.addEventListener('DOMContentLoaded', function(){{
             if row["id"] in seen_feed_ids:
                 continue
             seen_feed_ids.add(row["id"])
+            if role == "user" and bool(raw.get("user_input")):
+                row["user_input"] = True
             data = raw.get("data", {}) if isinstance(raw.get("data"), dict) else {}
             if data:
                 public_data = ide_public_operation_data(data)
@@ -7058,10 +7068,12 @@ document.addEventListener('DOMContentLoaded', function(){{
             )
         raw_feed_count = len(feed)
         raw_operation_count = len(operations)
-        feed, feed_truncated = _bounded_ui_rows(
+        feed, feed_truncated = _bounded_ui_feed_rows(
             feed,
             max_rows=180,
             byte_budget=IDE_AGENT_FEED_BYTES,
+            pin_limit=UI_PINNED_USER_ROWS_IDE,
+            pin_budget=UI_PINNED_USER_ROWS_IDE_BYTES,
             text_limit=3600,
             data_text_limit=1200,
             collection_limit=20,
@@ -7092,6 +7104,11 @@ document.addEventListener('DOMContentLoaded', function(){{
                     "role": trim(str(raw_question.get("role", "") or "agent"), 40),
                     "ts": float(raw_question.get("ts", 0.0) or 0.0),
                 }
+                if isinstance(raw_question.get("goal_proposal"), dict):
+                    pending_question["goal_proposal"] = {
+                        "objective": trim(str(raw_question["goal_proposal"].get("objective", "") or ""), GOAL_OBJECTIVE_MAX_CHARS),
+                        "max_turns": int(raw_question["goal_proposal"].get("max_turns", 0) or 0),
+                    }
         if bool(snap.get("running", False)):
             try:
                 active_tool = str(snap.get("agent_active_tool", "") or "").strip()
@@ -7119,6 +7136,7 @@ document.addEventListener('DOMContentLoaded', function(){{
             "title_revision": int(getattr(sess, "auto_title_revision", 0) or 0),
             "running": bool(snap.get("running", False)),
             "scheduler_starting": bool(snap.get("scheduler_starting", False)),
+            "goal": dict(snap.get("goal") or {}),
             "phase": str(snap.get("agent_phase", "idle") or "idle"),
             "active_role": str(snap.get("agent_active_role", "") or ""),
             "active_tool": str(snap.get("agent_active_tool", "") or ""),
@@ -10005,7 +10023,58 @@ document.addEventListener('DOMContentLoaded', function(){{
                 "queued_user": int(queued_for_user),
             }
 
-    def submit_user_message(self, user_id: str, session_id: str, content: str) -> dict:
+    def _handle_goal_command(self, user_id: str, sess, text: str, *, wrap=None) -> dict | None:
+        """Apply '/goal …' typed in the web agent or the IDE; None for other text.
+
+        Setting a goal submits the condition as the user's message, so the
+        first turn starts through the normal (scheduler-aware) path; ``wrap``
+        lets the IDE add its workspace context to that message.
+        """
+        try:
+            command = SessionState.parse_goal_command(text)
+        except ValueError as exc:
+            sess._goal_emit("error", str(exc))
+            return {"ok": False, "goal_command": True, "error": str(exc), "summary": str(exc)}
+        if command is None:
+            return None
+        reply = sess.goal_command(command)
+        start_text = str(reply.pop("start_text", "") or "")
+        if start_text:
+            run = self.submit_user_message(
+                user_id, sess.id, wrap(start_text) if callable(wrap) else start_text, goal_commands=False
+            )
+            if isinstance(run, dict):
+                for key in ("queued", "running", "queue_id", "deferred_start", "live_input"):
+                    if key in run:
+                        reply[key] = run[key]
+        elif reply.pop("resume_run", False):
+            reply["running"] = bool(sess.goal_resume_run())
+        return reply
+
+    def _handle_plan_command(self, user_id: str, sess, text: str, *, wrap=None) -> dict | None:
+        """Apply '/plan …' typed in the web agent or the IDE; None for other text."""
+        command = SessionState.parse_plan_command(text)
+        if command is None:
+            return None
+        reply = sess.plan_command(command)
+        task = str(command.get("task", "") or "")
+        if task:
+            run = self.submit_user_message(user_id, sess.id, wrap(task) if callable(wrap) else task, goal_commands=False)
+            if isinstance(run, dict):
+                for key in ("queued", "running", "queue_id", "deferred_start", "live_input", "queue_position"):
+                    if key in run:
+                        reply[key] = run[key]
+            reply["task_submitted"] = True
+        return reply
+
+    def _handle_slash_command(self, user_id: str, sess, text: str, *, wrap=None) -> dict | None:
+        """Session commands shared by the web agent and the IDE: /goal and /plan."""
+        reply = self._handle_goal_command(user_id, sess, text, wrap=wrap)
+        if reply is None:
+            reply = self._handle_plan_command(user_id, sess, text, wrap=wrap)
+        return reply
+
+    def submit_user_message(self, user_id: str, session_id: str, content: str, *, goal_commands: bool = True) -> dict:
         mgr = self.manager_for_user(user_id)
         sess = mgr.get(session_id)
         if not sess:
@@ -10013,6 +10082,10 @@ document.addEventListener('DOMContentLoaded', function(){{
         text = str(content or "").strip()
         if not text:
             raise ValueError("content required")
+        if goal_commands:
+            slash_reply = self._handle_slash_command(user_id, sess, text)
+            if slash_reply is not None:
+                return slash_reply
         try:
             self.telemetry.record(
                 "message",
@@ -10345,6 +10418,7 @@ document.addEventListener('DOMContentLoaded', function(){{
             mgr.read_context_policy = normalize_read_context_policy(
                 getattr(self, "read_context_policy", DEFAULT_READ_CONTEXT_POLICY)
             )
+            mgr.goal_default_turns = int(getattr(self, "goal_default_turns", GOAL_DEFAULT_MAX_TURNS) or GOAL_DEFAULT_MAX_TURNS)
             mgr.tool_memory_policy = normalize_tool_memory_policy(
                 getattr(self, "tool_memory_policy", getattr(self, "read_context_policy", DEFAULT_TOOL_MEMORY_POLICY))
             )
@@ -10710,6 +10784,7 @@ document.addEventListener('DOMContentLoaded', function(){{
             mgr.read_context_policy = normalize_read_context_policy(
                 getattr(self, "read_context_policy", DEFAULT_READ_CONTEXT_POLICY)
             )
+            mgr.goal_default_turns = int(getattr(self, "goal_default_turns", GOAL_DEFAULT_MAX_TURNS) or GOAL_DEFAULT_MAX_TURNS)
             mgr.tool_memory_policy = normalize_tool_memory_policy(
                 getattr(self, "tool_memory_policy", DEFAULT_TOOL_MEMORY_POLICY)
             )

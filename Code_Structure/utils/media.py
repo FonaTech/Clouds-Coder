@@ -5,11 +5,11 @@
 
 from __future__ import annotations
 
-# split-source: order=710 original-lines=7068-7082 hash=7e2e42243d6e04fe
+# split-source: order=739 original-lines=7131-7149 hash=01de963ef9653ca4
 
 
-def _capability_probe_png_bytes() -> bytes:
-    """Return a deterministic, valid 1x1 PNG for provider capability probes."""
+def _capability_probe_png_bytes(color: tuple[int, int, int] | None = None) -> bytes:
+    """Return a transparent placeholder or a solid-color probe image."""
     def chunk(kind: bytes, payload: bytes) -> bytes:
         return (
             struct.pack(">I", len(payload))
@@ -18,39 +18,59 @@ def _capability_probe_png_bytes() -> bytes:
             + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF)
         )
 
-    header = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
-    pixels = zlib.compress(b"\x00\x00\x00\x00\x00")
+    if color is None:
+        header = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
+        pixels = zlib.compress(b"\x00\x00\x00\x00\x00")
+    else:
+        header = struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0)
+        pixels = zlib.compress((b"\x00" + bytes(color) * 64) * 64)
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
 
-# split-source: order=711 original-lines=7083-7094 hash=d5baf21b90a6374f
+# split-source: order=740 original-lines=7150-7163 hash=87779064799cfb3e
 
 
 def _capability_probe_audio_bytes() -> bytes:
-    """Return a valid, empty PCM/WAV payload for provider capability probes."""
+    """Return a quarter-second PCM/WAV tone."""
+    samples = bytes(round(128 + 80 * math.sin(math.tau * 440 * i / 8000)) for i in range(2000))
     return (
         b"RIFF"
-        + struct.pack("<I", 36)
+        + struct.pack("<I", 36 + len(samples))
         + b"WAVEfmt "
         + struct.pack("<IHHIIHH", 16, 1, 1, 8000, 8000, 1, 8)
         + b"data"
-        + struct.pack("<I", 0)
+        + struct.pack("<I", len(samples))
+        + samples
     )
 
-# split-source: order=712 original-lines=7095-7099 hash=c538f54f4c828c25
+# split-source: order=741 original-lines=7164-7182 hash=fd750dd02cb8f79e
 
 
 def _capability_probe_video_bytes() -> bytes:
-    """Return a minimal ISO-BMFF header for provider capability probes."""
-    return struct.pack(">I", 20) + b"ftypisom" + struct.pack(">I", 0) + b"isomiso2"
+    """Return a half-second 16x16 red H.264 clip in a self-contained MP4."""
+    return base64.b64decode(
+        "AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMMbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAAfQAAQAA"
+        "AQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        "AAAAAgAAAlt0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAAfQAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAA"
+        "AAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAH0AAAAAAABAAAAAAHT"
+        "bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAIABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRl"
+        "b0hhbmRsZXIAAAABfm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAA"
+        "AQAAAT5zdGJsAAAAtnN0c2QAAAAAAAAAAQAAAKZhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAA"
+        "AAABDExhdmMgbGlieDI2NAAAAAAAAAAAAAAAAAAAAAAAAAAAGP//AAAALGF2Y0MBQsAK/+EAFWdCwAraewEQAAADABAAAAMB"
+        "APEiagEABGjOD8gAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAADIAAAAAAAAAAYc3R0cwAAAAAAAAABAAAABAAACAAA"
+        "AAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAABAAAAAEAAAAkc3RzegAAAAAAAAAAAAAABAAAABcA"
+        "AAAJAAAACQAAAAkAAAAUc3RjbwAAAAAAAAABAAADPAAAAD11ZHRhAAAANW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJh"
+        "cHBsAAAAAAAAAAAAAAAACGlsc3QAAAAIZnJlZQAAADptZGF0AAAAE2WIhDoRigACGPHAAED2OAAIeWAAAAAFQZogNpQAAAAF"
+        "QZpAOpQAAAAFQZpgOpQ="
+    )
 
-# split-source: order=782 original-lines=9226-9230 hash=3c6fc91449015a09
+# split-source: order=812 original-lines=9327-9331 hash=3c6fc91449015a09
 
 
 def guess_mime_from_name(name: str, fallback: str = "application/octet-stream") -> str:
     mime, _ = mimetypes.guess_type(str(name or ""))
     return str(mime or fallback)
 
-# split-source: order=783 original-lines=9231-9250 hash=c9712a640fddd6e2
+# split-source: order=813 original-lines=9332-9351 hash=c9712a640fddd6e2
 
 
 def _convert_image_to_safe_format(fp) -> tuple:
@@ -72,7 +92,7 @@ def _convert_image_to_safe_format(fp) -> tuple:
     except Exception:
         return None, "", ""
 
-# split-source: order=784 original-lines=9251-9259 hash=0412fdcc6759d0d3
+# split-source: order=814 original-lines=9352-9360 hash=0412fdcc6759d0d3
 
 
 def guess_ext_from_mime(mime: str, fallback: str = ".bin") -> str:

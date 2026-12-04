@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1202 original-lines=108189-108515 hash=8404c96d1b626a78
+# split-source: order=1249 original-lines=109817-110144 hash=905990fa92ea84c7
 
 ADMIN_INDEX_HTML = """<!doctype html>
 <html lang="zh-CN">
@@ -13,6 +13,7 @@ ADMIN_INDEX_HTML = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clouds Coder Admin</title>
+<!--cc-favicon:admin-->
 <link rel="stylesheet" href="/assets/admin.css">
 </head>
 <body>
@@ -20,7 +21,7 @@ ADMIN_INDEX_HTML = """<!doctype html>
   <header class="admin-header">
     <div>
       <div class="eyebrow">CONTROL PLANE</div>
-      <h1>Clouds Coder Admin</h1>
+      <h1><!--cc-logo:admin:header:38-->Clouds Coder Admin</h1>
       <p>启动参数、运行统计与共享应用治理</p>
     </div>
     <div class="header-actions">
@@ -334,7 +335,10 @@ ADMIN_INDEX_HTML = """<!doctype html>
 </html>
 """
 
-# split-source: order=1203 original-lines=108516-108679 hash=daf48b0b9e61db7f
+# split-source: order=1250 original-lines=110145-110145 hash=70f1e486e9ea171c
+ADMIN_INDEX_HTML = embed_service_logos(ADMIN_INDEX_HTML)
+
+# split-source: order=1251 original-lines=110146-110310 hash=cb197792d39b909b
 
 ADMIN_CSS = """
 :root{--bg:#f3f6fb;--surface:#fff;--surface2:#f7f9fc;--text:#172033;--muted:#667085;--line:#dce3ee;--brand:#2563eb;--brand2:#0f9f8f;--danger:#b42318;--warn:#b54708;--shadow:0 18px 44px rgba(27,39,71,.09)}
@@ -355,6 +359,7 @@ code{background:#eef2f7;padding:2px 5px;border-radius:5px}
 .admin-shell{max-width:1500px;margin:0 auto;padding:24px}
 .admin-header{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:18px}
 .admin-header h1{margin:4px 0 4px;font-size:2rem;letter-spacing:-.035em}
+.admin-header h1{display:flex;align-items:center;gap:12px}
 .admin-header p,.section-head p{margin:0;color:var(--muted)}
 .eyebrow{color:var(--brand);font-size:.72rem;font-weight:800;letter-spacing:.18em}
 .header-actions,.inline-actions,.action-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
@@ -500,7 +505,7 @@ th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.
 @media(max-width:720px){.admin-shell{padding:14px}.admin-header,.section-head,.collab-detail-head,.collab-service-bar{flex-direction:column;align-items:stretch}.header-actions{justify-content:flex-start}.metric-grid{grid-template-columns:repeat(2,1fr)}.two-column,.chart-grid{grid-template-columns:1fr}.config-grid,.process-toolbar,.evolution-form-grid{grid-template-columns:1fr}.evolution-span{grid-column:auto}.admin-nav{overflow:auto}.admin-nav .nav-tab{flex:0 0 auto;white-space:nowrap}.action-bar button{flex:1 1 145px}.user-tracking-head{align-items:stretch}.user-filter{align-items:stretch;flex-direction:column}.focus-user-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-host{min-height:215px}.collab-filter-row,.collab-member-filter{grid-template-columns:1fr}.collab-service-actions{justify-content:flex-start}.collab-service-actions>*{flex:1 1 180px;text-align:center}}
 """
 
-# split-source: order=1204 original-lines=108680-109211 hash=87a1339cab6ee767
+# split-source: order=1252 original-lines=110311-110842 hash=f786fb7ef1f4bc0a
 
 ADMIN_JS = r"""
 const ADMIN_LANGUAGE_CODES=['zh-CN','zh-TW','ja','en'];
@@ -734,7 +739,7 @@ const ADMIN_I18N_ROWS=[
 const ADMIN_CONFIG_I18N_ROWS=[
 ['network','网络','網路','ネットワーク','Network'],['runtime','运行时','執行階段','ランタイム','Runtime'],['evolution','演进','演進','進化','Evolution'],['live_input','实时输入','即時輸入','ライブ入力','Live Input'],['paths','路径','路徑','パス','Paths'],['services','服务','服務','サービス','Services'],['security','安全','安全性','セキュリティ','Security'],['webui','WebUI','WebUI','WebUI','WebUI'],['limits','限制','限制','制限','Limits'],['model','模型','模型','モデル','Model'],['arbiter','仲裁器','仲裁器','アービター','Arbiter'],
 ['Bind host','绑定主机','繫結主機','バインドホスト','Bind host'],['Agent port','Agent 端口','Agent 連接埠','Agent ポート','Agent port'],['Skills Studio port','Skills Studio 端口','Skills Studio 連接埠','Skills Studio ポート','Skills Studio port'],['RAG admin port','RAG 管理端口','RAG 管理連接埠','RAG 管理ポート','RAG admin port'],['Code admin port','代码管理端口','程式碼管理連接埠','コード管理ポート','Code admin port'],['MCP service port','MCP 服务端口','MCP 服務連接埠','MCP サービスポート','MCP service port'],['IDE port','IDE 端口','IDE 連接埠','IDE ポート','IDE port'],['Collaboration bind host','协作绑定主机','協作繫結主機','コラボレーションのバインドホスト','Collaboration bind host'],['Collaboration port','协作端口','協作連接埠','コラボレーションポート','Collaboration port'],
-['Context token limit','上下文 Token 限制','上下文 Token 限制','コンテキスト Token 上限','Context token limit'],['Maximum agent rounds','Agent 最大轮数','Agent 最大輪數','Agent 最大ラウンド数','Maximum agent rounds'],['Run timeout (seconds)','运行超时（秒）','執行逾時（秒）','実行タイムアウト（秒）','Run timeout (seconds)'],['Shell timeout (seconds)','Shell 超时（秒）','Shell 逾時（秒）','Shell タイムアウト（秒）','Shell timeout (seconds)'],['Shell timeout mode','Shell 超时模式','Shell 逾時模式','Shell タイムアウトモード','Shell timeout mode'],['Shell async handoff (seconds)','Shell 异步移交（秒）','Shell 非同步移交（秒）','Shell 非同期引き継ぎ（秒）','Shell async handoff (seconds)'],
+['Context token limit','上下文 Token 限制','上下文 Token 限制','コンテキスト Token 上限','Context token limit'],['Maximum agent rounds','Agent 最大轮数','Agent 最大輪數','Agent 最大ラウンド数','Maximum agent rounds'],['Default goal turns','目标默认轮数','目標預設輪數','ゴールの既定ターン数','Default goal turns'],['Run timeout (seconds)','运行超时（秒）','執行逾時（秒）','実行タイムアウト（秒）','Run timeout (seconds)'],['Shell timeout (seconds)','Shell 超时（秒）','Shell 逾時（秒）','Shell タイムアウト（秒）','Shell timeout (seconds)'],['Shell timeout mode','Shell 超时模式','Shell 逾時模式','Shell タイムアウトモード','Shell timeout mode'],['Shell async handoff (seconds)','Shell 异步移交（秒）','Shell 非同步移交（秒）','Shell 非同期引き継ぎ（秒）','Shell async handoff (seconds)'],
 ['Liquid kernel mode','液态内核模式','液態核心模式','Liquid Kernel モード','Liquid kernel mode'],['Evolution schedule','演进周期','演進週期','進化スケジュール','Evolution schedule'],['Liquid kernel restart policy','液态内核重启策略','液態核心重新啟動策略','Liquid Kernel 再起動ポリシー','Liquid kernel restart policy'],
 ['Skills root','Skills 根目录','Skills 根目錄','Skills ルート','Skills root'],['WebUI config JSON','WebUI 配置 JSON','WebUI 設定 JSON','WebUI 設定 JSON','WebUI config JSON'],['External WebUI directory','外部 WebUI 目录','外部 WebUI 目錄','外部 WebUI ディレクトリ','External WebUI directory'],['LLM config file or URL','LLM 配置文件或 URL','LLM 設定檔或 URL','LLM 設定ファイルまたは URL','LLM config file or URL'],
 ['Skills Studio','Skills Studio','Skills Studio','Skills Studio','Skills Studio'],['RAG admin','RAG 管理服务','RAG 管理服務','RAG 管理','RAG admin'],['Code library admin','代码库管理服务','程式碼庫管理服務','コードライブラリ管理','Code library admin'],['Programming IDE','编程 IDE','程式設計 IDE','プログラミング IDE','Programming IDE'],['IDE password login','IDE 密码登录','IDE 密碼登入','IDE パスワードログイン','IDE password login'],['MCP service','MCP 服务','MCP 服務','MCP サービス','MCP service'],['LAN collaboration','LAN 协作','LAN 協作','LAN コラボレーション','LAN collaboration'],

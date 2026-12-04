@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1199 original-lines=107787-107942 hash=d6b2f4627cd4c34c
+# split-source: order=1245 original-lines=109412-109568 hash=7eb78c4cfa23bef4
 
 SKILLS_INDEX_HTML = """<!doctype html>
 <html lang="zh-CN">
@@ -13,17 +13,18 @@ SKILLS_INDEX_HTML = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fona Skills Studio</title>
+<!--cc-favicon:skills-studio-->
 <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <div class="bg-layer"></div>
 <div class="app skills-app">
 <header>
-  <div>
+  <div class="cc-brand-row"><!--cc-logo:skills-studio:header:40--><div>
     <h1>Fona Skills Studio</h1>
     <p>基于现有 WebUI 风格的图形化 Skills 制作平台</p>
     <p>Flowchart → LLM 解析 → SKILL.md 注入 ./skills</p>
-  </div>
+  </div></div>
   <div class="actions">
     <select id="skillsLangSelect"></select>
     <select id="modelSelect"></select>
@@ -163,9 +164,13 @@ SKILLS_INDEX_HTML = """<!doctype html>
 </html>
 """
 
-# split-source: order=1200 original-lines=107943-108042 hash=f638f2c553f584a8
+# split-source: order=1246 original-lines=109569-109569 hash=322afd557cd683d3
+SKILLS_INDEX_HTML = embed_service_logos(SKILLS_INDEX_HTML)
+
+# split-source: order=1247 original-lines=109570-109670 hash=8926c33448ebf98d
 
 SKILLS_EXTRA_CSS = """
+header .cc-brand-row>.cc-service-logo{display:block;margin:0 0 10px;border-radius:11px}
 .skills-main{display:grid;grid-template-columns:minmax(280px,330px) minmax(560px,1fr) minmax(390px,500px);gap:12px;height:78vh;min-height:680px;max-height:78vh;align-items:stretch}
 .skills-app .panel{min-height:0;overflow:hidden}
 .skills-panel-left,.skills-panel-center,.skills-panel-right{display:flex;flex-direction:column;gap:8px;min-height:0}
@@ -265,7 +270,7 @@ SKILLS_EXTRA_CSS = """
 }
 """
 
-# split-source: order=1201 original-lines=108043-108188 hash=4779c658e82b6d68
+# split-source: order=1248 original-lines=109671-109816 hash=4779c658e82b6d68
 
 SKILLS_APP_JS = """const S={config:null,rules:null,skillScan:{skills_count:0,skills:[],tree:{type:'dir',name:'skills',path:'',children:[]},warnings:[]},flow:{nodes:[],edges:[]},flowZoom:1,selectedNodeId:null,drag:null,linkDrag:null,pan:null,skillMap:{},activeSkillFile:'',uploadReports:[]};
 const ADMIN_TOKEN_KEY='clouds_coder_admin_token';

@@ -11,7 +11,7 @@ DEFAULT_OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
 # split-source: order=127 original-lines=4913-4913 hash=e498053827490a72
 DEFAULT_OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:7b")
 
-# split-source: order=941 original-lines=14404-14413 hash=9a445aba4f015d9d
+# split-source: order=976 original-lines=14598-14607 hash=9a445aba4f015d9d
 
 OPENAI_COMPAT_PROVIDER_NAMES = {
     "openai_compat",
@@ -23,11 +23,11 @@ OPENAI_COMPAT_PROVIDER_NAMES = {
     "openrouter",
 }
 
-# split-source: order=942 original-lines=14414-14415 hash=17e3a31f65cff18b
+# split-source: order=977 original-lines=14608-14609 hash=17e3a31f65cff18b
 
 OPENAI_LIKE_PROVIDER_NAMES = OPENAI_COMPAT_PROVIDER_NAMES | {"custom_http"}
 
-# split-source: order=945 original-lines=14422-14433 hash=d6ecf69b7361bfa0
+# split-source: order=980 original-lines=14616-14627 hash=d6ecf69b7361bfa0
 
 # ── Effort / reasoning-budget model ────────────────────────────────────
 # A single provider-neutral "effort" axis that maps onto each provider's
@@ -41,28 +41,28 @@ OPENAI_LIKE_PROVIDER_NAMES = OPENAI_COMPAT_PROVIDER_NAMES | {"custom_http"}
 # on a 400 fallback so non-reasoning models never break.
 EFFORT_OFF = "off"
 
-# split-source: order=946 original-lines=14434-14434 hash=0c5d5bfdf97a19e9
+# split-source: order=981 original-lines=14628-14628 hash=0c5d5bfdf97a19e9
 EFFORT_LOW = "low"
 
-# split-source: order=947 original-lines=14435-14435 hash=b5439b37fab58e00
+# split-source: order=982 original-lines=14629-14629 hash=b5439b37fab58e00
 EFFORT_MEDIUM = "medium"
 
-# split-source: order=948 original-lines=14436-14436 hash=82e662cb132aaefa
+# split-source: order=983 original-lines=14630-14630 hash=82e662cb132aaefa
 EFFORT_HIGH = "high"
 
-# split-source: order=949 original-lines=14437-14437 hash=01bd36c88de4589d
+# split-source: order=984 original-lines=14631-14631 hash=01bd36c88de4589d
 EFFORT_MAX = "max"
 
-# split-source: order=950 original-lines=14438-14438 hash=6460246751e15557
+# split-source: order=985 original-lines=14632-14632 hash=6460246751e15557
 EFFORT_LEVELS = (EFFORT_OFF, EFFORT_LOW, EFFORT_MEDIUM, EFFORT_HIGH, EFFORT_MAX)
 
-# split-source: order=951 original-lines=14439-14439 hash=0938bc0fa1221788
+# split-source: order=986 original-lines=14633-14633 hash=0938bc0fa1221788
 EFFORT_ORDER = {name: idx for idx, name in enumerate(EFFORT_LEVELS)}
 
-# split-source: order=952 original-lines=14440-14440 hash=1559f599104bb115
+# split-source: order=987 original-lines=14634-14634 hash=1559f599104bb115
 EFFORT_DEFAULT = EFFORT_MEDIUM
 
-# split-source: order=953 original-lines=14441-14448 hash=6f464f1a4b2eee46
+# split-source: order=988 original-lines=14635-14642 hash=6f464f1a4b2eee46
 
 # Anthropic extended-thinking token budgets per effort level.
 EFFORT_ANTHROPIC_BUDGET = {
@@ -72,7 +72,7 @@ EFFORT_ANTHROPIC_BUDGET = {
     EFFORT_MAX: 32_000,
 }
 
-# split-source: order=954 original-lines=14449-14455 hash=9639aada761e4a0e
+# split-source: order=989 original-lines=14643-14649 hash=9639aada761e4a0e
 # OpenAI/DeepSeek reasoning_effort enum mapping (their API only has 3 tiers).
 EFFORT_OPENAI_REASONING = {
     EFFORT_LOW: "low",
@@ -81,7 +81,7 @@ EFFORT_OPENAI_REASONING = {
     EFFORT_MAX: "high",
 }
 
-# split-source: order=955 original-lines=14456-14463 hash=89bd6fe5f073a76b
+# split-source: order=990 original-lines=14650-14657 hash=89bd6fe5f073a76b
 
 # Task level (L1-L5) -> built-in effort. EFFORT_USER_DEFAULT stands for the
 # user's own default effort; while the user has not set one, no reasoning
@@ -91,7 +91,7 @@ EFFORT_OPENAI_REASONING = {
 # routing calls included, follow the same gradient.
 EFFORT_USER_DEFAULT = "default"
 
-# split-source: order=956 original-lines=14464-14471 hash=3251017fcf59ea30
+# split-source: order=991 original-lines=14658-14665 hash=3251017fcf59ea30
 TASK_LEVEL_EFFORT = {
     0: EFFORT_USER_DEFAULT,
     1: EFFORT_LOW,
@@ -101,30 +101,30 @@ TASK_LEVEL_EFFORT = {
     5: EFFORT_MAX,
 }
 
-# split-source: order=957 original-lines=14472-14472 hash=c2158323abe0d58d
+# split-source: order=992 original-lines=14666-14666 hash=c2158323abe0d58d
 EFFORT_TASK_LEVELS = (1, 2, 3, 4, 5)
 
-# split-source: order=958 original-lines=14473-14477 hash=bcdcb5ba031f574c
+# split-source: order=993 original-lines=14667-14671 hash=bcdcb5ba031f574c
 
 # Reasoning support is measured by sending short requests to the model, not
 # read from model names or catalog fields. Results are kept per
 # provider|base_url|model and saved under the admin state directory.
 EFFORT_PROBE_FILENAME = "reasoning_probes.json"
 
-# split-source: order=959 original-lines=14478-14478 hash=52e7bcad7481a54c
+# split-source: order=994 original-lines=14672-14672 hash=52e7bcad7481a54c
 EFFORT_PROBE_TIMEOUT_SECONDS = 45.0
 
-# split-source: order=960 original-lines=14479-14479 hash=20f183dc67534990
+# split-source: order=995 original-lines=14673-14673 hash=20f183dc67534990
 EFFORT_PROBE_OUTPUT_TOKENS = 256
 
-# split-source: order=961 original-lines=14480-14480 hash=216872c83d6b7ea2
+# split-source: order=996 original-lines=14674-14674 hash=216872c83d6b7ea2
 EFFORT_PROBE_MAX_ENTRIES = 400
 
-# split-source: order=962 original-lines=14481-14481 hash=4c52a6231d0ae0d4
+# split-source: order=997 original-lines=14675-14675 hash=4c52a6231d0ae0d4
 EFFORT_PROBE_PROMPT = "What is 17 * 23? Reply with the number only."
 
-# split-source: order=963 original-lines=14482-14482 hash=c0fa9736e2dae84d
+# split-source: order=998 original-lines=14676-14676 hash=c0fa9736e2dae84d
 EFFORT_PROBE_STATE: dict = {"path": "", "entries": {}, "running": {}}
 
-# split-source: order=964 original-lines=14483-14483 hash=8bfc3cfda72836ca
+# split-source: order=999 original-lines=14677-14677 hash=8bfc3cfda72836ca
 EFFORT_PROBE_LOCK = threading.Lock()

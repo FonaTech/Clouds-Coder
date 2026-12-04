@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=862 original-lines=10751-10802 hash=741fef3c31a7efd7
+# split-source: order=897 original-lines=10934-10996 hash=0dfcc4803eb01f6b
 
 def ide_public_operation_data(data: object) -> dict:
     """Project a runtime event into the safe fields used by IDE history and SSE."""
@@ -21,7 +21,7 @@ def ide_public_operation_data(data: object) -> dict:
         "reason": 600, "archive_segment": 240, "next_call_label": 240,
         "control_tag": 120, "origin": 80, "title": 240, "details": 8000,
         "session_title": 240, "title_origin": 40,
-        "public_progress": 4000,
+        "public_progress": 4000, "phase": 40, "verdict": 20, "next_step": 400,
     }
     for key, limit in text_limits.items():
         if key in source:
@@ -39,10 +39,21 @@ def ide_public_operation_data(data: object) -> dict:
         "context_used_before", "context_left_before", "context_left_percent_before",
         "context_used_after", "context_left_after", "context_left_percent_after",
         "context_used_reduction", "matched_rows", "returned", "total_rows",
-        "title_revision", "dropped_total",
+        "title_revision", "dropped_total", "turn", "tool_calls",
     ):
         if key in source:
             public[key] = source.get(key)
+    if isinstance(source.get("goal"), dict):
+        goal = source["goal"]
+        public["goal"] = {
+            key: (trim(str(goal.get(key, "") or ""), 4000) if key in {"objective", "status", "status_reason", "id"} else goal.get(key))
+            for key in (
+                "id", "objective", "status", "status_reason", "turns", "max_turns", "tokens_used",
+                "token_budget", "time_used_seconds", "time_budget_seconds", "active_since", "evaluating",
+                "time_banked_seconds",
+            )
+            if key in goal
+        }
     if "effective" in source:
         public["effective"] = bool(source.get("effective"))
     if "default_collapsed" in source:

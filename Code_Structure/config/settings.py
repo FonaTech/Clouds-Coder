@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=720 original-lines=7511-7535 hash=1ba352169adb7a74
+# split-source: order=749 original-lines=7594-7618 hash=1ba352169adb7a74
 
 
 def normalize_ui_language(raw: str | None) -> str:
@@ -32,7 +32,7 @@ def normalize_ui_language(raw: str | None) -> str:
         return mapped
     return DEFAULT_UI_LANGUAGE
 
-# split-source: order=721 original-lines=7536-7563 hash=25aba99c72f14af5
+# split-source: order=750 original-lines=7619-7646 hash=25aba99c72f14af5
 
 
 def ui_language_from_locale_tag(raw: object) -> str:
@@ -62,7 +62,7 @@ def ui_language_from_locale_tag(raw: object) -> str:
         return parts[0]
     return ""
 
-# split-source: order=722 original-lines=7564-7576 hash=1d6f889f3bf136bf
+# split-source: order=751 original-lines=7647-7659 hash=1d6f889f3bf136bf
 
 
 def _locale_tags_from_env(env: dict | None = None) -> list[tuple[str, str]]:
@@ -77,7 +77,7 @@ def _locale_tags_from_env(env: dict | None = None) -> list[tuple[str, str]]:
                 rows.append((f"env:{name}", tag.strip()))
     return rows
 
-# split-source: order=723 original-lines=7577-7592 hash=26282942599ad5ee
+# split-source: order=752 original-lines=7660-7675 hash=26282942599ad5ee
 
 
 def _locale_tags_from_files(paths: tuple[str, ...] = ("/etc/locale.conf", "/etc/default/locale")) -> list[tuple[str, str]]:
@@ -95,7 +95,7 @@ def _locale_tags_from_files(paths: tuple[str, ...] = ("/etc/locale.conf", "/etc/
                 rows.extend((f"file:{path}", tag) for tag in tags if tag)
     return rows
 
-# split-source: order=724 original-lines=7593-7603 hash=f6a6fb554a6fc989
+# split-source: order=753 original-lines=7676-7686 hash=f6a6fb554a6fc989
 
 
 def _locale_tags_from_macos() -> list[tuple[str, str]]:
@@ -108,7 +108,7 @@ def _locale_tags_from_macos() -> list[tuple[str, str]]:
     text = bytes(out.stdout or b"").decode("utf-8", errors="replace")
     return [("macos:AppleLanguages", tag) for tag in re.findall(r"[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*", text)]
 
-# split-source: order=725 original-lines=7604-7619 hash=cfe1f5c52903ddd0
+# split-source: order=754 original-lines=7687-7702 hash=cfe1f5c52903ddd0
 
 
 def _locale_tags_from_windows() -> list[tuple[str, str]]:
@@ -126,12 +126,12 @@ def _locale_tags_from_windows() -> list[tuple[str, str]]:
         pass
     return rows
 
-# split-source: order=726 original-lines=7620-7622 hash=b1b522d3b7e24b68
+# split-source: order=755 original-lines=7703-7705 hash=b1b522d3b7e24b68
 
 
 _SYSTEM_UI_LANGUAGE_CACHE: dict | None = None
 
-# split-source: order=727 original-lines=7623-7649 hash=8be66430eb446d63
+# split-source: order=756 original-lines=7706-7732 hash=8be66430eb446d63
 
 
 def detect_system_ui_language(*, refresh: bool = False) -> dict:
@@ -160,7 +160,7 @@ def detect_system_ui_language(*, refresh: bool = False) -> dict:
     _SYSTEM_UI_LANGUAGE_CACHE = dict(result)
     return result
 
-# split-source: order=728 original-lines=7650-7669 hash=8cce3c29aa7f9a70
+# split-source: order=757 original-lines=7733-7752 hash=8cce3c29aa7f9a70
 
 
 def normalize_ui_style(raw: str | None) -> str:
@@ -182,13 +182,13 @@ def normalize_ui_style(raw: str | None) -> str:
         return mapped
     return DEFAULT_UI_STYLE
 
-# split-source: order=729 original-lines=7670-7673 hash=8122501e60c7063a
+# split-source: order=758 original-lines=7753-7756 hash=8122501e60c7063a
 
 
 def supported_ui_languages_payload() -> list[dict]:
     return [dict(x) for x in SUPPORTED_UI_LANGUAGES]
 
-# split-source: order=731 original-lines=7686-7695 hash=67b7a36374a83ec8
+# split-source: order=760 original-lines=7769-7778 hash=67b7a36374a83ec8
 
 
 def agent_language_preference_payload(language: str | None) -> dict:
@@ -200,7 +200,7 @@ def agent_language_preference_payload(language: str | None) -> dict:
         row["public_progress_mode"] = "off"
     return row
 
-# split-source: order=732 original-lines=7696-7717 hash=f2169616eec4cc2d
+# split-source: order=761 original-lines=7779-7800 hash=f2169616eec4cc2d
 
 
 def normalize_execution_mode(raw: str | None, default: str = EXECUTION_MODE_SYNC) -> str:
@@ -224,7 +224,7 @@ def normalize_execution_mode(raw: str | None, default: str = EXECUTION_MODE_SYNC
         return fallback
     return EXECUTION_MODE_SYNC
 
-# split-source: order=733 original-lines=7718-7748 hash=1a7837dacd04848d
+# split-source: order=762 original-lines=7801-7831 hash=1a7837dacd04848d
 
 
 def model_language_instruction(lang: str) -> str:
@@ -257,7 +257,7 @@ def model_language_instruction(lang: str) -> str:
         "Do not translate code, file paths, commands, API/tool names, or JSON keys."
     )
 
-# split-source: order=739 original-lines=8226-8238 hash=3282989af9f87290
+# split-source: order=768 original-lines=8309-8321 hash=3282989af9f87290
 
 
 def backend_i18n_text(language: str, key: str, **kwargs) -> str:
@@ -272,7 +272,7 @@ def backend_i18n_text(language: str, key: str, **kwargs) -> str:
             return template
     return template
 
-# split-source: order=740 original-lines=8239-8245 hash=44c5dc8d85b13d9e
+# split-source: order=769 original-lines=8322-8328 hash=44c5dc8d85b13d9e
 
 
 def backend_role_label(role: str, language: str) -> str:
@@ -281,7 +281,7 @@ def backend_role_label(role: str, language: str) -> str:
         return backend_i18n_text(language, f"role_{role_key}")
     return backend_i18n_text(language, "role_agent")
 
-# split-source: order=741 original-lines=8246-8287 hash=d54fb91a197746c2
+# split-source: order=770 original-lines=8329-8370 hash=d54fb91a197746c2
 
 
 def _detect_os_shell_instruction() -> str:
@@ -325,7 +325,7 @@ def _detect_os_shell_instruction() -> str:
         "If you must use absolute paths, always quote them with double quotes."
     )
 
-# split-source: order=742 original-lines=8288-8296 hash=af013e3c4e2107c4
+# split-source: order=771 original-lines=8371-8379 hash=af013e3c4e2107c4
 
 def resolve_web_ui_dir_path(raw: str, base_dir: Path | None = None) -> Path:
     txt = str(raw or "").strip()
@@ -336,7 +336,7 @@ def resolve_web_ui_dir_path(raw: str, base_dir: Path | None = None) -> Path:
         return p.resolve()
     return ((base_dir or WORKDIR).resolve() / p).resolve()
 
-# split-source: order=743 original-lines=8297-8306 hash=12ef97467ee9db28
+# split-source: order=772 original-lines=8380-8389 hash=12ef97467ee9db28
 
 
 def resolve_optional_file_path(raw: str, base_dir: Path | None = None) -> Path:
@@ -348,7 +348,7 @@ def resolve_optional_file_path(raw: str, base_dir: Path | None = None) -> Path:
         return p.resolve()
     return ((base_dir or WORKDIR).resolve() / p).resolve()
 
-# split-source: order=744 original-lines=8307-8316 hash=0eda8ecf40330dc2
+# split-source: order=773 original-lines=8390-8399 hash=0eda8ecf40330dc2
 
 
 def resolve_skills_root_path(raw: str, base_dir: Path | None = None) -> Path:
@@ -360,7 +360,7 @@ def resolve_skills_root_path(raw: str, base_dir: Path | None = None) -> Path:
         return p.resolve()
     return ((base_dir or WORKDIR).resolve() / p).resolve()
 
-# split-source: order=745 original-lines=8317-8330 hash=f260e0a0c0f804f7
+# split-source: order=774 original-lines=8400-8413 hash=f260e0a0c0f804f7
 
 
 def _count_skill_markdown_files(root: Path, limit: int = 2048) -> int:
@@ -376,7 +376,7 @@ def _count_skill_markdown_files(root: Path, limit: int = 2048) -> int:
         return 0
     return total
 
-# split-source: order=746 original-lines=8331-8367 hash=a51220e541abfcba
+# split-source: order=775 original-lines=8414-8450 hash=a51220e541abfcba
 
 
 def select_preferred_skills_root(
@@ -415,7 +415,7 @@ def select_preferred_skills_root(
 
     return ensure_embedded_skills(workdir), "embedded-default"
 
-# split-source: order=747 original-lines=8368-8384 hash=a90f45ee4fbfde32
+# split-source: order=776 original-lines=8451-8467 hash=a90f45ee4fbfde32
 
 
 def load_web_ui_config_file(path: Path) -> dict:
@@ -434,7 +434,7 @@ def load_web_ui_config_file(path: Path) -> dict:
         return {}
     return parsed if isinstance(parsed, dict) else {}
 
-# split-source: order=748 original-lines=8385-8401 hash=7af2da604142cd96
+# split-source: order=777 original-lines=8468-8484 hash=7af2da604142cd96
 
 
 def extract_show_upload_list_setting(raw: object) -> bool | None:
@@ -453,7 +453,7 @@ def extract_show_upload_list_setting(raw: object) -> bool | None:
                 return _to_bool_like(section.get(key), default=False)
     return None
 
-# split-source: order=749 original-lines=8402-8418 hash=b8eb5cc95c75642d
+# split-source: order=778 original-lines=8485-8501 hash=b8eb5cc95c75642d
 
 
 def extract_ui_style_setting(raw: object) -> str | None:
@@ -472,7 +472,7 @@ def extract_ui_style_setting(raw: object) -> str | None:
                 return normalize_ui_style(str(section.get(key) or ""))
     return None
 
-# split-source: order=750 original-lines=8419-8440 hash=1700307c7f4f43a3
+# split-source: order=779 original-lines=8502-8523 hash=1700307c7f4f43a3
 
 
 def extract_js_lib_download_setting(raw: object) -> bool | None:
@@ -496,7 +496,7 @@ def extract_js_lib_download_setting(raw: object) -> bool | None:
                 return _to_bool_like(section.get(key), default=True)
     return None
 
-# split-source: order=751 original-lines=8441-8486 hash=bcbbb7bee1d1820d
+# split-source: order=780 original-lines=8524-8569 hash=bcbbb7bee1d1820d
 
 
 def extract_daily_session_limit_setting(raw: object) -> int | None:
@@ -544,7 +544,7 @@ def extract_daily_session_limit_setting(raw: object) -> int | None:
                 return _parse_non_negative_int(section.get(key))
     return None
 
-# split-source: order=752 original-lines=8487-8535 hash=8870893baf59b79f
+# split-source: order=781 original-lines=8570-8618 hash=8870893baf59b79f
 
 
 def extract_shell_command_timeout_setting(raw: object) -> int | None:
@@ -595,7 +595,7 @@ def extract_shell_command_timeout_setting(raw: object) -> int | None:
                 return _parse_timeout(section.get(key))
     return None
 
-# split-source: order=753 original-lines=8536-8553 hash=7266e28c036f18ee
+# split-source: order=782 original-lines=8619-8636 hash=7266e28c036f18ee
 
 
 def normalize_shell_timeout_mode(value: object, default: str = DEFAULT_SHELL_TIMEOUT_MODE) -> str:
@@ -615,7 +615,7 @@ def normalize_shell_timeout_mode(value: object, default: str = DEFAULT_SHELL_TIM
     text = aliases.get(text, text)
     return text if text in SHELL_TIMEOUT_MODES else fallback
 
-# split-source: order=754 original-lines=8554-8566 hash=9328794d105bdf46
+# split-source: order=783 original-lines=8637-8649 hash=9328794d105bdf46
 
 
 def extract_shell_timeout_mode_setting(raw: object) -> str | None:
@@ -630,7 +630,7 @@ def extract_shell_timeout_mode_setting(raw: object) -> str | None:
                 return normalize_shell_timeout_mode(container.get(key))
     return None
 
-# split-source: order=755 original-lines=8567-8594 hash=142ff4da1e2a0e7f
+# split-source: order=784 original-lines=8650-8677 hash=142ff4da1e2a0e7f
 
 
 def extract_shell_async_handoff_setting(raw: object) -> int | None:
@@ -660,7 +660,7 @@ def extract_shell_async_handoff_setting(raw: object) -> int | None:
                 return None
     return None
 
-# split-source: order=756 original-lines=8595-8629 hash=1c6c0fe1eb5e7c93
+# split-source: order=785 original-lines=8678-8712 hash=1c6c0fe1eb5e7c93
 
 
 def extract_context_token_limit_setting(raw: object) -> int | None:
@@ -697,7 +697,7 @@ def extract_context_token_limit_setting(raw: object) -> int | None:
                 return _parse_limit(section.get(key))
     return None
 
-# split-source: order=757 original-lines=8630-8651 hash=f5016fe44e36c4f6
+# split-source: order=786 original-lines=8713-8734 hash=f5016fe44e36c4f6
 
 
 def normalize_auto_task_level_ceiling(value: object, default: int = DEFAULT_AUTO_TASK_LEVEL_CEILING) -> int:
@@ -721,7 +721,7 @@ def normalize_auto_task_level_ceiling(value: object, default: int = DEFAULT_AUTO
         return int(raw)
     return 0
 
-# split-source: order=758 original-lines=8652-8687 hash=eb92ef4ff195cacb
+# split-source: order=787 original-lines=8735-8770 hash=eb92ef4ff195cacb
 
 
 def normalize_l2_todo_policy(value: object, default: str = DEFAULT_L2_TODO_POLICY) -> str:
@@ -759,7 +759,7 @@ def normalize_l2_todo_policy(value: object, default: str = DEFAULT_L2_TODO_POLIC
     fallback = str(default or DEFAULT_L2_TODO_POLICY).strip().lower().replace("_", "-")
     return aliases.get(fallback, DEFAULT_L2_TODO_POLICY)
 
-# split-source: order=759 original-lines=8688-8730 hash=a419cc8181e68fb5
+# split-source: order=788 original-lines=8771-8813 hash=a419cc8181e68fb5
 
 
 def extract_l2_todo_policy_setting(raw: object) -> str | None:
@@ -804,7 +804,7 @@ def extract_l2_todo_policy_setting(raw: object) -> str | None:
                 return "force" if _to_bool_like(section.get(key), default=True) else "off"
     return None
 
-# split-source: order=760 original-lines=8731-8760 hash=d80bbdccf183f77c
+# split-source: order=789 original-lines=8814-8843 hash=d80bbdccf183f77c
 
 
 def extract_auto_task_level_ceiling_setting(raw: object) -> int | None:
@@ -836,7 +836,7 @@ def extract_auto_task_level_ceiling_setting(raw: object) -> int | None:
                 return normalize_auto_task_level_ceiling(section.get(key))
     return None
 
-# split-source: order=761 original-lines=8761-8782 hash=a5a193a2023bd6e4
+# split-source: order=790 original-lines=8844-8865 hash=a5a193a2023bd6e4
 
 
 def normalize_session_llm_concurrency(value: object, default: int = DEFAULT_SESSION_LLM_CONCURRENCY) -> int:
@@ -860,7 +860,7 @@ def normalize_session_llm_concurrency(value: object, default: int = DEFAULT_SESS
         raw = fallback
     return max(SESSION_LLM_CONCURRENCY_MIN, min(SESSION_LLM_CONCURRENCY_MAX, int(raw)))
 
-# split-source: order=762 original-lines=8783-8804 hash=8f744cc56b9ac48c
+# split-source: order=791 original-lines=8866-8887 hash=8f744cc56b9ac48c
 
 
 def extract_session_llm_concurrency_setting(raw: object) -> int | None:
@@ -884,7 +884,7 @@ def extract_session_llm_concurrency_setting(raw: object) -> int | None:
                 return normalize_session_llm_concurrency(section.get(key))
     return None
 
-# split-source: order=763 original-lines=8805-8825 hash=f5f947766e92c002
+# split-source: order=792 original-lines=8888-8908 hash=f5f947766e92c002
 
 
 def normalize_read_context_policy(value: object, default: str = DEFAULT_READ_CONTEXT_POLICY) -> str:
@@ -907,13 +907,13 @@ def normalize_read_context_policy(value: object, default: str = DEFAULT_READ_CON
         return raw
     return normalize_read_context_policy(default, "auto") if str(default or "").strip().lower() != raw else "auto"
 
-# split-source: order=764 original-lines=8826-8829 hash=146cba5e58468542
+# split-source: order=793 original-lines=8909-8912 hash=146cba5e58468542
 
 
 def normalize_tool_memory_policy(value: object, default: str = DEFAULT_TOOL_MEMORY_POLICY) -> str:
     return normalize_read_context_policy(value, default)
 
-# split-source: order=765 original-lines=8830-8853 hash=0dfb00d55cadcb2a
+# split-source: order=794 original-lines=8913-8936 hash=0dfb00d55cadcb2a
 
 
 def extract_read_context_policy_setting(raw: object) -> str | None:
@@ -939,7 +939,7 @@ def extract_read_context_policy_setting(raw: object) -> str | None:
                 return normalize_read_context_policy(section.get(key))
     return None
 
-# split-source: order=766 original-lines=8854-8877 hash=6c7a96d8cb2de88d
+# split-source: order=795 original-lines=8937-8960 hash=6c7a96d8cb2de88d
 
 
 def extract_tool_memory_policy_setting(raw: object) -> str | None:
@@ -965,7 +965,7 @@ def extract_tool_memory_policy_setting(raw: object) -> str | None:
                 return normalize_tool_memory_policy(section.get(key))
     return extract_read_context_policy_setting(raw)
 
-# split-source: order=768 original-lines=8884-8894 hash=4b6ffdf2995c7b37
+# split-source: order=797 original-lines=8967-8977 hash=4b6ffdf2995c7b37
 
 
 def default_multimodal_capabilities() -> dict[str, bool]:
@@ -978,7 +978,7 @@ def default_multimodal_capabilities() -> dict[str, bool]:
         "output_video": False,
     }
 
-# split-source: order=769 original-lines=8895-8907 hash=2e6d6aae947d1ddf
+# split-source: order=798 original-lines=8978-8990 hash=2e6d6aae947d1ddf
 
 
 def _to_bool_like(raw: object, default: bool = False) -> bool:
@@ -993,7 +993,7 @@ def _to_bool_like(raw: object, default: bool = False) -> bool:
         return False
     return default
 
-# split-source: order=770 original-lines=8908-8920 hash=e5330bd50c006691
+# split-source: order=799 original-lines=8991-9003 hash=e5330bd50c006691
 
 
 def extract_web_search_enabled_setting(raw: object) -> bool | None:
@@ -1008,7 +1008,7 @@ def extract_web_search_enabled_setting(raw: object) -> bool | None:
             return _to_bool_like(section.get(key), default=DEFAULT_WEB_SEARCH_ENABLED)
     return None
 
-# split-source: order=771 original-lines=8921-8947 hash=b623041feef4cdf6
+# split-source: order=800 original-lines=9004-9030 hash=b623041feef4cdf6
 
 
 def _single_no_plan_todo_setting_sections(raw: dict) -> list[dict]:
@@ -1037,7 +1037,7 @@ def _single_no_plan_todo_setting_sections(raw: dict) -> list[dict]:
                     sections.append(child)
     return sections
 
-# split-source: order=772 original-lines=8948-8973 hash=f918d26a261d4824
+# split-source: order=801 original-lines=9031-9056 hash=f918d26a261d4824
 
 
 def _single_no_plan_todo_setting_present(raw: object) -> bool:
@@ -1065,7 +1065,7 @@ def _single_no_plan_todo_setting_present(raw: object) -> bool:
         for key in (*enabled_keys, *prompt_keys)
     )
 
-# split-source: order=773 original-lines=8974-9020 hash=ca48429712a5b828
+# split-source: order=802 original-lines=9057-9103 hash=ca48429712a5b828
 
 
 def extract_single_no_plan_todo_settings(raw: object) -> tuple[bool, str]:
@@ -1114,7 +1114,7 @@ def extract_single_no_plan_todo_settings(raw: object) -> tuple[bool, str]:
         return True, prompt or DEFAULT_SINGLE_NO_PLAN_TODO_PROMPT
     return False, ""
 
-# split-source: order=774 original-lines=9021-9051 hash=d98799beafdaf215
+# split-source: order=803 original-lines=9104-9134 hash=d98799beafdaf215
 
 
 def normalize_user_memory_mode(value: object, default: str = DEFAULT_USER_MEMORY_MODE) -> str:
@@ -1147,13 +1147,13 @@ def normalize_user_memory_mode(value: object, default: str = DEFAULT_USER_MEMORY
     fallback = str(default or DEFAULT_USER_MEMORY_MODE).strip().lower()
     return fallback if fallback in USER_MEMORY_MODE_CHOICES else DEFAULT_USER_MEMORY_MODE
 
-# split-source: order=775 original-lines=9052-9055 hash=81fb3d5ca2ad8058
+# split-source: order=804 original-lines=9135-9138 hash=81fb3d5ca2ad8058
 
 
 def user_memory_enabled_from_mode(mode: object) -> bool:
     return normalize_user_memory_mode(mode) != "off"
 
-# split-source: order=776 original-lines=9056-9095 hash=b0e9dd3a612c2123
+# split-source: order=805 original-lines=9139-9178 hash=b0e9dd3a612c2123
 
 
 def extract_user_memory_mode_setting(raw: object) -> str | None:
@@ -1195,7 +1195,7 @@ def extract_user_memory_mode_setting(raw: object) -> str | None:
                 return "weak" if _to_bool_like(section.get(key), default=True) else "off"
     return None
 
-# split-source: order=777 original-lines=9096-9111 hash=c8140018cfb82faf
+# split-source: order=806 original-lines=9179-9194 hash=c8140018cfb82faf
 
 
 def set_web_search_enabled_on_runtime(target: object, enabled: bool, *, persist: bool = False) -> None:
@@ -1213,7 +1213,7 @@ def set_web_search_enabled_on_runtime(target: object, enabled: bool, *, persist:
     except Exception:
         pass
 
-# split-source: order=778 original-lines=9112-9158 hash=3f0b7008aa45192b
+# split-source: order=807 original-lines=9195-9241 hash=3f0b7008aa45192b
 
 
 def infer_model_multimodal_capabilities(provider: str, model: str) -> dict[str, bool]:
@@ -1262,7 +1262,7 @@ def infer_model_multimodal_capabilities(provider: str, model: str) -> dict[str, 
             caps["input_image"] = True
     return caps
 
-# split-source: order=779 original-lines=9159-9198 hash=3f6d2a3e97a5dd48
+# split-source: order=808 original-lines=9242-9281 hash=3f6d2a3e97a5dd48
 
 
 def parse_capability_overrides(raw: object) -> dict[str, bool]:
@@ -1304,7 +1304,7 @@ def parse_capability_overrides(raw: object) -> dict[str, bool]:
             out[mapped] = _to_bool_like(value, default=False)
     return out
 
-# split-source: order=780 original-lines=9199-9208 hash=3a4562a324845c0c
+# split-source: order=809 original-lines=9282-9291 hash=3a4562a324845c0c
 
 
 def merge_multimodal_capabilities(base: dict[str, bool], override: dict[str, bool]) -> dict[str, bool]:
@@ -1316,7 +1316,27 @@ def merge_multimodal_capabilities(base: dict[str, bool], override: dict[str, boo
             out[key] = bool(value)
     return out
 
-# split-source: order=781 original-lines=9209-9225 hash=d205fcbaf2f104d3
+# split-source: order=810 original-lines=9292-9309 hash=541d309ed4d2351d
+
+
+def resolve_configured_media_capabilities(profile: dict, model: str) -> dict[str, bool]:
+    if "capability_overrides" in profile:
+        model_overrides = profile.get("model_capability_overrides") or {}
+        return {
+            **parse_capability_overrides(profile["capability_overrides"]),
+            **parse_capability_overrides(model_overrides.get(model.casefold()) if isinstance(model_overrides, dict) else None),
+        }
+    # Older sessions saved heuristic defaults and explicit settings in one
+    # map. Preserve values that differ from the original name-based defaults.
+    if model != str(profile.get("model", "") or ""):
+        return {}
+    declared = parse_capability_overrides(profile.get("capabilities"))
+    if len(declared) < len(MEDIA_CAPABILITY_KEYS):
+        return declared
+    defaults = infer_model_multimodal_capabilities(str(profile.get("provider", "") or ""), model)
+    return {key: value for key, value in declared.items() if value != defaults[key]}
+
+# split-source: order=811 original-lines=9310-9326 hash=d205fcbaf2f104d3
 
 
 def parse_media_endpoints(raw: object) -> dict[str, str]:
@@ -1335,7 +1355,7 @@ def parse_media_endpoints(raw: object) -> dict[str, str]:
             out[media_type] = v
     return out
 
-# split-source: order=806 original-lines=9538-9564 hash=29a775a13e000208
+# split-source: order=836 original-lines=9639-9665 hash=29a775a13e000208
 
 
 def extract_runtime_region_hint_setting(raw: object) -> str:
@@ -1364,7 +1384,7 @@ def extract_runtime_region_hint_setting(raw: object) -> str:
                 return trim(value, 160)
     return ""
 
-# split-source: order=807 original-lines=9565-9582 hash=be32b3fed30e7bce
+# split-source: order=837 original-lines=9666-9683 hash=be32b3fed30e7bce
 
 def extract_runtime_timezone_hint_setting(raw: object) -> str:
     if not isinstance(raw, dict):
@@ -1384,7 +1404,7 @@ def extract_runtime_timezone_hint_setting(raw: object) -> str:
                 return trim(value, 120)
     return ""
 
-# split-source: order=808 original-lines=9583-9632 hash=06d71d8bf464e298
+# split-source: order=838 original-lines=9684-9733 hash=06d71d8bf464e298
 
 def runtime_environment_context_snapshot(
     *,
@@ -1436,7 +1456,7 @@ def runtime_environment_context_snapshot(
         "workspace": str(files_root or "").strip(),
     }
 
-# split-source: order=809 original-lines=9633-9662 hash=d901fe071f1104e4
+# split-source: order=839 original-lines=9734-9763 hash=d901fe071f1104e4
 
 def runtime_environment_context_block(snapshot: dict) -> str:
     snap = snapshot if isinstance(snapshot, dict) else {}
@@ -1468,7 +1488,7 @@ def runtime_environment_context_block(snapshot: dict) -> str:
         "Do not infer the current year from model memory. If a market or jurisdiction calendar matters and is not in this block, verify it with tools and state any uncertainty."
     )
 
-# split-source: order=906 original-lines=13728-13750 hash=0f78c0b0afbf94e8
+# split-source: order=941 original-lines=13922-13944 hash=0f78c0b0afbf94e8
 
 
 def extract_ollama_model_capabilities(payload: object) -> dict:
@@ -1493,7 +1513,7 @@ def extract_ollama_model_capabilities(payload: object) -> dict:
         caps["tools"] = True
     return caps
 
-# split-source: order=935 original-lines=14322-14339 hash=512eb439750bd9a8
+# split-source: order=970 original-lines=14516-14533 hash=512eb439750bd9a8
 
 def infer_user_complexity_value(text: str) -> str:
     low = strip_thinking_content(str(text or "")).strip().lower()
@@ -1513,7 +1533,7 @@ def infer_user_complexity_value(text: str) -> str:
             return "complex"
     return ""
 
-# split-source: order=936 original-lines=14340-14369 hash=ba5fc5d15d62db7c
+# split-source: order=971 original-lines=14534-14563 hash=ba5fc5d15d62db7c
 
 def normalize_task_complexity(raw: object, default: str = "simple") -> str:
     value = str(raw or "").strip().lower()
@@ -1545,17 +1565,17 @@ def normalize_task_complexity(raw: object, default: str = "simple") -> str:
         return ""
     return fallback if fallback in TASK_COMPLEXITY_LEVELS else "simple"
 
-# split-source: order=937 original-lines=14370-14372 hash=13a04b142c411b7a
+# split-source: order=972 original-lines=14564-14566 hash=13a04b142c411b7a
 
 def task_complexity_rank(raw: object, default: str = "simple") -> int:
     return int(TASK_COMPLEXITY_RANKS.get(normalize_task_complexity(raw, default=default), 1))
 
-# split-source: order=938 original-lines=14373-14375 hash=f2cfc12da1138ba7
+# split-source: order=973 original-lines=14567-14569 hash=f2cfc12da1138ba7
 
 def task_complexity_at_least(raw: object, threshold: str) -> bool:
     return task_complexity_rank(raw) >= task_complexity_rank(threshold)
 
-# split-source: order=939 original-lines=14376-14386 hash=95ddd61442a13767
+# split-source: order=974 original-lines=14570-14580 hash=95ddd61442a13767
 
 def max_task_complexity(*values: object, default: str = "simple") -> str:
     best = normalize_task_complexity(default, default=default)
@@ -1568,7 +1588,7 @@ def max_task_complexity(*values: object, default: str = "simple") -> str:
             best_rank = cur_rank
     return best
 
-# split-source: order=993 original-lines=15373-15418 hash=7645d38408125d19
+# split-source: order=1028 original-lines=15584-15629 hash=7645d38408125d19
 
 
 def merge_probed_models_into_profile(
@@ -1616,7 +1636,7 @@ def merge_probed_models_into_profile(
         profile["model_settings"] = settings
     return changed
 
-# split-source: order=994 original-lines=15419-15476 hash=c692ebaf3390e810
+# split-source: order=1029 original-lines=15630-15687 hash=c692ebaf3390e810
 
 
 def probe_and_merge_model_profiles(
@@ -1676,7 +1696,7 @@ def probe_and_merge_model_profiles(
         ) or changed
     return changed
 
-# split-source: order=995 original-lines=15477-15502 hash=6b1d6e07b394ec70
+# split-source: order=1030 original-lines=15688-15713 hash=6b1d6e07b394ec70
 
 
 def normalize_model_runtime_settings(raw: object) -> dict:
@@ -1704,7 +1724,7 @@ def normalize_model_runtime_settings(raw: object) -> dict:
             out[key] = normalize_timeout_seconds(value, minimum=MIN_TIMEOUT_SECONDS, maximum=MAX_TIMEOUT_SECONDS, fallback=DEFAULT_REQUEST_TIMEOUT)
     return out
 
-# split-source: order=996 original-lines=15503-15518 hash=7a37a34172d713be
+# split-source: order=1031 original-lines=15714-15729 hash=7a37a34172d713be
 
 
 def apply_model_runtime_settings(profile: dict, model: str, settings: object = None) -> dict:
@@ -1722,7 +1742,7 @@ def apply_model_runtime_settings(profile: dict, model: str, settings: object = N
     row["selection"] = f"{row.get('id', '')}::{row.get('model', '')}"
     return row
 
-# split-source: order=997 original-lines=15519-15529 hash=6ccad9fce2141bc2
+# split-source: order=1032 original-lines=15730-15740 hash=6ccad9fce2141bc2
 
 
 def model_runtime_settings_for(profile: dict, model: str = "") -> dict:
@@ -1735,7 +1755,7 @@ def model_runtime_settings_for(profile: dict, model: str = "") -> dict:
         out.update(normalize_model_runtime_settings(per_model.get(target, {})))
     return out
 
-# split-source: order=998 original-lines=15530-15551 hash=ee638452f1cc2bf4
+# split-source: order=1033 original-lines=15741-15762 hash=ee638452f1cc2bf4
 
 
 def apply_model_option_runtime_fields(option: dict, profile: dict, model: str = "") -> dict:
@@ -1759,7 +1779,7 @@ def apply_model_option_runtime_fields(option: dict, profile: dict, model: str = 
             option["effort_levels"] = list(proven["effort_levels"])
     return option
 
-# split-source: order=1001 original-lines=15584-15619 hash=6145f26539ee9055
+# split-source: order=1036 original-lines=15795-15830 hash=6145f26539ee9055
 
 def load_llm_config_from_source(source: str, *, base_dir: Path = WORKDIR, timeout: int = 20) -> tuple[dict, str]:
     raw = str(source or "").strip()
@@ -1797,7 +1817,7 @@ def load_llm_config_from_source(source: str, *, base_dir: Path = WORKDIR, timeou
         )
     return config, source_desc
 
-# split-source: order=1002 original-lines=15620-16485 hash=05e1b70d9e47b208
+# split-source: order=1037 original-lines=15831-16690 hash=f12df1259aec1e3a
 
 def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_ollama_model: str) -> dict:
     model_caps_map = config.get("model_capabilities", {})
@@ -1848,20 +1868,17 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             out.append(key)
         return out
 
-    def build_profile_capabilities(provider_key: str, provider: str, model: str) -> dict[str, bool]:
-        caps = infer_model_multimodal_capabilities(provider, model)
-        if any(k in raw_global_caps for k in MEDIA_CAPABILITY_KEYS):
-            caps = merge_multimodal_capabilities(caps, parse_capability_overrides(raw_global_caps))
+    configured_model_capabilities = {
+        str(model).strip().casefold(): caps
+        for model, values in model_caps_map.items()
+        if str(model).strip() and (caps := parse_capability_overrides(values))
+    }
+
+    def build_provider_capability_overrides(provider_key: str, provider: str) -> dict[str, bool]:
+        caps = parse_capability_overrides(raw_global_caps)
         for alias in _provider_aliases(provider_key, provider):
-            nested_global = raw_global_caps.get(alias)
-            if nested_global is not None:
-                caps = merge_multimodal_capabilities(caps, parse_capability_overrides(nested_global))
-            direct_override = config.get(f"{alias}_capabilities")
-            if direct_override is not None:
-                caps = merge_multimodal_capabilities(caps, parse_capability_overrides(direct_override))
-        model_override = model_caps_map.get(model) or model_caps_map.get(str(model or "").lower())
-        if model_override is not None:
-            caps = merge_multimodal_capabilities(caps, parse_capability_overrides(model_override))
+            caps.update(parse_capability_overrides(raw_global_caps.get(alias)))
+            caps.update(parse_capability_overrides(config.get(f"{alias}_capabilities")))
         return caps
 
     def build_profile_media_endpoints(provider_key: str) -> dict[str, str]:
@@ -1962,7 +1979,8 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
         response_stream: bool = False,
         temperature: float = 0.2,
         request_timeout: int = DEFAULT_REQUEST_TIMEOUT,
-        capabilities: dict | None = None,
+        capabilities_key: str = "",
+        inline_capabilities: dict | None = None,
         media_endpoints: dict | None = None,
         source: str = "config",
         effort: str = "",
@@ -1972,6 +1990,16 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
         model_settings: dict | None = None,
         configured_models: list | None = None,
     ):
+        inline = parse_capability_overrides(inline_capabilities)
+        capability_overrides = {**build_provider_capability_overrides(capabilities_key or profile_id, provider), **inline}
+        model_capability_overrides = {
+            model_id: {**overrides, **inline}
+            for model_id, overrides in configured_model_capabilities.items()
+        }
+        capabilities = merge_multimodal_capabilities(
+            infer_model_multimodal_capabilities(provider, model),
+            {**capability_overrides, **model_capability_overrides.get(model.strip().casefold(), {})},
+        )
         out.append(
             {
                 "id": profile_id,
@@ -1996,7 +2024,9 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
                     maximum=MAX_TIMEOUT_SECONDS,
                     fallback=DEFAULT_REQUEST_TIMEOUT,
                 ),
-                "capabilities": capabilities or default_multimodal_capabilities(),
+                "capabilities": capabilities,
+                "capability_overrides": capability_overrides,
+                "model_capability_overrides": model_capability_overrides,
                 "media_endpoints": media_endpoints or {},
                 "effort": str(effort or "").strip().lower(),
                 "max_effort": str(max_effort or "").strip().lower(),
@@ -2180,12 +2210,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
         elif is_openai_like_provider(provider):
             endpoint = endpoint or complete_chat_endpoint(base_url)
         caps_key = str(raw_profile.get("capabilities_key") or profile_id or provider)
-        capabilities = build_profile_capabilities(caps_key, provider, model)
-        if raw_profile.get("capabilities") is not None:
-            capabilities = merge_multimodal_capabilities(
-                capabilities,
-                parse_capability_overrides(raw_profile.get("capabilities")),
-            )
         media_endpoints = build_profile_media_endpoints(caps_key)
         if raw_profile.get("media_endpoints") is not None:
             media_endpoints.update(parse_media_endpoints(raw_profile.get("media_endpoints")))
@@ -2239,7 +2263,8 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             ),
             temperature=float(raw_profile.get("temperature", temp) or temp),
             request_timeout=raw_profile.get("request_timeout", timeout),
-            capabilities=capabilities,
+            capabilities_key=caps_key,
+            inline_capabilities=raw_profile.get("capabilities"),
             media_endpoints=media_endpoints,
             effort=str(raw_profile.get("effort", effort_default) or effort_default),
             max_effort=str(raw_profile.get("max_effort", max_effort_default) or max_effort_default),
@@ -2271,7 +2296,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("ollama_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("ollama", "ollama", ollama_model),
             media_endpoints=build_profile_media_endpoints("ollama"),
         )
 
@@ -2292,7 +2316,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("openai_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("openai", normalize_profile_provider("openai"), openai_model or "gpt-4o-mini"),
             media_endpoints=build_profile_media_endpoints("openai"),
         )
 
@@ -2313,7 +2336,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("siliconflow_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("siliconflow", normalize_profile_provider("siliconflow"), sf_model or "Qwen/Qwen3-Next-80B-A3B-Instruct"),
             media_endpoints=build_profile_media_endpoints("siliconflow"),
         )
 
@@ -2336,7 +2358,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("vllm_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("vllm", normalize_profile_provider("vllm"), vllm_model or "auto"),
             media_endpoints=build_profile_media_endpoints("vllm"),
         )
 
@@ -2357,7 +2378,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("lmstudio_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("lmstudio", normalize_profile_provider("lmstudio"), lms_model or "auto"),
             media_endpoints=build_profile_media_endpoints("lmstudio"),
         )
 
@@ -2380,7 +2400,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("anthropic_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("anthropic", "anthropic", anth_model or "claude-sonnet-4-20250514"),
             media_endpoints=build_profile_media_endpoints("anthropic"),
         )
 
@@ -2403,7 +2422,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("glm_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("glm", normalize_profile_provider("glm"), glm_model or "glm-4-flash"),
             media_endpoints=build_profile_media_endpoints("glm"),
             effort=str(config.get("glm_effort", effort_default) or effort_default),
             max_effort=str(config.get("glm_max_effort", max_effort_default) or max_effort_default),
@@ -2428,7 +2446,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("kimi_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("kimi", normalize_profile_provider("kimi"), kimi_model or "moonshot-v1-8k"),
             media_endpoints=build_profile_media_endpoints("kimi"),
         )
 
@@ -2451,7 +2468,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("openrouter_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("openrouter", normalize_profile_provider("openrouter"), or_model or "meta-llama/llama-3.1-8b-instruct"),
             media_endpoints=build_profile_media_endpoints("openrouter"),
         )
 
@@ -2518,7 +2534,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=bool(config.get("custom_response_stream", response_stream_default)),
             temperature=temp,
             request_timeout=timeout,
-            capabilities=build_profile_capabilities("custom", normalize_profile_provider("custom_http"), str(config.get("custom_model", "") or config.get("openai_model", "") or "custom-model")),
             media_endpoints=build_profile_media_endpoints("custom"),
         )
 
@@ -2534,7 +2549,6 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             response_stream=response_stream_default,
             temperature=0.2,
             request_timeout=DEFAULT_REQUEST_TIMEOUT,
-            capabilities=build_profile_capabilities("ollama", "ollama", default_ollama_model),
             media_endpoints=build_profile_media_endpoints("ollama"),
             source="default",
         )
@@ -2665,7 +2679,7 @@ def parse_llm_config_profiles(config: dict, default_ollama_url: str, default_oll
             profile["model_settings"] = current
     return {"profiles": profiles, "default_profile_id": default_profile_id}
 
-# split-source: order=1003 original-lines=16486-16575 hash=c5f9c22e6c982021
+# split-source: order=1038 original-lines=16691-16780 hash=c5f9c22e6c982021
 
 def looks_like_llm_config(config: dict) -> bool:
     if not isinstance(config, dict) or not config:
@@ -2757,7 +2771,7 @@ def looks_like_llm_config(config: dict) -> bool:
     }
     return bool(keys & markers)
 
-# split-source: order=1007 original-lines=16771-16999 hash=c72333b87d914997
+# split-source: order=1042 original-lines=16976-17204 hash=c72333b87d914997
 
 def parse_front_matter(text: str) -> tuple[dict, str]:
     text = text or ""
@@ -2988,14 +3002,14 @@ def parse_front_matter(text: str) -> tuple[dict, str]:
     meta = _parse_simple_yaml_block(raw_meta)
     return _normalize_front_matter_value(meta), body
 
-# split-source: order=1015 original-lines=17086-17090 hash=3121d4770c4e99e8
+# split-source: order=1050 original-lines=17291-17295 hash=3121d4770c4e99e8
 
 
 def normalize_liquid_kernel_startup_policy(value: object, default: str = "inherit") -> str:
     normalized = str(value or "").strip().lower()
     return normalized if normalized in LIQUID_KERNEL_STARTUP_POLICIES else str(default or "inherit")
 
-# split-source: order=1044 original-lines=19006-19040 hash=33063117770270a8
+# split-source: order=1079 original-lines=19212-19246 hash=33063117770270a8
 
 
 def normalize_upload_rel_path(path_text: str) -> str:
@@ -3032,7 +3046,7 @@ def normalize_upload_rel_path(path_text: str) -> str:
     raw = f"/{cleaned}" if leading_slash else cleaned
     return normalize_rel_preview_path(raw)
 
-# split-source: order=1154 original-lines=31954-31971 hash=921e5cfbb8927fe8
+# split-source: order=1189 original-lines=32168-32185 hash=921e5cfbb8927fe8
 
 
 def normalize_bash_operation(value: object, *, default: str = "execute") -> str:
