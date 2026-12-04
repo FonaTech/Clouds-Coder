@@ -572,6 +572,7 @@ class SingleNoPlanTodoBootstrapTests(unittest.TestCase):
         read_only = cc.SessionState._single_no_plan_todo_bash_is_read_only
         for command in (
             'ls -la "$JS_LIB_ROOT" 2>/dev/null | head -50',
+            'whoami; pwd; ls -la "$JS_LIB_ROOT" 2>/dev/null',
             'find . -name "*.js" 2>/dev/null',
             "cat notes.txt 2>&1 | head",
             "ls &>/dev/null",
@@ -696,6 +697,27 @@ class SingleNoPlanTodoBootstrapTests(unittest.TestCase):
         self.assertIn("bash", names)
         self.assertNotIn("write_file", names)
         self.assertNotIn("edit_file", names)
+
+    def test_l2_bootstrap_advertises_preparation_on_start_and_retry(self):
+        session = self.bare_session()
+        session.runtime_task_level = 2
+        session._task_preparation_required = True
+        bind(session, "_available_tools", lambda self: list(cc.TOOLS))
+
+        for tool in session._single_no_plan_todo_bootstrap_tools():
+            schema = tool["function"]["parameters"]
+            self.assertEqual(set(schema["required"]), {"items", "preparation"})
+            preparation = schema["properties"]["preparation"]
+            self.assertEqual(set(preparation["required"]), {"goal", "state", "skills", "basis", "ready", "missing"})
+        normal_writer = next(tool["function"] for tool in cc.TOOLS if tool["function"]["name"] == "TodoWrite")
+        self.assertNotIn("preparation", normal_writer["parameters"]["required"])
+
+        self.assertTrue(session._start_single_no_plan_todo_bootstrap())
+        self.assertIn(cc.TODO_PREPARATION_ARGUMENT_EXAMPLE, session.messages[-1]["content"])
+        self.assertEqual(session._single_no_plan_todo_bootstrap_failure(
+            "Control[task_preparation_required]: Before initializing Todos, understand the goal."
+        ), "retry")
+        self.assertIn(cc.TODO_PREPARATION_ARGUMENT_EXAMPLE, session.messages[-1]["content"])
 
     def test_bootstrap_success_and_bounded_failure_are_terminal(self):
         session = self.bare_session()

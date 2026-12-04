@@ -268,6 +268,21 @@ class WebAgentShellContractTests(unittest.TestCase):
         self.assertLess(refresh.index("await selectSession(selectedId"), refresh.index("S.sessionsReady=true;"))
         self.assertIn("const showEmpty=!hasMsg&&!convHidden&&((!sid&&!!S.sessionsReady)||", js)
 
+    def test_reload_reopens_the_session_the_tab_was_showing(self):
+        js = cc.APP_JS
+        select = js[js.index("async function selectSession(id,opt={}){"):js.index("async function deleteSession(")]
+        self.assertLess(select.index("S.activeId=id;"), select.index("_rememberActiveSession(id);"))
+        remember = js[js.index("function _rememberActiveSession(id){"):js.index("async function refreshSessions(opt={}){")]
+        self.assertIn("sessionStorage.setItem(CC_ACTIVE_SESSION_KEY,sid)", remember)
+        self.assertIn("localStorage.setItem(CC_ACTIVE_SESSION_KEY,sid)", remember)
+        # sessionStorage (this tab) wins over localStorage (last tab used).
+        self.assertLess(remember.index("sessionStorage.getItem"), remember.index("localStorage.getItem"))
+        self.assertIn("api('/api/sessions/'+encodeURIComponent(sid)+'?lite=1')", remember)
+        refresh = js[js.index("async function refreshSessions(opt={}){"):js.index("async function loadMoreSessions(")]
+        restore = refresh.index("await _restoreRememberedSession()")
+        self.assertLess(restore, refresh.index("selectedId=String(S.sessions[0]?.id||'').trim();"))
+        self.assertIn("const restore=!S.sessionsReady?", refresh)
+
     def test_dropped_bootstrap_calls_have_a_card_in_four_languages(self):
         js = cc.APP_JS
         self.assertIn("'single-no-plan-todo-bootstrap-dropped':{labelKey:'event_todo_bootstrap_dropped_title'", js)

@@ -1,6 +1,7 @@
 """Selected skill resources run inside the task without mutating their source."""
 import tempfile
 import shlex
+import json
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -186,6 +187,35 @@ class SkillExecutionPermissionTests(unittest.TestCase):
         self.assertNotIn('task_preparation_required', result)
         self.assertEqual(len(s.todo.snapshot()), 1)
 
+    def test_l2_preserves_preparation_in_compatibility_recovery(self):
+        s = self.active_task()
+        s.runtime_task_level = 2
+        s.auto_task_level_ceiling = 2
+        s.l2_todo_policy = "force"
+        s.plan_mode_user_preference = "off"
+        self.assertTrue(s._start_single_no_plan_todo_bootstrap())
+        args = {"todos": ["Inspect supplied data", "Implement the check"], "in_progress_index": 1}
+        rejected = s._dispatch_tool("TodoWrite", args)
+        self.assertIn("task_preparation_required", rejected)
+        self.assertEqual(s.todo.snapshot(), [])
+
+        args["preparation"] = self.preparation()
+        for transport in ("inline", "malformed"):
+            with self.subTest(transport=transport):
+                if transport == "inline":
+                    response = json.dumps({"name": "TodoWrite", "arguments": json.dumps(args)})
+                    fn = s._recover_inline_todo_tool_call(response)["function"]
+                    result = s._dispatch_tool(fn["name"], fn["arguments"])
+                else:
+                    repaired, result = s._attempt_malformed_tool_repair("TodoWrite", json.dumps(args)[:-1])
+                    self.assertTrue(repaired)
+                self.assertFalse(result.startswith(("Control[", "Error:")), result)
+                self.assertEqual([row["status"] for row in s.todo.snapshot()], ["pending", "in_progress"])
+                self.assertEqual(s._ensure_blackboard()["preparation_decisions"][-1]["goal"], args["preparation"]["goal"])
+                s = self.active_task()
+                s.runtime_task_level = 2
+                s.todo.update([])
+
     def test_preparation_gaps_are_bounded_and_kept_on_record(self):
         s = self.active_task()
         args = {'items': [{'content': 'Check js_lib for three.js, then build', 'status': 'in_progress'}],
@@ -201,6 +231,49 @@ class SkillExecutionPermissionTests(unittest.TestCase):
         record = s._ensure_blackboard()['preparation_decisions'][-1]
         self.assertEqual(record['open_gaps'], ['Whether js_lib has three.js'])
         self.assertEqual(s.todo_preparation_gap_rejections, 0)
+
+    def test_l2_failed_read_does_not_spend_the_remaining_writer_attempt(self):
+        s = self.active_task()
+        s.runtime_task_level = s.user_task_level_override = s.auto_task_level_ceiling = 2
+        s.plan_mode_user_preference = "off"
+        s.messages = [{"role": "user", "content": s.runtime_authoritative_goal}]
+        rows = [{"content": "Implement the supplied check", "status": "in_progress"}]
+        responses = iter([
+            ("read_file", {"path": "/workspace", "mode": "directory"}),
+            ("", {}),
+            ("TodoWrite", {"items": rows, "preparation": self.preparation(missing=["Locate the input"])}),
+            ("bash", {"command": 'echo "$SKILLS_ROOT"; ls "$JS_LIB_ROOT"'}),
+            ("TodoWrite", {"items": rows, "preparation": self.preparation()}),
+        ])
+        observed = []
+
+        def model_turn(messages, *, tools, context_label, **kwargs):
+            if context_label != "agent turn":
+                return {"content": "{}", "tool_calls": []}
+            if s.single_no_plan_todo_bootstrap_state == "completed":
+                observed.append(any(spec["function"]["name"] == "write_file" for spec in tools))
+                s.cancel_requested = True
+                return {"content": "", "tool_calls": []}
+            name, args = next(responses)
+            if name == "TodoWrite" and not args["preparation"]["missing"]:
+                last_tool = next(message for message in reversed(messages) if message["role"] == "tool")
+                self.assertIn("shell access to global skills is disabled", last_tool["content"])
+                self.assertIn(cc.SINGLE_NO_PLAN_TODO_OBSERVATION_RETRY, last_tool["content"])
+                self.assertEqual(s.single_no_plan_todo_bootstrap_attempts, 1)
+            if not name:
+                return {"content": "Preparing the next action.", "tool_calls": []}
+            return {"content": "", "tool_calls": [{
+                "id": "test-" + name, "function": {"name": name, "arguments": args},
+            }]}
+
+        with mock.patch.object(s, "_chat_with_same_model_retry", side_effect=model_turn), \
+             mock.patch.object(s, "_ensure_runtime_model_ready"), \
+             mock.patch.object(s, "_refresh_runtime_task_policy"), \
+             mock.patch.object(s, "_maybe_auto_rename_session_title"), \
+             mock.patch.object(s, "_refresh_loaded_skills_for_execution_focus"):
+            s._agent_worker()
+        self.assertEqual(observed, [True])
+        self.assertEqual([row["content"] for row in s.todo.snapshot()], [rows[0]["content"]])
 
     def test_preparation_gap_checks_restart_for_a_new_goal(self):
         s = self.active_task()

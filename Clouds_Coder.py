@@ -5920,6 +5920,26 @@ DEFAULT_SINGLE_NO_PLAN_TODO_PROMPT = (
     "evidence, and do not implement or modify files in this turn. Do not "
     "invent unrelated work or switch to plan mode."
 )
+TODO_PREPARATION_ARGUMENT_EXAMPLE = (
+    '{"goal":"brief understood objective","state":"relevant observed or user-provided state",'
+    '"skills":"selection or reason no skill is relevant","basis":"observed_context",'
+    '"ready":true,"missing":[]}'
+)
+SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION = (
+    "Include the top-level preparation object alongside the Todo items in the same tool call: "
+    + TODO_PREPARATION_ARGUMENT_EXAMPLE
+    + ". Replace the example values with your actual assessment. "
+    "Use user_context, observed_context, or continuation for basis. "
+    "If the provider cannot emit a tool call, return the same structured call as JSON "
+    'with name="TodoWrite" and an arguments object containing preparation and items.'
+)
+SINGLE_NO_PLAN_TODO_OBSERVATION_RETRY = (
+    "Preparation is still open. Change the read-only probe based on the tool error. "
+    'For files or libraries, prefer read_file with mode="directory" and a virtual path '
+    'such as "/workspace" or "/js_lib"; for skills, use list_skills. '
+    "If the remaining check belongs to execution and the goal is understood, make that check "
+    "the first in_progress Todo and submit the preparation assessment."
+)
 SINGLE_NO_PLAN_TODO_BOOTSTRAP_MAX_ATTEMPTS = 2
 # A first Todo list whose preparation still names gaps is sent back this many
 # times. The next submission is accepted with the gaps kept on record, so a
@@ -6058,6 +6078,49 @@ MANAGER_CTX_LIMIT_TIER3 = 40
 MAX_CONTEXT_ARCHIVE_SEGMENTS = 1200
 # Display-only retained user bubbles (frontend persistence; not LLM context).
 MAX_USER_BUBBLE_LOG = 600
+# The user's own messages stay in every feed window. Tool, status and model
+# rows fill the rest; user messages outside the tail window are added back,
+# newest first, within these counts and byte budgets.
+UI_PINNED_USER_ROWS_LITE = 100
+UI_PINNED_USER_ROWS_FULL = 400
+UI_PINNED_USER_ROWS_BYTES = 128 * 1024
+UI_PINNED_USER_ROWS_IDE = 80
+UI_PINNED_USER_ROWS_IDE_BYTES = 96 * 1024
+# Compaction leaves this user-role marker where an earlier resume note was.
+UI_COMPACT_RESUME_ARCHIVED_MARKER = "[previous compact-resume archived"
+# Goal mode: one completion condition per session. After every run a separate
+# evaluator call judges the condition from the run's evidence; while it is not
+# met the session starts the next turn itself, within these budgets.
+GOAL_OBJECTIVE_MAX_CHARS = 4000
+# A goal turn is one whole run (each run may use up to max_rounds model rounds),
+# so its budget is a separate admin setting (--goal_turns) rather than max_rounds.
+GOAL_DEFAULT_MAX_TURNS = 30
+GOAL_MAX_TURNS_LIMIT = 500
+GOAL_TOKEN_BUDGET_LIMIT = 10_000_000_000
+GOAL_TIME_BUDGET_LIMIT_SECONDS = 30 * 24 * 3600
+GOAL_PREFERENCE_KEYS = ("max_turns", "token_budget", "time_budget_seconds", "allow_model_proposals")
+# Answer values of an ask_user goal proposal; the labels are localized.
+GOAL_PROPOSAL_ACCEPT = "Yes, set this as the goal"
+GOAL_PROPOSAL_DECLINE = "No, continue without a goal"
+GOAL_PROPOSAL_LABELS = {
+    "zh-CN": ("设为目标", "不设目标，继续"),
+    "zh-TW": ("設為目標", "不設目標，繼續"),
+    "ja": ("ゴールに設定する", "ゴールを設定せずに続ける"),
+    "en": ("Set as goal", "Continue without a goal"),
+}
+GOAL_STATUSES = ("active", "paused", "complete", "impossible", "budget_limited")
+GOAL_TERMINAL_STATUSES = ("complete", "impossible", "budget_limited")
+GOAL_EVALUATOR_TIMEOUT_SECONDS = 120.0
+GOAL_EVALUATOR_MAX_TOKENS = 900
+GOAL_EVALUATOR_ATTEMPTS = 2
+GOAL_EVIDENCE_MAX_CHARS = 28000
+GOAL_VERDICT_HISTORY_MAX = 24
+# Consecutive turns without a tool call, failed runs or failed evaluations
+# after which the goal pauses for the user instead of continuing.
+GOAL_NO_PROGRESS_PAUSE_TURNS = 3
+GOAL_ERROR_PAUSE_TURNS = 3
+GOAL_EVALUATION_FAILURE_PAUSE = 3
+GOAL_CONTINUATION_TAG = "goal-continuation"
 # Manager->worker instruction budget. The old 1200/1400 cap forced the manager to
 # paraphrase the full goal + current step + failure context + concrete action into
 # ~200 tokens, dropping error traces and constraints — a major cause of poor
@@ -10629,6 +10692,73 @@ def _bounded_ui_rows(
     return selected, len(selected) < len(source)
 
 
+def _bounded_ui_is_pinned(row: object) -> bool:
+    """A message the user wrote; feed windows and byte budgets keep it."""
+    return isinstance(row, dict) and bool(row.get("user_input"))
+
+
+def _bounded_ui_row_identity(row: dict) -> str:
+    identity = str(row.get("id", "") or "").strip()
+    if identity:
+        return identity
+    return f"{row.get('ts', 0)}|{row.get('role', '')}|{str(row.get('text', '') or '')[:80]}"
+
+
+def _bounded_ui_feed_window(rows: object, window: int, pin_limit: int) -> list[dict]:
+    """Tail window of a feed in time order that still holds the user's messages."""
+    source = [row for row in (list(rows) if isinstance(rows, (list, tuple, deque)) else []) if isinstance(row, dict)]
+    window = max(1, int(window or 1))
+    tail = source[-window:]
+    if len(source) <= window or int(pin_limit or 0) <= 0:
+        return tail
+    older = [row for row in source[:-window] if _bounded_ui_is_pinned(row)]
+    return older[-int(pin_limit):] + tail
+
+
+def _bounded_ui_feed_rows(
+    rows: object,
+    *,
+    max_rows: int,
+    byte_budget: int,
+    pin_limit: int,
+    pin_budget: int,
+    text_limit: int = 2800,
+    data_text_limit: int = 1200,
+    collection_limit: int = 24,
+    keep: str = "tail",
+) -> tuple[list[dict], bool]:
+    """Bound a conversation feed like _bounded_ui_rows and keep the user's messages.
+
+    The newest rows fill the window as before. User messages outside it are
+    added back, newest first, within pin_limit rows and pin_budget bytes. The
+    result keeps feed order. A head window (cursor paging) is left as it is.
+    """
+    source = [row for row in (list(rows) if isinstance(rows, (list, tuple, deque)) else []) if isinstance(row, dict)]
+    limits = {"text_limit": text_limit, "data_text_limit": data_text_limit, "collection_limit": collection_limit}
+    bounded, truncated = _bounded_ui_rows(source, max_rows=max_rows, byte_budget=byte_budget, keep=keep, **limits)
+    if keep == "head" or int(pin_limit or 0) <= 0:
+        return bounded, truncated
+    kept = {_bounded_ui_row_identity(row) for row in bounded}
+    missing = [row for row in source if _bounded_ui_is_pinned(row) and _bounded_ui_row_identity(row) not in kept]
+    if not missing:
+        return bounded, truncated
+    pinned, _ = _bounded_ui_rows(missing, max_rows=int(pin_limit), byte_budget=pin_budget, **limits)
+    order = {_bounded_ui_row_identity(row): index for index, row in enumerate(source)}
+    merged = sorted(pinned + bounded, key=lambda row: order.get(_bounded_ui_row_identity(row), len(order)))
+    return merged, truncated
+
+
+def _bounded_ui_drop_oldest(rows: list, count: int) -> list:
+    """Drop the oldest feed rows; the user's own messages go last."""
+    count = max(0, int(count or 0))
+    unpinned = [index for index, row in enumerate(rows) if not _bounded_ui_is_pinned(row)]
+    drop = set(unpinned[:count])
+    if len(drop) < count:
+        pinned = [index for index, row in enumerate(rows) if _bounded_ui_is_pinned(row)]
+        drop.update(pinned[: count - len(drop)])
+    return [row for index, row in enumerate(rows) if index not in drop]
+
+
 def _enforce_ui_payload_budget(payload: dict, byte_budget: int) -> dict:
     byte_budget = max(64 * 1024, int(byte_budget or 0))
     try:
@@ -10665,7 +10795,10 @@ def _enforce_ui_payload_budget(payload: dict, byte_budget: int) -> dict:
         value = list(payload.get(key, []))
         minimum = minimums[key]
         remove = max(1, (len(value) - minimum + 1) // 2)
-        payload[key] = value[remove:]
+        if key in ("conversation_feed", "feed"):
+            payload[key] = _bounded_ui_drop_oldest(value, remove)
+        else:
+            payload[key] = value[remove:]
     for key in ("live_thinking", "live_response_text", "live_truncation_text", "recovered_reason"):
         if key in payload:
             payload[key], truncated = _ui_trim_text(payload.get(key, ""), 512)
@@ -10691,14 +10824,26 @@ def _apply_lite_snapshot_bounds(payload: dict) -> dict:
     window_meta: dict[str, dict] = {}
     for key, max_rows, budget, text_limit, data_limit, collection_limit in windows:
         source = payload.get(key, [])
-        bounded, truncated = _bounded_ui_rows(
-            source,
-            max_rows=max_rows,
-            byte_budget=budget,
-            text_limit=text_limit,
-            data_text_limit=data_limit,
-            collection_limit=collection_limit,
-        )
+        if key == "conversation_feed":
+            bounded, truncated = _bounded_ui_feed_rows(
+                source,
+                max_rows=max_rows,
+                byte_budget=budget,
+                pin_limit=UI_PINNED_USER_ROWS_LITE,
+                pin_budget=UI_PINNED_USER_ROWS_BYTES,
+                text_limit=text_limit,
+                data_text_limit=data_limit,
+                collection_limit=collection_limit,
+            )
+        else:
+            bounded, truncated = _bounded_ui_rows(
+                source,
+                max_rows=max_rows,
+                byte_budget=budget,
+                text_limit=text_limit,
+                data_text_limit=data_limit,
+                collection_limit=collection_limit,
+            )
         payload[key] = bounded
         window_meta[key] = {
             "returned": len(bounded),
@@ -10763,7 +10908,7 @@ def ide_public_operation_data(data: object) -> dict:
         "reason": 600, "archive_segment": 240, "next_call_label": 240,
         "control_tag": 120, "origin": 80, "title": 240, "details": 8000,
         "session_title": 240, "title_origin": 40,
-        "public_progress": 4000,
+        "public_progress": 4000, "phase": 40, "verdict": 20, "next_step": 400,
     }
     for key, limit in text_limits.items():
         if key in source:
@@ -10781,10 +10926,21 @@ def ide_public_operation_data(data: object) -> dict:
         "context_used_before", "context_left_before", "context_left_percent_before",
         "context_used_after", "context_left_after", "context_left_percent_after",
         "context_used_reduction", "matched_rows", "returned", "total_rows",
-        "title_revision", "dropped_total",
+        "title_revision", "dropped_total", "turn", "tool_calls",
     ):
         if key in source:
             public[key] = source.get(key)
+    if isinstance(source.get("goal"), dict):
+        goal = source["goal"]
+        public["goal"] = {
+            key: (trim(str(goal.get(key, "") or ""), 4000) if key in {"objective", "status", "status_reason", "id"} else goal.get(key))
+            for key in (
+                "id", "objective", "status", "status_reason", "turns", "max_turns", "tokens_used",
+                "token_budget", "time_used_seconds", "time_budget_seconds", "active_since", "evaluating",
+                "time_banked_seconds",
+            )
+            if key in goal
+        }
     if "effective" in source:
         public["effective"] = bool(source.get("effective"))
     if "default_collapsed" in source:
@@ -18210,6 +18366,7 @@ def _admin_config_schema() -> list[dict]:
         row("max_run_tokens", "runtime", "Run token quota (0 = unlimited)", "integer", 0, "--max_run_tokens", minimum=0, maximum=100000000),
         row("max_task_tokens", "runtime", "Plan-step token quota (0 = unlimited)", "integer", 0, "--max_task_tokens", minimum=0, maximum=100000000),
         row("max_rounds", "runtime", "Maximum agent rounds", "integer", MAX_AGENT_ROUNDS, "--max_rounds", minimum=MIN_AGENT_ROUNDS, maximum=MAX_AGENT_ROUNDS_CAP),
+        row("goal_turns", "runtime", "Default goal turns", "integer", GOAL_DEFAULT_MAX_TURNS, "--goal_turns", minimum=1, maximum=GOAL_MAX_TURNS_LIMIT),
         row("run_timeout", "runtime", "Run timeout (seconds)", "integer", MAX_RUN_SECONDS, "--run_timeout", minimum=MIN_RUN_TIMEOUT_SECONDS, maximum=MAX_RUN_TIMEOUT_SECONDS),
         row("shell_command_timeout", "runtime", "Shell timeout (seconds)", "integer", DEFAULT_SHELL_COMMAND_TIMEOUT_SECONDS, "--shell_command_timeout", minimum=MIN_SHELL_COMMAND_TIMEOUT_SECONDS, maximum=MAX_SHELL_COMMAND_TIMEOUT_SECONDS),
         row("shell_timeout_mode", "runtime", "Shell timeout mode", "enum", DEFAULT_SHELL_TIMEOUT_MODE, "--shell-timeout-mode", choices=list(SHELL_TIMEOUT_MODES)),
@@ -32209,11 +32366,12 @@ TOOLS = [
     ),
     tool_def(
         "ask_user",
-        "Pause the run and ask the user a question when you need a decision or clarification you cannot make yourself (e.g. choosing among options, confirming a direction, missing info). The run STOPS after this call and resumes only when the user replies. Do NOT use this to report progress or to finish — use finish_task for completion. Provide a clear question; optionally provide `options` (a short list of choices to present as buttons) and set `allow_free_text` false to require picking an option.",
+        "Pause the run and ask the user a question when you need a decision or clarification you cannot make yourself (e.g. choosing among options, confirming a direction, missing info). The run STOPS after this call and resumes only when the user replies. Do NOT use this to report progress or to finish — use finish_task for completion. Provide a clear question; optionally provide `options` (a short list of choices to present as buttons) and set `allow_free_text` false to require picking an option. Set `goal_condition` only when the system prompt says goal proposals are on: it asks the user to confirm that condition as the session goal.",
         {
             "question": {"type": "string"},
             "options": {"type": "array", "items": {"type": "string"}},
             "allow_free_text": {"type": "boolean"},
+            "goal_condition": {"type": "string"},
         },
         ["question"],
     ),
@@ -33641,6 +33799,22 @@ _EVIDENCE_CONTROLLER_INIT_LOCK = threading.Lock()
 
 
 class SessionState:
+    # Goal-mode defaults for instances built without __init__ (tests and
+    # integrations); __init__ gives every session its own values.
+    goal_state: dict | None = None
+    goal_preferences: dict | None = None
+    goal_default_turns = GOAL_DEFAULT_MAX_TURNS
+    goal_evaluating = False
+    _goal_continuation_turn = False
+    _goal_turn_started_at = 0.0
+
+    @property
+    def goal_lock(self) -> threading.RLock:
+        lock = self.__dict__.get("_goal_lock")
+        if lock is None:
+            lock = self.__dict__.setdefault("_goal_lock", threading.RLock())
+        return lock
+
     def _evidence_controller(self) -> EvidenceRetrievalController:
         with _EVIDENCE_CONTROLLER_INIT_LOCK:
             controller = getattr(self, '_evidence_retrieval_controller', None)
@@ -34256,6 +34430,15 @@ class SessionState:
         self.deferred_start_inputs: list[dict] = []
         self.deferred_start_seq = 0
         self.deferred_start_worker_started = False
+        # Goal mode (see GOAL_* constants). Empty dict: no goal set.
+        self.goal_state: dict = {}
+        # Per-session choices from the composer's goal menu; 0 means "use the default".
+        self.goal_preferences: dict = self._goal_normalize_preferences({})
+        self.goal_default_turns = GOAL_DEFAULT_MAX_TURNS
+        self._goal_lock = threading.RLock()
+        self.goal_evaluating = False
+        self._goal_continuation_turn = False
+        self._goal_turn_started_at = 0.0
         self.deferred_start_worker_lock = threading.Lock()
         self.deferred_start_recent_submissions: list[dict] = []
         self.scheduler_visible_inputs: list[dict] = []
@@ -36482,6 +36665,11 @@ class SessionState:
                         "role": str(_pq.get("role", "") or "agent"),
                         "ts": float(_pq.get("ts", 0.0) or 0.0),
                     }
+                    if isinstance(_pq.get("goal_proposal"), dict) and str(_pq["goal_proposal"].get("objective", "") or "").strip():
+                        self.pending_user_question["goal_proposal"] = {
+                            "objective": trim(str(_pq["goal_proposal"].get("objective", "")).strip(), GOAL_OBJECTIVE_MAX_CHARS),
+                            "max_turns": int(_pq["goal_proposal"].get("max_turns", 0) or 0),
+                        }
                     for _pq_scope_key in (
                         "kind",
                         "parent_step_id",
@@ -36561,6 +36749,12 @@ class SessionState:
                             }
                         )
                     self.user_bubble_log = clean_bubbles[-MAX_USER_BUBBLE_LOG:]
+                self.goal_state = self._goal_normalize_state(raw.get("goal_state"))
+                self.goal_preferences = self._goal_normalize_preferences(raw.get("goal_preferences"))
+                if self.goal_state.get("status") == "active" and not bool(getattr(self, "running", False)):
+                    # A saved active goal does not restart turns on its own
+                    # after a server restart; the user resumes it.
+                    self._goal_set_status("paused", "server restarted; use /goal resume to continue")
                 self.run_generation = int(raw.get("run_generation", self.run_generation) or self.run_generation)
                 self._sync_llm_gate_generation()
                 self.agent_round_index = int(raw.get("agent_round_index", self.agent_round_index) or 0)
@@ -37046,6 +37240,8 @@ class SessionState:
             "deferred_start_seq": int(deferred_start_seq_snapshot),
             "scheduler_visible_inputs": scheduler_visible_inputs_snapshot,
             "user_bubble_log": self.user_bubble_log[-MAX_USER_BUBBLE_LOG:],
+            "goal_state": copy.deepcopy(self.goal_state or {}),
+            "goal_preferences": dict(self.goal_preferences or {}),
             "run_generation": int(self.run_generation),
             "agent_round_index": int(self.agent_round_index),
             "current_phase": str(self.current_phase or "idle"),
@@ -40481,6 +40677,9 @@ class SessionState:
         user_profile_text = f"{user_profile_block}\n\n" if user_profile_block else ""
         task_memory_block = self._blackboard_memory_context_markdown(max_chars=3200)
         task_memory_text = f"{task_memory_block}\n\n" if task_memory_block else ""
+        goal_block = self._goal_prompt_block()
+        if goal_block:
+            task_memory_text = f"{goal_block}\n\n{task_memory_text}"
         mcp_block = self._mcp_prompt_block()
         mcp_text = f"{mcp_block}\n\n" if mcp_block else ""
         # Dynamic skill awareness — unified hint
@@ -40652,6 +40851,7 @@ class SessionState:
         self.last_context_actual_prompt_tokens = prompt
         self.last_context_actual_completion_tokens = int(usage.get("completion_tokens", 0) or 0)
         self.last_context_actual_total_tokens = int(usage.get("total_tokens", 0) or 0)
+        self._goal_note_usage(self.last_context_actual_total_tokens or prompt + self.last_context_actual_completion_tokens)
         self.last_context_actual_source = str(usage.get("source", "model-usage") or "model-usage")
         self.last_context_actual_context_label = trim(str(context_label or ""), 80)
         self.last_context_actual_ts = now_ts()
@@ -54708,7 +54908,10 @@ body{padding:18px}
                         if fn.get("arguments") not in (None, "")
                         else candidate.get("arguments", candidate.get("input", candidate))
                     )
-                items = self._todo_payload_items(payload, limit=40) if isinstance(payload, dict) else []
+                source_args = decode_structured_todo_container(payload)
+                if not isinstance(source_args, dict):
+                    source_args, _ = parse_tool_arguments_with_error(payload)
+                items = self._todo_payload_items(source_args, limit=40)
                 if not items:
                     items = self._extract_text_items_from_raw_args(payload)
                 clean_items: list[object] = []
@@ -54722,12 +54925,17 @@ body{padding:18px}
                         if content:
                             clean_items.append(content)
                 if clean_items:
+                    recovered_args = {"items": clean_items}
+                    cursor = self._todo_payload_in_progress_index(source_args)
+                    recovered_args["in_progress_index"] = 0 if cursor is None else cursor
+                    if "preparation" in source_args:
+                        recovered_args["preparation"] = source_args["preparation"]
                     return {
                         "id": make_id("tool"),
                         "type": "function",
                         "function": {
                             "name": "TodoWriteRescue",
-                            "arguments": {"items": clean_items, "in_progress_index": 0},
+                            "arguments": recovered_args,
                         },
                     }
         return None
@@ -54816,7 +55024,8 @@ body{padding:18px}
         short_instruction = (
             "The previous completed responses contained reasoning but no final action. "
             "Return one preparation action: observe or ask_user if material context is missing; "
-            "use TodoWrite with an honest preparation assessment only when ready. Do not invent readiness to escape this retry."
+            "use TodoWrite with an honest preparation assessment only when ready. Do not invent readiness to escape this retry. "
+            + SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION
             if bootstrap
             else
             "The previous completed responses contained reasoning but no final action. "
@@ -54872,7 +55081,8 @@ body{padding:18px}
         second_instruction = (
             "/no_think\nThinking is disabled for this compatibility retry. "
             "Take one real preparation action. Continue observation or ask_user for missing context; "
-            "submit TodoWrite with preparation only if ready. Output no analysis."
+            "submit TodoWrite with preparation only if ready. Output no analysis. "
+            + SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION
             if bootstrap
             else
             "/no_think\nThinking is disabled for this compatibility retry. "
@@ -80308,6 +80518,23 @@ body{padding:18px}
         goal = self._unwrap_program_ide_task_text(goal)
         if not goal:
             return {}
+        if bool(getattr(self, "_goal_continuation_turn", False)):
+            # A goal turn continues the same task: keep the level, mode and
+            # plan restored from the blackboard instead of classifying again.
+            self._goal_continuation_turn = False
+            if int(self.runtime_task_level or 0) in TASK_LEVEL_CHOICES:
+                return {
+                    "level": int(self.runtime_task_level or 0),
+                    "execution_mode": self._effective_execution_mode(),
+                    "participants": list(self.runtime_participants),
+                    "assigned_expert": str(self.runtime_assigned_expert or ""),
+                    "scale_preference": str(self.runtime_scale_preference or "balanced"),
+                    "round_budget": int(self.runtime_round_budget or 0),
+                    "requires_user_confirmation": False,
+                    "requires_todos": self._runtime_level_requires_todos(),
+                    "inherit_previous_state": True,
+                    "source": "goal-continuation",
+                }
         # --- User override short-circuit: user manually set level, skip manager ---
         _utlo = int(getattr(self, 'user_task_level_override', 0) or 0)
         if _utlo > 0 and _utlo in TASK_LEVEL_CHOICES:
@@ -83867,7 +84094,10 @@ body{padding:18px}
             fn = spec.get("function", {}) if isinstance(spec, dict) else {}
             name = str(fn.get("name", "") or "").strip()
             canonical = canonicalize_tool_name(name)
-            if canonical in {"TodoWrite", "TodoWriteRescue"} or canonical in read_names:
+            if canonical in {"TodoWrite", "TodoWriteRescue"}:
+                tools.append(self._single_no_plan_todo_writer_spec(spec))
+                continue
+            if canonical in read_names:
                 tools.append(spec)
                 continue
             # Keep this capability check generic for dynamically mounted MCP
@@ -83987,7 +84217,7 @@ body{padding:18px}
         allowed_commands = {
             "pwd", "ls", "find", "rg", "grep", "egrep", "fgrep", "cat", "head", "tail",
             "sed", "awk", "cut", "sort", "uniq", "wc", "file", "stat", "du", "tree",
-            "realpath", "readlink", "env", "which", "type", "echo", "printf", "git",
+            "realpath", "readlink", "env", "which", "whoami", "type", "echo", "printf", "git",
         }
         segments = re.split(r"\s*(?:&&|\|\||[;|])\s*", text)
         for segment in segments:
@@ -84052,9 +84282,11 @@ body{padding:18px}
                 return False
         return True
 
-    def _single_no_plan_todo_is_perception_result(self, item: dict | None) -> bool:
-        """Return true for a successful, read-only observation result."""
-        if not isinstance(item, dict) or not bool(item.get("ok", False)):
+    def _single_no_plan_todo_is_perception_result(
+        self, item: dict | None, *, require_success: bool = True,
+    ) -> bool:
+        """Classify observation results and, optionally, failed observation attempts."""
+        if not isinstance(item, dict) or (require_success and not item.get("ok", False)):
             return False
         name = canonicalize_tool_name(item.get("name", ""))
         args = item.get("args", {}) if isinstance(item.get("args"), dict) else {}
@@ -84125,6 +84357,25 @@ body{padding:18px}
                     return True
         return False
 
+    def _single_no_plan_todo_writer_spec(self, spec: dict) -> dict:
+        """Advertise the first-list requirements without changing update tools."""
+        if not getattr(self, "_task_preparation_required", False) or self._runtime_task_level_for_todo_policy() < 1:
+            return spec
+        fn = spec["function"]
+        properties = fn["parameters"]["properties"]
+        preparation = properties["preparation"]
+        return tool_def(
+            fn["name"],
+            "Initialize the Todo list once you understand the task and its current state. "
+            "Send the preparation assessment and ordered items together, with exactly one in_progress item.",
+            {
+                "preparation": {**preparation, "required": list(preparation["properties"])},
+                "items": properties["items"],
+                "in_progress_index": properties["in_progress_index"],
+            },
+            ["preparation", "items"],
+        )
+
     def _single_no_plan_todo_bootstrap_tools(self, *, include_perception: bool = False) -> list[dict]:
         """Return the tools available while establishing the first Todo graph.
 
@@ -84144,7 +84395,7 @@ body{padding:18px}
             # explicit writers accepted by the bootstrap gate below.
             name = str(fn.get("name", "") or "").strip()
             if name in allowed:
-                tools.append(spec)
+                tools.append(self._single_no_plan_todo_writer_spec(spec))
         return tools
 
     def _single_no_plan_todo_filter_bootstrap_calls(self, tool_calls: object) -> tuple[list, list[str]]:
@@ -84227,6 +84478,7 @@ body{padding:18px}
                     "one TodoWrite or TodoWriteRescue call with suitable next actions and the preparation assessment. "
                     "Do not create a list while context is materially missing. ask_user is available for a necessary "
                     "clarification. Do not call implementation tools or finish_task.\n"
+                    f"{SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION}\n"
                     "</single-no-plan-todo-bootstrap>"
                 ),
                 "ts": now_ts(),
@@ -84264,6 +84516,7 @@ body{padding:18px}
                         "once ready, submit the model's own evidence-based TodoWrite or TodoWriteRescue and preparation "
                         "assessment, preserving ordered stages and exactly one in_progress item. "
                         "Do not manufacture a checklist merely to escape this phase.\n"
+                        f"{SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION}\n"
                         "</single-no-plan-todo-bootstrap-retry>"
                     ),
                     "ts": now_ts(),
@@ -84995,6 +85248,9 @@ body{padding:18px}
             base = base + read_context_note + " "
         if web_search_context_note:
             base = base + web_search_context_note + " "
+        goal_note = self._goal_prompt_block()
+        if goal_note:
+            base = base + goal_note + " "
         if task_memory_note:
             base = base + task_memory_note + " "
         if long_content_memory_note:
@@ -85236,7 +85492,7 @@ body{padding:18px}
             "resume", "continue", "resumeexisting", "inprogressindex", "activeindex",
             "currentindex", "nextindex", "updatemode", "mode", "operation", "update",
             "action", "revisionreason", "reason", "changereason", "why",
-            "revisionevidence", "references", "planupdates", "options", "meta", "control",
+            "revisionevidence", "references", "planupdates", "options", "meta", "control", "preparation",
             "tool", "toolname", "name", "type", "function", "arguments", "input",
             "role", "toolcallid", "finishreason", "index", "choices", "usage",
         }
@@ -86074,10 +86330,8 @@ body{padding:18px}
                 "task_preparation_required",
                 "Before initializing Todos, understand the actual goal and current state, consider available skills, "
                 "and read selected workflows completely. Continue read-only discovery or ask_user for material gaps. "
-                "When ready, resubmit the same intended new rows (omit invented ids) with preparation="
-                '{"goal":"brief understood objective","state":"relevant observed or user-provided state",'
-                '"skills":"selection or reason no skill is relevant","basis":"user_context|observed_context|continuation",'
-                '"ready":true,"missing":[]}. One read is not proof of readiness; no fixed read count is required.')
+                "When ready, resubmit the same intended new rows (omit invented ids). "
+                + SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION)
         goal_summary = str(preparation.get("goal", "") or "").strip()
         state_summary = str(preparation.get("state", "") or "").strip()
         skill_decision = str(preparation.get("skills", "") or "").strip()
@@ -87569,16 +87823,20 @@ body{padding:18px}
         # Safe auto-repair only for todo tools; file/code tools require regenerate.
         if canonicalize_tool_name(name) not in {"TodoWrite", "TodoWriteRescue"}:
             return False, ""
-        items = self._todo_payload_items(raw_args, limit=40) if isinstance(raw_args, dict) else []
+        source = decode_structured_todo_container(raw_args)
+        if not isinstance(source, dict):
+            source, _ = parse_tool_arguments_with_error(raw_args)
+        items = self._todo_payload_items(source, limit=40)
         if not items:
             items = self._extract_text_items_from_raw_args(raw_args)
         if not items:
             return False, "no recoverable todo items from malformed arguments"
+        cursor = self._todo_payload_in_progress_index(source)
+        repaired_args = {"items": items, "in_progress_index": 0 if cursor is None else cursor, "resume": True}
+        if "preparation" in source:
+            repaired_args["preparation"] = source["preparation"]
         try:
-            output = self._dispatch_tool(
-                "TodoWrite",
-                {"items": items, "in_progress_index": 0, "resume": True},
-            )
+            output = self._dispatch_tool("TodoWrite", repaired_args)
             return True, output
         except Exception as exc:
             return False, f"rescue failed: {exc}"
@@ -87976,6 +88234,28 @@ body{padding:18px}
         allow_free_text = args.get("allow_free_text", True)
         if not isinstance(allow_free_text, bool):
             allow_free_text = str(allow_free_text or "").strip().lower() not in {"false", "0", "no", "off"}
+        goal_proposal: dict = {}
+        goal_condition = str(args.get("goal_condition", "") or "").strip()
+        if goal_condition:
+            if not bool((getattr(self, "goal_preferences", None) or {}).get("allow_model_proposals", False)):
+                return (
+                    "Error: goal proposals are off in this session, so goal_condition was not shown to the user. "
+                    "Continue the task; do not propose a goal again."
+                )
+            if (getattr(self, "goal_state", None) or {}).get("status") in {"active", "paused"}:
+                return "Error: this session already has a goal; do not propose another. Continue the current goal."
+            if len(goal_condition) > GOAL_OBJECTIVE_MAX_CHARS:
+                return f"Error: goal_condition is longer than {GOAL_OBJECTIVE_MAX_CHARS} characters; state one checkable condition."
+            accept_label, decline_label = GOAL_PROPOSAL_LABELS.get(
+                normalize_ui_language(getattr(self, "ui_language", "")), GOAL_PROPOSAL_LABELS["en"]
+            )
+            goal_proposal = {"objective": goal_condition, "max_turns": self._goal_default_max_turns()}
+            options = [
+                {"label": accept_label, "value": GOAL_PROPOSAL_ACCEPT},
+                {"label": decline_label, "value": GOAL_PROPOSAL_DECLINE},
+            ]
+            allow_free_text = False
+            question = trim(f"{question}\n\n/goal {goal_condition}", 2000 + GOAL_OBJECTIVE_MAX_CHARS)
         # If neither free text nor options are available the user could never answer;
         # fall back to allowing free text.
         if not options and not allow_free_text:
@@ -87987,6 +88267,7 @@ body{padding:18px}
             "allow_free_text": bool(allow_free_text),
             "role": self._sanitize_agent_role(role_key) or (role_key or "agent"),
             "ts": now_ts(),
+            **({"goal_proposal": goal_proposal} if goal_proposal else {}),
         }
         # Flag consumed by both run loops to break-and-pause without finalizing.
         self._ask_user_pause_pending = True
@@ -87999,13 +88280,17 @@ body{padding:18px}
                     "options": list(options),
                     "allow_free_text": bool(allow_free_text),
                     "role": self.pending_user_question["role"],
+                    **({"goal_proposal": dict(goal_proposal)} if goal_proposal else {}),
                 },
             )
         except Exception:
             pass
         opt_hint = ""
         if options:
-            opt_hint = " Options presented: " + " | ".join(options[:8]) + "."
+            # Options may be {label, value} rows; list the values the user can send.
+            opt_hint = " Options presented: " + " | ".join(_ask_user_option_value(option) for option in options[:8]) + "."
+        if goal_proposal:
+            opt_hint += " If the user accepts, the goal is set and this run continues as its first turn."
         return (
             "Question surfaced to the user; the run is now paused and awaiting their reply. "
             "Do not take further action — execution will resume automatically when the user responds."
@@ -89655,6 +89940,7 @@ body{padding:18px}
 
     def submit_user_message(self, content: str):
         start_worker = False
+        accepted_goal_proposal: dict | None = None
         dropped_stale_inputs = 0
         removed_runtime_hints = 0
         acquired = False
@@ -89807,6 +90093,10 @@ body{padding:18px}
                         clean_goal,
                         question=_pending_user_question,
                     )
+                    _proposal = _pending_user_question.get("goal_proposal")
+                    if isinstance(_proposal, dict) and str(clean_goal or "").strip() == GOAL_PROPOSAL_ACCEPT:
+                        # Applied after the session lock is released (goal_lock is taken first elsewhere).
+                        accepted_goal_proposal = dict(_proposal, asked_at=float(_pending_user_question.get("ts", 0.0) or 0.0))
                     self.pending_user_question = None
                     self._ask_user_pause_pending = False
                     self.runtime_reclassify_required = False
@@ -89838,6 +90128,8 @@ body{padding:18px}
                     self._mark_runtime_goal_reset_pending(clean_goal, reason="new-user-message")
                 self.running = True
                 self.run_started_at = now_ts()
+                self._goal_continuation_turn = False
+                self._goal_turn_started_at = self.run_started_at
                 self.run_last_heartbeat = self.run_started_at
                 self.collaboration_agent_last_heartbeat = 0.0
                 self.collaboration_agent_current_file = ""
@@ -89846,7 +90138,7 @@ body{padding:18px}
                 self.current_phase = "starting"
                 self.current_tool_name = ""
                 self.updated_at = now_ts()
-                self._emit("message", {"role": "user", "text": content, "summary": "user message"})
+                self._emit("message", {"role": "user", "text": content, "summary": "user message", "user_input": True})
                 # _emit(message) performs the immediate durable event persist.
                 # Do not write the same complete encrypted state a second time.
                 start_worker = True
@@ -89887,6 +90179,8 @@ body{padding:18px}
                 "live_input": True,
                 "best_effort": bool(row.get("best_effort", False)),
             }
+        if accepted_goal_proposal:
+            self._goal_accept_proposal(accepted_goal_proposal)
         try:
             self._maybe_auto_rename_session_title("message-accepted")
         except Exception:
@@ -89923,6 +90217,12 @@ body{padding:18px}
         # owns the session lock.  Set the flag and terminate Bash first, then do
         # the visible/persisted bookkeeping on a best-effort short lock.
         self.cancel_requested = True
+        with self.goal_lock:
+            interrupt_goal = bool(self.goal_state) and self.goal_state.get("status") == "active" and bool(self.running)
+            if interrupt_goal:
+                self._goal_set_status("paused", "interrupted by the user")
+        if interrupt_goal:
+            self._goal_emit("paused", "Goal paused: the run was interrupted; /goal resume continues it")
         _proc = getattr(self, "_running_bash_proc", None)
         if _proc is not None:
             try:
@@ -89960,6 +90260,758 @@ body{padding:18px}
                 self.lock.release()
             except Exception:
                 pass
+
+    # ── Goal mode ──────────────────────────────────────────────────────────
+    # One completion condition per session.  The user sets it with /goal; the
+    # runtime keeps starting turns until a separate evaluator call finds the
+    # condition met in the run's evidence, judges it impossible, a budget runs
+    # out, or the goal stalls.  Interrupts pause the goal.
+
+    @staticmethod
+    def _goal_parse_amount(raw: str, unit_scale: dict) -> int:
+        match = re.fullmatch(r"(\d+(?:\.\d+)?)([a-z]*)", str(raw or "").strip().lower())
+        if not match or match.group(2) not in unit_scale:
+            raise ValueError(f"invalid amount: {raw}")
+        return int(float(match.group(1)) * unit_scale[match.group(2)])
+
+    @staticmethod
+    def parse_plan_command(text: str) -> dict | None:
+        """Parse '/plan …'.  Returns None when the text is not a plan command.
+
+        ``/plan`` turns plan mode on; ``/plan on|off|auto`` sets it;
+        ``/plan <task>`` turns it on and returns the task to submit.
+        """
+        match = re.match(r"^/plan(?:\s+|$)([\s\S]*)$", str(text or "").strip(), flags=re.IGNORECASE)
+        if not match:
+            return None
+        rest = match.group(1).strip()
+        if rest.lower() in PLAN_MODE_USER_CHOICES:
+            return {"preference": rest.lower(), "task": ""}
+        return {"preference": "on", "task": rest}
+
+    def plan_command(self, command: dict) -> dict:
+        """Apply a parsed /plan command: the same setting as the composer's plan button."""
+        pref = str((command or {}).get("preference", "on") or "on").strip().lower()
+        if pref not in PLAN_MODE_USER_CHOICES:
+            pref = "on"
+        self.plan_mode_user_preference = pref
+        self._schedule_persist_delayed(0.2)
+        summary = {
+            "on": "Plan mode on: the agent proposes a plan before it works",
+            "off": "Plan mode off",
+            "auto": "Plan mode auto: the agent decides per task",
+        }[pref]
+        task = str((command or {}).get("task", "") or "").strip()
+        try:
+            self._emit("slash_command", {
+                "command": "plan", "phase": "plan_mode", "mode": pref, "summary": summary,
+                **({"action": "task"} if task else {}),
+            })
+        except Exception:
+            pass
+        return {"ok": True, "slash_command": "plan", "plan_mode": pref, "summary": summary}
+
+    @classmethod
+    def parse_goal_command(cls, text: str) -> dict | None:
+        """Parse '/goal …'.  Returns None when the text is not a goal command.
+
+        Forms: ``/goal`` or ``/goal status``; ``/goal pause|resume|clear``;
+        ``/goal propose on|off`` (model goal proposals, which need the user's
+        confirmation); ``/goal [--turns N] [--tokens N[k|m]] [--time N[s|m|h]] <condition>``.
+        """
+        raw = str(text or "").strip()
+        match = re.match(r"^/goal(?:\s+|$)([\s\S]*)$", raw, flags=re.IGNORECASE)
+        if not match:
+            return None
+        rest = match.group(1).strip()
+        word = rest.lower()
+        if word in {"", "status", "show"}:
+            return {"action": "status"}
+        if word in {"pause", "resume", "clear"}:
+            return {"action": word}
+        if word in {"stop", "off", "cancel"}:
+            return {"action": "clear"}
+        propose = re.fullmatch(r"propose\s+(on|off)", word)
+        if propose:
+            return {"action": "preferences", "allow_model_proposals": propose.group(1) == "on"}
+        budgets: dict = {}
+        flag = re.compile(r"^--(turns|tokens|time)(?:=|\s+)(\S+)\s*", flags=re.IGNORECASE)
+        while True:
+            found = flag.match(rest)
+            if not found:
+                break
+            name, value = found.group(1).lower(), found.group(2)
+            rest = rest[found.end():]
+            if name == "turns":
+                budgets["max_turns"] = cls._goal_parse_amount(value, {"": 1})
+            elif name == "tokens":
+                budgets["token_budget"] = cls._goal_parse_amount(value, {"": 1, "k": 1000, "m": 1_000_000})
+            else:
+                budgets["time_budget_seconds"] = cls._goal_parse_amount(value, {"": 60, "s": 1, "m": 60, "h": 3600})
+        objective = rest.strip()
+        if not objective:
+            raise ValueError("goal condition required: /goal <condition>")
+        if len(objective) > GOAL_OBJECTIVE_MAX_CHARS:
+            raise ValueError(f"goal condition is longer than {GOAL_OBJECTIVE_MAX_CHARS} characters")
+        if "max_turns" in budgets and not 1 <= int(budgets["max_turns"]) <= GOAL_MAX_TURNS_LIMIT:
+            raise ValueError(f"--turns must be between 1 and {GOAL_MAX_TURNS_LIMIT}")
+        return {"action": "set", "objective": objective, **budgets}
+
+    def _goal_default_max_turns(self) -> int:
+        """Turn budget of a goal set without --turns: the session preference, else the admin default."""
+        prefs = getattr(self, "goal_preferences", None) or {}
+        for value in (prefs.get("max_turns"), getattr(self, "goal_default_turns", GOAL_DEFAULT_MAX_TURNS)):
+            try:
+                turns = int(value or 0)
+            except (TypeError, ValueError):
+                turns = 0
+            if turns > 0:
+                return max(1, min(GOAL_MAX_TURNS_LIMIT, turns))
+        return GOAL_DEFAULT_MAX_TURNS
+
+    @staticmethod
+    def _goal_normalize_preferences(raw: object) -> dict:
+        """Composer goal-menu choices; budgets of 0 fall back to the defaults."""
+        src = raw if isinstance(raw, dict) else {}
+
+        def _int(key: str, limit: int) -> int:
+            try:
+                return max(0, min(limit, int(src.get(key, 0) or 0)))
+            except (TypeError, ValueError):
+                return 0
+
+        return {
+            "max_turns": _int("max_turns", GOAL_MAX_TURNS_LIMIT),
+            "token_budget": _int("token_budget", GOAL_TOKEN_BUDGET_LIMIT),
+            "time_budget_seconds": _int("time_budget_seconds", GOAL_TIME_BUDGET_LIMIT_SECONDS),
+            "allow_model_proposals": bool(src.get("allow_model_proposals", False)),
+        }
+
+    def goal_public_preferences(self) -> dict:
+        """Composer goal-menu state; ``default_turns`` is the admin default (--goal_turns)."""
+        prefs = self._goal_normalize_preferences(getattr(self, "goal_preferences", None))
+        try:
+            default_turns = max(1, min(GOAL_MAX_TURNS_LIMIT, int(getattr(self, "goal_default_turns", 0) or 0)))
+        except (TypeError, ValueError):
+            default_turns = GOAL_DEFAULT_MAX_TURNS
+        prefs["default_turns"] = default_turns
+        prefs["effective_turns"] = int(prefs.get("max_turns", 0) or 0) or default_turns
+        prefs["max_turns_limit"] = GOAL_MAX_TURNS_LIMIT
+        return prefs
+
+    def goal_set_preferences(self, updates: dict) -> dict:
+        """Merge composer goal-menu changes; returns the stored preferences."""
+        merged = dict(self.goal_preferences or {})
+        merged.update({key: value for key, value in (updates or {}).items() if key in GOAL_PREFERENCE_KEYS})
+        self.goal_preferences = self._goal_normalize_preferences(merged)
+        self._schedule_persist_delayed(0.2)
+        return dict(self.goal_preferences)
+
+    def _goal_normalize_state(self, raw: object) -> dict:
+        src = raw if isinstance(raw, dict) else {}
+        objective = trim(str(src.get("objective", "") or "").strip(), GOAL_OBJECTIVE_MAX_CHARS)
+        status = str(src.get("status", "") or "").strip().lower()
+        if not objective or status not in GOAL_STATUSES:
+            return {}
+
+        def _num(key: str, cast=int, default=0, row: dict | None = None):
+            try:
+                return max(0, cast((row if row is not None else src).get(key, default) or default))
+            except Exception:
+                return default
+
+        raw_verdicts = src.get("verdicts") if isinstance(src.get("verdicts"), list) else []
+        verdicts = [
+            {
+                "turn": _num("turn", row=row),
+                "verdict": str(row.get("verdict", "") or "")[:20],
+                "reason": trim(str(row.get("reason", "") or ""), 600),
+                "next_step": trim(str(row.get("next_step", "") or ""), 400),
+                "ts": _num("ts", float, 0.0, row=row),
+            }
+            for row in raw_verdicts[-GOAL_VERDICT_HISTORY_MAX:]
+            if isinstance(row, dict)
+        ]
+        return {
+            "id": str(src.get("id", "") or make_id("goal")),
+            "objective": objective,
+            "status": status,
+            "status_reason": trim(str(src.get("status_reason", "") or ""), 400),
+            "created_at": _num("created_at", float, 0.0) or now_ts(),
+            "updated_at": _num("updated_at", float, 0.0) or now_ts(),
+            "active_since": _num("active_since", float, 0.0) if status == "active" else 0.0,
+            "time_used_seconds": _num("time_used_seconds", float, 0.0),
+            "turns": _num("turns"),
+            "max_turns": min(GOAL_MAX_TURNS_LIMIT, _num("max_turns") or self._goal_default_max_turns()),
+            "token_budget": _num("token_budget"),
+            "tokens_used": _num("tokens_used"),
+            "time_budget_seconds": _num("time_budget_seconds"),
+            "no_progress_streak": _num("no_progress_streak"),
+            "error_streak": _num("error_streak"),
+            "evaluation_failures": _num("evaluation_failures"),
+            "verdicts": verdicts,
+        }
+
+    def _goal_time_used(self, state: dict | None = None, at: float | None = None) -> float:
+        goal = state if isinstance(state, dict) else (self.goal_state or {})
+        used = float(goal.get("time_used_seconds", 0.0) or 0.0)
+        since = float(goal.get("active_since", 0.0) or 0.0)
+        if goal.get("status") == "active" and since > 0:
+            used += max(0.0, float(at or now_ts()) - since)
+        return used
+
+    def _goal_set_status(self, status: str, reason: str = "") -> None:
+        """Change the goal status, folding active time into the total."""
+        goal = self.goal_state
+        if not goal or status not in GOAL_STATUSES:
+            return
+        stamp = now_ts()
+        if goal.get("status") == "active" and status != "active":
+            goal["time_used_seconds"] = self._goal_time_used(goal, stamp)
+            goal["active_since"] = 0.0
+        elif status == "active" and goal.get("status") != "active":
+            goal["active_since"] = stamp
+        goal["status"] = status
+        goal["status_reason"] = trim(str(reason or ""), 400)
+        goal["updated_at"] = stamp
+
+    def goal_public_state(self) -> dict:
+        """Goal fields for snapshots, the IDE feed and command replies."""
+        goal = self.goal_state or {}
+        if not goal:
+            return {}
+        verdicts = list(goal.get("verdicts") or [])
+        return {
+            "id": str(goal.get("id", "")),
+            "objective": str(goal.get("objective", "")),
+            "status": str(goal.get("status", "")),
+            "status_reason": str(goal.get("status_reason", "")),
+            "turns": int(goal.get("turns", 0) or 0),
+            "max_turns": int(goal.get("max_turns", 0) or 0),
+            "tokens_used": int(goal.get("tokens_used", 0) or 0),
+            "token_budget": int(goal.get("token_budget", 0) or 0),
+            "time_used_seconds": round(self._goal_time_used(goal), 1),
+            "time_budget_seconds": int(goal.get("time_budget_seconds", 0) or 0),
+            "created_at": float(goal.get("created_at", 0.0) or 0.0),
+            "updated_at": float(goal.get("updated_at", 0.0) or 0.0),
+            "evaluating": bool(getattr(self, "goal_evaluating", False)),
+            "active_since": float(goal.get("active_since", 0.0) or 0.0),
+            "time_banked_seconds": round(float(goal.get("time_used_seconds", 0.0) or 0.0), 1),
+            "last_verdict": dict(verdicts[-1]) if verdicts else {},
+            "verdicts": [dict(row) for row in verdicts[-8:]],
+        }
+
+    def _goal_emit(self, phase: str, summary: str, **extra) -> None:
+        """Publish one goal card for the web and IDE feeds."""
+        data = {"phase": phase, "summary": trim(str(summary or ""), 600), "goal": self.goal_public_state()}
+        data.update({key: value for key, value in extra.items() if value not in (None, "")})
+        try:
+            self._emit("goal", data)
+        except Exception:
+            pass
+
+    def _goal_note_usage(self, total_tokens: int) -> None:
+        goal = self.goal_state
+        if goal and goal.get("status") == "active" and int(total_tokens or 0) > 0:
+            goal["tokens_used"] = int(goal.get("tokens_used", 0) or 0) + int(total_tokens)
+
+    def _goal_accept_proposal(self, proposal: dict) -> None:
+        """The user accepted an ask_user goal proposal: set the goal; the resumed run is its first turn."""
+        objective = str((proposal or {}).get("objective", "") or "").strip()
+        if not objective or len(objective) > GOAL_OBJECTIVE_MAX_CHARS:
+            return
+        self.goal_command({"action": "set", "objective": objective, "source": "proposal"})
+        asked_at = float((proposal or {}).get("asked_at", 0.0) or 0.0)
+        with self.goal_lock:
+            goal = self.goal_state or {}
+            # The evaluator reads the conversation from the question on, so the work
+            # that led to the proposal counts as evidence.
+            if goal and 0.0 < asked_at < float(goal.get("created_at", 0.0) or 0.0):
+                goal["created_at"] = asked_at
+
+    def _goal_proposal_prompt_block(self) -> str:
+        if not bool((getattr(self, "goal_preferences", None) or {}).get("allow_model_proposals", False)):
+            return ""
+        if (getattr(self, "goal_state", None) or {}).get("status") in {"active", "paused"}:
+            return ""
+        return (
+            "<goal-proposals>The user allows you to propose a session goal. When the task is long or has a checkable"
+            " end state (tests pass, a build succeeds, a file meets a stated check), you may call ask_user once with"
+            " goal_condition set to one verifiable completion condition and a one-sentence question. The goal starts"
+            " only if the user accepts; then the runtime keeps starting turns until an evaluator finds the condition"
+            " met. Do not propose a goal for short questions or chat, and do not propose again after the user"
+            " declines.</goal-proposals>"
+        )
+
+    def _goal_prompt_block(self) -> str:
+        """Model-facing goal anchor, rebuilt every request so compaction cannot drop it."""
+        goal = self.goal_state or {}
+        if goal.get("status") != "active":
+            return self._goal_proposal_prompt_block()
+        turn = int(goal.get("turns", 0) or 0) + 1
+        lines = [
+            f"<active-goal turn=\"{turn}\" max_turns=\"{int(goal.get('max_turns', 0) or 0)}\">",
+            "The user set this completion condition with /goal. It stays the objective of every turn until it holds:",
+            str(goal.get("objective", "")),
+            "After each turn a separate evaluator, which sees only this conversation, decides whether the condition holds."
+            " Work on the part of the condition that is still unmet, verify it with a real check (run the tests, the build or"
+            " a listing) and leave that output in the conversation. A claim without visible evidence does not count."
+            " Do not ask the user for routine confirmation. If the condition cannot be met in this environment, state the"
+            " blocker and the evidence for it plainly.",
+        ]
+        verdicts = list(goal.get("verdicts") or [])
+        if verdicts:
+            last = verdicts[-1]
+            lines.append(f"Last evaluator verdict ({last.get('verdict', '')}): {last.get('reason', '')}")
+            if str(last.get("next_step", "") or "").strip():
+                lines.append(f"Evaluator's next step: {last.get('next_step', '')}")
+        lines.append("</active-goal>")
+        return "\n".join(lines)
+
+    def goal_command(self, command: dict) -> dict:
+        """Apply a parsed /goal command to this session's goal state.
+
+        ``set`` returns ``start_text``: the caller submits it as the user's
+        message, which starts the first turn.  ``resume`` returns
+        ``resume_run`` when the session is idle and the next turn must start.
+        """
+        action = str((command or {}).get("action", "status") or "status")
+        out: dict = {"ok": True, "goal_command": True, "action": action}
+        phase, summary = action, ""
+        with self.goal_lock:
+            goal = self.goal_state
+            status = str(goal.get("status", "") or "") if goal else ""
+            if action == "set":
+                stamp = now_ts()
+                prefs = self.goal_preferences or {}
+                self.goal_state = {
+                    "id": make_id("goal"),
+                    "objective": str(command.get("objective", "")).strip(),
+                    "status": "active",
+                    "status_reason": "",
+                    "created_at": stamp,
+                    "updated_at": stamp,
+                    "active_since": stamp,
+                    "time_used_seconds": 0.0,
+                    "turns": 0,
+                    "max_turns": int(command.get("max_turns", 0) or 0) or self._goal_default_max_turns(),
+                    "token_budget": int(command.get("token_budget", prefs.get("token_budget", 0)) or 0),
+                    "tokens_used": 0,
+                    "time_budget_seconds": int(command.get("time_budget_seconds", prefs.get("time_budget_seconds", 0)) or 0),
+                    "no_progress_streak": 0,
+                    "error_streak": 0,
+                    "evaluation_failures": 0,
+                    "verdicts": [],
+                }
+                out["start_text"] = self.goal_state["objective"]
+                summary = (
+                    "Goal set from the agent's proposal" if command.get("source") == "proposal" else "Goal set"
+                ) + (" (replaced the previous goal)" if goal else "")
+            elif action == "pause":
+                if status != "active":
+                    out.update(ok=False, error="no active goal to pause")
+                else:
+                    self._goal_set_status("paused", "paused by the user")
+                    summary = "Goal paused"
+            elif action == "resume":
+                if status != "paused":
+                    out.update(ok=False, error="no paused goal to resume" if status != "active" else "goal is already active")
+                else:
+                    self._goal_set_status("active", "")
+                    for key in ("no_progress_streak", "error_streak", "evaluation_failures"):
+                        self.goal_state[key] = 0
+                    out["resume_run"] = not bool(getattr(self, "running", False))
+                    summary = "Goal resumed"
+            elif action == "preferences":
+                self.goal_set_preferences({
+                    key: command[key] for key in GOAL_PREFERENCE_KEYS if key in (command or {})
+                })
+                proposals = bool((self.goal_preferences or {}).get("allow_model_proposals", False))
+                summary = "Model goal proposals " + ("on: the agent may propose a goal for you to confirm" if proposals else "off")
+            elif action == "clear":
+                if not goal:
+                    out.update(ok=False, error="no goal is set")
+                else:
+                    self._goal_set_status("paused", "cleared by the user")
+                    summary = "Goal cleared"
+            else:
+                summary = "Goal status" if goal else "No goal is set"
+            out["goal"] = self.goal_public_state()
+            out["preferences"] = self.goal_public_preferences()
+            if action == "clear" and out.get("ok"):
+                out["goal"]["status"] = "cleared"
+                self.goal_state = {}
+        if out.get("ok"):
+            extra: dict = {"goal": out["goal"]} if action == "clear" else {}
+            if action == "preferences":
+                extra["mode"] = "on" if out["preferences"].get("allow_model_proposals") else "off"
+            if action == "set" and (command or {}).get("source") == "proposal":
+                extra["origin"] = "proposal"
+            self._goal_emit(phase, summary, **extra)
+            if action != "status":
+                self._schedule_persist_delayed(0.2)
+        else:
+            self._goal_emit("error", str(out.get("error", "")))
+        out["summary"] = summary or str(out.get("error", ""))
+        return out
+
+    def _goal_turn_evidence(self, max_chars: int = GOAL_EVIDENCE_MAX_CHARS) -> str:
+        """What the evaluator may judge: the conversation since the goal was set.
+
+        Newest rows win the character budget, so the last turn's checks are
+        always present; older work appears as far as the budget allows,
+        including the compaction summary that replaced earlier rows.
+        """
+        goal = self.goal_state or {}
+        since = float(goal.get("created_at", 0.0) or 0.0) - 1.0
+        with self.lock:
+            rows = [dict(row) for row in self.messages if isinstance(row, dict)]
+        tool_names: dict[str, str] = {}
+        for row in rows:
+            for call in row.get("tool_calls") or []:
+                if isinstance(call, dict):
+                    fn = call.get("function") if isinstance(call.get("function"), dict) else {}
+                    tool_names[str(call.get("id", ""))] = str(fn.get("name", "") or "tool")
+        blocks: list[str] = []
+        used = 0
+        for row in reversed(rows):
+            if float(row.get("ts", 0.0) or 0.0) < since:
+                break
+            role = str(row.get("role", "") or "")
+            text = self._runtime_message_text(row).strip()
+            if role == "user":
+                if self._runtime_message_control_tag(row) == "compact-resume" or text.lower().startswith("<compact-resume"):
+                    block = "EARLIER WORK (compaction summary):\n" + trim(text, 4000)
+                elif self._is_external_user_message_for_goal_tracking(row):
+                    block = "USER: " + trim(text, 1500)
+                else:
+                    continue
+            elif role == "assistant":
+                parts = []
+                clean = strip_thinking_content(text).strip()
+                if clean:
+                    parts.append("AGENT: " + trim(clean, 2000))
+                for call in row.get("tool_calls") or []:
+                    fn = call.get("function") if isinstance(call, dict) and isinstance(call.get("function"), dict) else {}
+                    parts.append(f"CALL {fn.get('name', 'tool')}: {trim(str(fn.get('arguments', '') or ''), 400)}")
+                if not parts:
+                    continue
+                block = "\n".join(parts)
+            elif role == "tool":
+                name = tool_names.get(str(row.get("tool_call_id", "")), "tool")
+                body = text if len(text) <= 2400 else text[:700] + "\n…\n" + text[-1700:]
+                block = f"RESULT {name}:\n{body}"
+            else:
+                continue
+            if used + len(block) > max_chars:
+                blocks.append("[older rows omitted]")
+                break
+            blocks.append(block)
+            used += len(block) + 2
+        blocks.reverse()
+        try:
+            todos = self.todo.render() if self.todo.snapshot() else ""
+        except Exception:
+            todos = ""
+        if todos:
+            blocks.append("TODO LIST:\n" + trim(todos, 3000))
+        return "\n\n".join(blocks)
+
+    def _build_goal_evaluator_client(self) -> OllamaClient:
+        """Fresh client for the evaluator; uses the arbiter model when one is set."""
+        client = OllamaClient(self.ollama.base_url, self.ollama.model)
+        active_profile = dict(self.model_profiles.get(self.active_profile_id, {}))
+        if active_profile:
+            try:
+                client.apply_profile(active_profile)
+            except Exception:
+                pass
+        model_override = str(getattr(self, "arbiter_model", "") or "").strip()
+        if model_override:
+            client.model = model_override
+        client.thinking_stream = False
+        client.timeout = GOAL_EVALUATOR_TIMEOUT_SECONDS
+        client.request_gate = self._ensure_llm_gate()
+        client.set_telemetry(
+            getattr(self, "telemetry_callback", None),
+            context_provider=lambda: {
+                "session_id": self.id,
+                "app_id": str((self.app_binding or {}).get("app_id", "") or ""),
+            },
+            name="goal_eval",
+        )
+        return client
+
+    def _goal_evaluate(self, evidence: str) -> dict:
+        """Ask a model that did not do the work whether the condition holds.
+
+        Returns {"verdict": met|not_met|impossible, "reason", "next_step"} or
+        {"verdict": "error", "reason"} when no usable answer came back.
+        """
+        goal = self.goal_state or {}
+        system = (
+            "You are the goal evaluator for an autonomous coding agent. You did not do the work. "
+            "Decide from the evidence alone whether the user's completion condition holds now.\n"
+            "- met: the evidence shows every part of the condition, for example test output with passing "
+            "results, a command with exit 0, or a listing that shows the required files. The agent saying "
+            "it is done is not evidence. Constraints in the condition (things that must not change) must not be "
+            "visibly violated.\n"
+            "- impossible: the evidence shows the condition cannot be met in this environment, for example "
+            "missing credentials or access, contradictory requirements, or a decision only the user can make, "
+            "and more turns would not change that.\n"
+            "- not_met: anything else. Name the single most useful next step.\n"
+            "If the condition contains a turn or time limit, judge it against the counters given.\n"
+            "Answer with JSON only: {\"verdict\":\"met|not_met|impossible\",\"reason\":\"<=60 words, cite the "
+            "evidence\",\"next_step\":\"<=40 words, empty when met\"}"
+        )
+        system = self._inject_runtime_environment_context(system)
+        counters = (
+            f"turn {int(goal.get('turns', 0) or 0)} of at most {int(goal.get('max_turns', 0) or 0)}; "
+            f"time used {int(self._goal_time_used(goal))} s; tokens used {int(goal.get('tokens_used', 0) or 0)}"
+        )
+        prompt = (
+            f"COMPLETION CONDITION:\n{goal.get('objective', '')}\n\nCOUNTERS: {counters}\n\n"
+            f"EVIDENCE (oldest first):\n{evidence or '(no rows)'}"
+        )
+        last_error = ""
+        for attempt in range(GOAL_EVALUATOR_ATTEMPTS):
+            if self.cancel_requested:
+                return {"verdict": "error", "reason": "interrupted"}
+            try:
+                rsp = self._build_goal_evaluator_client().chat(
+                    [{"role": "user", "content": prompt}],
+                    system=system,
+                    max_tokens=GOAL_EVALUATOR_MAX_TOKENS,
+                    temperature=0.0,
+                    think=False,
+                    stream_thinking=False,
+                    label="goal_eval",
+                    request_timeout=GOAL_EVALUATOR_TIMEOUT_SECONDS,
+                )
+            except Exception as exc:
+                last_error = trim(str(exc), 240) or exc.__class__.__name__
+                time.sleep(min(5.0, 1.0 + attempt * 2.0))
+                continue
+            raw = str((rsp or {}).get("content", "") or "")
+            payload = extract_json_object_from_text(raw, {}) or extract_json_object_from_text(
+                str((rsp or {}).get("thinking", "") or ""), {}
+            )
+            verdict = str(payload.get("verdict", "") or "").strip().lower().replace("-", "_").replace(" ", "_")
+            if verdict in {"met", "not_met", "impossible"}:
+                return {
+                    "verdict": verdict,
+                    "reason": trim(str(payload.get("reason", "") or ""), 600),
+                    "next_step": trim(str(payload.get("next_step", "") or ""), 400) if verdict != "met" else "",
+                }
+            last_error = "evaluator reply had no verdict: " + trim(raw, 160)
+        return {"verdict": "error", "reason": last_error or "no evaluator reply"}
+
+    def _goal_waiting_for_user(self) -> str:
+        """Why the run stopped for the user, if it did; the goal then waits for the reply."""
+        if isinstance(getattr(self, "pending_user_question", None), dict):
+            return "the agent asked you a question"
+        if bool(getattr(self, "runtime_plan_proposal", None)) and not bool(getattr(self, "runtime_plan_approved", False)):
+            return "a plan is waiting for your choice"
+        if bool(getattr(self, "runtime_confirmation_needed", False)) and int(getattr(self, "runtime_task_level", 0) or 0) == 5:
+            return "the task needs your confirmation"
+        return ""
+
+    def _goal_turn_tool_calls(self, since: float) -> int:
+        with self.lock:
+            from_messages = sum(
+                len(row.get("tool_calls") or [])
+                for row in self.messages
+                if isinstance(row, dict) and row.get("role") == "assistant" and float(row.get("ts", 0.0) or 0.0) >= since
+            )
+            from_events = sum(
+                1
+                for op in self.operations
+                if isinstance(op, dict) and op.get("type") == "tool_start" and float(op.get("ts", 0.0) or 0.0) >= since
+            )
+        # Compaction can remove this turn's rows from messages; events keep them.
+        return max(from_messages, from_events)
+
+    def _goal_has_unapplied_user_input(self) -> bool:
+        with self.live_input_queue_lock:
+            rows = list(self.pending_user_inputs or [])
+        return any(
+            isinstance(row, dict) and str(row.get("content", "") or "").strip() and not int(row.get("applied_count", 0) or 0)
+            for row in rows
+        )
+
+    @staticmethod
+    def _goal_error_needs_user(error: BaseException | None) -> bool:
+        """Errors more turns cannot fix: rejected credentials, unknown model, bad request."""
+        status = int(getattr(error, "status", 0) or 0) if error is not None else 0
+        return status in {400, 401, 403, 404}
+
+    def _goal_after_run(self, run_error: BaseException | None = None) -> dict | None:
+        """Evaluate the active goal once a run ends; return the next turn's directive or None."""
+        with self.goal_lock:
+            goal = self.goal_state
+            if not goal or goal.get("status") != "active":
+                return None
+            goal_id = str(goal.get("id", ""))
+        if self.cancel_requested:
+            with self.goal_lock:
+                if self.goal_state.get("id") == goal_id and self.goal_state.get("status") == "active":
+                    self._goal_set_status("paused", "interrupted by the user")
+            self._goal_emit("paused", "Goal paused: the run was interrupted")
+            return None
+        waiting = self._goal_waiting_for_user()
+        if waiting:
+            self._goal_emit("waiting", f"Goal waiting: {waiting}")
+            return None
+        if self._goal_has_unapplied_user_input():
+            # The user's message starts the next run; the goal is evaluated after it.
+            self._goal_emit("deferred", "Goal continues after your new message")
+            return None
+        if run_error is not None and self._goal_error_needs_user(run_error):
+            with self.goal_lock:
+                if self.goal_state.get("id") == goal_id:
+                    self._goal_set_status("paused", "the model request failed: " + trim(str(run_error), 240))
+            self._goal_emit("paused", "Goal paused: the model request failed; fix the model settings, then /goal resume")
+            return None
+        since = float(getattr(self, "_goal_turn_started_at", 0.0) or 0.0) or float(self.run_started_at or 0.0)
+        tool_calls = self._goal_turn_tool_calls(since)
+        self.goal_evaluating = True
+        self.current_phase = "goal-evaluating"
+        self._goal_emit("evaluating", "Checking the goal condition")
+        try:
+            verdict = self._goal_evaluate(self._goal_turn_evidence())
+        finally:
+            self.goal_evaluating = False
+        directive = None
+        with self.goal_lock:
+            goal = self.goal_state
+            if not goal or goal.get("id") != goal_id or goal.get("status") != "active":
+                return None  # paused, cleared or replaced while the evaluator ran
+            goal["turns"] = turn = int(goal.get("turns", 0) or 0) + 1
+            kind = str(verdict.get("verdict", "error"))
+            goal["evaluation_failures"] = int(goal.get("evaluation_failures", 0) or 0) + 1 if kind == "error" else 0
+            goal["error_streak"] = int(goal.get("error_streak", 0) or 0) + 1 if run_error is not None else 0
+            goal["no_progress_streak"] = int(goal.get("no_progress_streak", 0) or 0) + 1 if tool_calls == 0 else 0
+            goal.setdefault("verdicts", []).append({
+                "turn": turn, "verdict": kind, "reason": str(verdict.get("reason", "")),
+                "next_step": str(verdict.get("next_step", "")), "ts": now_ts(),
+            })
+            goal["verdicts"] = goal["verdicts"][-GOAL_VERDICT_HISTORY_MAX:]
+            goal["updated_at"] = now_ts()
+            tokens, budget = int(goal.get("tokens_used", 0) or 0), int(goal.get("token_budget", 0) or 0)
+            seconds, time_budget = self._goal_time_used(goal), int(goal.get("time_budget_seconds", 0) or 0)
+            if kind == "met":
+                self._goal_set_status("complete", str(verdict.get("reason", "")))
+                phase, summary = "complete", "Goal achieved"
+            elif kind == "impossible":
+                self._goal_set_status("impossible", str(verdict.get("reason", "")))
+                phase, summary = "impossible", "Goal stopped: the evaluator judged the condition impossible"
+            elif goal["evaluation_failures"] >= GOAL_EVALUATION_FAILURE_PAUSE:
+                self._goal_set_status("paused", "the evaluator failed: " + str(verdict.get("reason", "")))
+                phase, summary = "paused", f"Goal paused: the evaluator failed {goal['evaluation_failures']} times in a row"
+            elif goal["error_streak"] >= GOAL_ERROR_PAUSE_TURNS:
+                self._goal_set_status("paused", "runs failed: " + trim(str(run_error), 240))
+                phase, summary = "paused", f"Goal paused: {goal['error_streak']} runs in a row ended with an error"
+            elif goal["no_progress_streak"] >= GOAL_NO_PROGRESS_PAUSE_TURNS:
+                self._goal_set_status("paused", "no tool calls in the last turns")
+                phase, summary = "paused", f"Goal paused: no tool calls in {goal['no_progress_streak']} turns in a row"
+            elif turn >= (int(goal.get("max_turns", 0) or 0) or self._goal_default_max_turns()):
+                self._goal_set_status("budget_limited", f"turn budget of {goal.get('max_turns')} reached")
+                phase, summary = "budget_limited", f"Goal stopped: the turn budget of {goal.get('max_turns')} is used up"
+            elif budget and tokens >= budget:
+                self._goal_set_status("budget_limited", f"token budget of {budget} reached")
+                phase, summary = "budget_limited", f"Goal stopped: {tokens} of {budget} tokens used"
+            elif time_budget and seconds >= time_budget:
+                self._goal_set_status("budget_limited", f"time budget of {time_budget} s reached")
+                phase, summary = "budget_limited", f"Goal stopped: the time budget of {time_budget} s is used up"
+            else:
+                phase, summary = "continue", f"Goal not met yet; starting turn {turn + 1}"
+                directive = {
+                    "goal_id": goal_id, "turn": turn + 1, "verdict": kind,
+                    "reason": str(verdict.get("reason", "")), "next_step": str(verdict.get("next_step", "")),
+                }
+        self._goal_emit(phase, summary, verdict=kind, reason=str(verdict.get("reason", "")),
+                        next_step=str(verdict.get("next_step", "")), turn=turn, tool_calls=tool_calls)
+        return directive
+
+    def _goal_continuation_text(self, directive: dict) -> str:
+        goal = self.goal_state or {}
+        lines = [
+            f"<{GOAL_CONTINUATION_TAG} turn=\"{int(directive.get('turn', 0) or 0)}\" max_turns=\"{int(goal.get('max_turns', 0) or 0)}\">",
+            "The goal is not met yet. Continue working toward it in this turn; do not wait for the user.",
+            f"Goal: {goal.get('objective', '')}",
+        ]
+        if str(directive.get("reason", "") or "").strip():
+            lines.append(f"Evaluator: {directive.get('reason', '')}")
+        if str(directive.get("next_step", "") or "").strip():
+            lines.append(f"Next step: {directive.get('next_step', '')}")
+        lines.append(
+            "Re-check the current state before acting; earlier turns may have changed it. End the turn with visible "
+            "evidence for each part of the condition you completed."
+        )
+        lines.append(f"</{GOAL_CONTINUATION_TAG}>")
+        return "\n".join(lines)
+
+    def _goal_prepare_continuation_locked(self, directive: dict) -> bool:
+        """Set up the next goal turn in place of a new user message.  Caller holds self.lock.
+
+        The task's level, plan and Todo list carry over; a run that ended with
+        finish_current_task is reopened so the next turn does not stop at once.
+        """
+        goal = self.goal_state or {}
+        if goal.get("status") != "active" or goal.get("id") != directive.get("goal_id"):
+            return False
+        bb = self._ensure_blackboard()
+        if self._blackboard_is_finished_or_aborted(bb):
+            bb["approval"] = {"approved": False, "by": "", "note": "", "ts": 0.0}
+            bb["completion"] = self._new_completion_state()
+            bb["status"] = "CODING"
+            bb["manager_summary_attempts"] = 0
+        self._restore_runtime_policy_from_blackboard_locked()
+        self.runtime_confirmation_needed = False
+        self.runtime_reclassify_required = False
+        self.runtime_reclassify_goal = ""
+        self._mark_runtime_goal_reset_handled(reason="goal-continuation", clear_reclassify=True)
+        self.run_generation = int(self.run_generation) + 1
+        self._sync_llm_gate_generation()
+        self.messages.append(
+            self._runtime_control_message(
+                self._goal_continuation_text(directive),
+                control_tag=GOAL_CONTINUATION_TAG,
+                ui_data={"goal_id": goal.get("id", ""), "turn": int(directive.get("turn", 0) or 0)},
+                ui_visible=False,
+            )
+        )
+        stamp = now_ts()
+        self._goal_continuation_turn = True
+        self._goal_turn_started_at = stamp
+        self.running = True
+        self.run_started_at = stamp
+        self.run_last_heartbeat = stamp
+        self.run_recovered_at = 0.0
+        self.run_recovered_reason = ""
+        self.current_phase = "starting"
+        self.current_tool_name = ""
+        self.updated_at = stamp
+        return True
+
+    def goal_resume_run(self) -> bool:
+        """Start the next goal turn on an idle session after /goal resume."""
+        goal = self.goal_state or {}
+        if goal.get("status") != "active":
+            return False
+        directive = {"goal_id": goal.get("id", ""), "turn": int(goal.get("turns", 0) or 0) + 1}
+        last = (goal.get("verdicts") or [{}])[-1]
+        directive.update(reason=str(last.get("reason", "") or ""), next_step=str(last.get("next_step", "") or ""))
+        with self.lock:
+            if bool(self.running):
+                return False
+            self._reset_runtime_state_locked(purge_runtime_hints=True)
+            if not self._goal_prepare_continuation_locked(directive):
+                return False
+            self._persist()
+        self._emit("status", {"summary": f"goal turn {directive['turn']} started"})
+        threading.Thread(target=self._agent_worker, daemon=True).start()
+        return True
 
     def _reviewer_approval_log_gate(self, board: dict | None = None) -> tuple[bool, str]:
         bb = board if isinstance(board, dict) else self._ensure_blackboard()
@@ -94696,6 +95748,7 @@ body{padding:18px}
 
     def _agent_worker(self):
         single_role = "developer"
+        goal_run_error: BaseException | None = None
         try:
             self.kernel_runtime_degraded = False
             kernel_runtime = getattr(self, "kernel_runtime", None)
@@ -95074,7 +96127,8 @@ body{padding:18px}
                         "The prior response completed internal reasoning but emitted no TodoWrite action. "
                         "Use the existing observations to decide whether preparation is complete. If material context is missing, "
                         "choose the next read-only discovery or ask_user; otherwise submit your own TodoWrite with "
-                        "the brief preparation assessment. Do not manufacture a checklist to satisfy a turn count."
+                        "the brief preparation assessment. Do not manufacture a checklist to satisfy a turn count. "
+                        + SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION
                     )
                     if bootstrap_thinking_signal:
                         continuation += (
@@ -95114,6 +96168,11 @@ body{padding:18px}
                 bootstrap_invalid_tool_call = False
                 bootstrap_dropped_calls: list[str] = []
                 if bootstrap_waiting_for_turn:
+                    if not tool_calls and text.strip():
+                        recovered_call = self._recover_inline_todo_tool_call(text)
+                        if recovered_call and "preparation" in recovered_call["function"]["arguments"]:
+                            tool_calls = [recovered_call]
+                            text = ""
                     # Read-only calls are deliberately allowed during the
                     # adaptive bootstrap so the model can gather missing
                     # evidence. Only side-effect calls are dropped.
@@ -95122,7 +96181,7 @@ body{padding:18px}
                         bootstrap_invalid_tool_call = not tool_calls
                         self._emit(
                             "status",
-                            {"summary": "Todo bootstrap dropped side-effect calls: " + trim("; ".join(bootstrap_dropped_calls), 300)},
+                            {"summary": "Todo bootstrap withheld calls: " + trim("; ".join(bootstrap_dropped_calls), 300)},
                         )
                     if not tool_calls and not str(text or "").strip() and not str(thinking_text or "").strip():
                         text = "Todo bootstrap turn produced no TodoWrite action."
@@ -95995,6 +97054,7 @@ body{padding:18px}
                 interrupted_in_tools = False
                 single_round_tool_results: list[dict] = []
                 single_round_has_perception = False
+                single_round_has_failed_perception = False
                 single_round_has_mutation = False
                 single_round_has_todo = False
                 bootstrap_todo_success = False
@@ -96215,6 +97275,14 @@ body{padding:18px}
                     )
                     if self._single_no_plan_todo_is_perception_result(result_item):
                         single_round_has_perception = True
+                    failed_bootstrap_probe = (
+                        bootstrap_waiting_for_turn
+                        and not skip_dispatch
+                        and not result_item["ok"]
+                        and self._single_no_plan_todo_is_perception_result(result_item, require_success=False)
+                    )
+                    if failed_bootstrap_probe:
+                        single_round_has_failed_perception = True
                     if self._single_no_plan_todo_is_mutation_result(result_item):
                         single_round_has_mutation = True
                         self.single_no_plan_todo_bootstrap_write_seen = True
@@ -96280,16 +97348,19 @@ body{padding:18px}
                         if is_control_feedback:
                             self.todo_write_issue_count = 0
                             self.todo_last_issue = ""
+                            outcome = str(result_item.get("control_outcome", "") or "")
+                            if outcome.startswith("task_preparation_") or outcome == "selected_skill_reading_required":
+                                todo_control_summary = f"Todo preparation requires follow-up ({outcome})"
+                            elif outcome == "todo_no_progress":
+                                todo_control_summary = "todo unchanged; continue current task execution"
+                            else:
+                                todo_control_summary = (
+                                    "todo control gate preserved canonical current-step subtasks; "
+                                    "continue the existing in_progress item"
+                                )
                             self._emit(
                                 "status",
-                                {
-                                    "summary": (
-                                        "todo unchanged; continue current task execution"
-                                        if result_item.get("control_outcome") == "todo_no_progress" else
-                                        "todo control gate preserved canonical current-step subtasks; "
-                                        "continue the existing in_progress item"
-                                    )
-                                },
+                                {"summary": todo_control_summary},
                             )
                         elif state == "ok":
                             used_todo = True
@@ -96347,6 +97418,8 @@ body{padding:18px}
                         "result_ok": bool(result_item.get("ok", False)),
                         "result_status": "ok" if result_item.get("ok", False) else "error",
                     }
+                    if failed_bootstrap_probe:
+                        tool_message["content"] += "\n\n" + SINGLE_NO_PLAN_TODO_OBSERVATION_RETRY
                     if result_item.get("exit_code") is not None:
                         tool_message["exit_code"] = int(result_item.get("exit_code"))
                     # Not yet seen by the model: protected from microcompact
@@ -96509,16 +97582,21 @@ body{padding:18px}
                             "status",
                             {"summary": "Todo bootstrap kept open: model reported preparation gaps; observation continues"},
                         )
-                    elif single_round_has_perception and not single_round_has_mutation:
-                        # The adaptive bootstrap may legitimately contain one
-                        # or more read-only calls before the writer call. Keep
-                        # the gate active and let the model choose the next
-                        # observation or emit TodoWrite on the following turn.
+                    elif not single_round_has_mutation and (
+                        single_round_has_perception
+                        or (single_round_has_failed_perception and not single_round_has_todo)
+                    ):
+                        # Even a denied or failed read is a preparation action.
+                        # The next turn can correct it without losing a writer attempt.
                         consecutive_empty_action_rounds = 0
                         bootstrap_thinking_signal = ""
                         self._emit(
                             "status",
-                            {"summary": "Todo bootstrap perception continued; awaiting model TodoWrite action"},
+                            {"summary": (
+                                "Todo bootstrap perception continued; awaiting model TodoWrite action"
+                                if single_round_has_perception
+                                else "Todo bootstrap kept open: read-only probe failed; try a focused observation"
+                            )},
                         )
                     else:
                         bootstrap_failure_state = self._single_no_plan_todo_bootstrap_failure(
@@ -97027,6 +98105,7 @@ body{padding:18px}
                     self._blackboard_set_status("PAUSED", f"budget exhausted but finish blocked: {finish_result.get('reason', '')}")
                 self._emit("status", {"summary": f"Budget exhausted ({self.max_agent_rounds} rounds). finish={finish_result.get('reason', '')}"})
         except CircuitBreakerTriggered as exc:
+            goal_run_error = exc
             note = trim(str(exc), 320) or "Circuit breaker triggered."
             self._emit("status", {"summary": f"hard-stop: {note}"})
             self.messages.append({"role": "assistant", "content": note, "ts": now_ts(), "agent_role": single_role})
@@ -97040,11 +98119,13 @@ body{padding:18px}
                 },
             )
         except OllamaError as exc:
+            goal_run_error = exc
             if self.cancel_requested or int(getattr(exc, "status", 0) or 0) == 499:
                 self._emit("status", {"summary": "run interrupted"})
             else:
                 self._emit("error", {"summary": f"agent error: {exc}", "trace": traceback.format_exc()})
         except Exception as exc:
+            goal_run_error = exc
             self._emit("error", {"summary": f"agent error: {exc}", "trace": traceback.format_exc()})
         finally:
             if self.todo.has_open_items() and not self.cancel_requested and not getattr(self, "_loop_stop_requested", {}):
@@ -97063,6 +98144,17 @@ body{padding:18px}
                     self._generate_run_completion_summary()
             except Exception:
                 pass
+            # Goal mode: judge the condition before the run releases its slot,
+            # so the next turn can start without a gap.
+            goal_directive = None
+            goal_turn_started = False
+            try:
+                loop_stop = getattr(self, "_loop_stop_requested", {})
+                goal_directive = self._goal_after_run(
+                    goal_run_error or (RuntimeError("repeated-evidence loop was stopped") if loop_stop else None)
+                )
+            except Exception as exc:
+                self._emit("status", {"summary": f"goal evaluation failed: {trim(str(exc), 200)}"})
             requeued_pending_inputs: list[dict] = []
             discarded_pending_inputs = 0
             removed_runtime_hints = 0
@@ -97083,8 +98175,15 @@ body{padding:18px}
                         continue
                     requeued_pending_inputs.append(row)
                 removed_runtime_hints = self._reset_runtime_state_locked(purge_runtime_hints=True)
-                self.running = False
-                self.scheduler_starting = False
+                if goal_directive and not requeued_pending_inputs:
+                    try:
+                        goal_turn_started = self._goal_prepare_continuation_locked(goal_directive)
+                    except Exception as exc:
+                        goal_turn_started = False
+                        self._emit("status", {"summary": f"goal turn could not start: {trim(str(exc), 200)}"})
+                if not goal_turn_started:
+                    self.running = False
+                    self.scheduler_starting = False
                 self.run_last_heartbeat = now_ts()
                 self.updated_at = now_ts()
                 self._persist()
@@ -97114,8 +98213,14 @@ body{padding:18px}
                     self._emit("status", {"summary": _note})
             except Exception:
                 pass
-            self._emit("status", {"summary": "run finished"})
-            cb = self.run_finished_callback
+            if goal_turn_started:
+                # The session keeps its run slot across goal turns; the
+                # finish callback runs once, after the last turn.
+                self._emit("status", {"summary": f"goal turn {int(goal_directive.get('turn', 0) or 0)} started"})
+                threading.Thread(target=self._agent_worker, daemon=True).start()
+            else:
+                self._emit("status", {"summary": "run finished"})
+            cb = None if goal_turn_started else self.run_finished_callback
             if cb:
                 try:
                     cb(str(self.owner_user_id or ""), self.id)
@@ -97362,6 +98467,15 @@ body{padding:18px}
             inferred_assistant_role = self._sanitize_agent_role(self.active_agent_role)
             inferred_bus_target_role = ""
             message_start = max(0, len(self.messages) - msg_window)
+            # Compaction can replace a long user message with a file-buffer
+            # pointer.  The bubble log keeps the text under the same timestamp.
+            bubble_text_by_ts: dict[int, str] = {}
+            for entry in getattr(self, "user_bubble_log", None) or []:
+                if isinstance(entry, dict) and str(entry.get("text", "") or "").strip():
+                    try:
+                        bubble_text_by_ts[int(round(float(entry.get("ts", 0.0) or 0.0) * 1000))] = str(entry["text"]).strip()
+                    except Exception:
+                        pass
             for msg_index, msg in enumerate(self.messages[message_start:], start=message_start):
                 if self._is_ui_hidden_runtime_message(msg):
                     continue
@@ -97393,6 +98507,29 @@ body{padding:18px}
                     and all(str(name or "").strip().lower() in {"route_to_next_agent", "routetonext_agent"} for name in tool_names)
                 )
                 text = msg.get("content", "")
+                # Only messages the user wrote count as user input.  Runtime
+                # guidance, loaded skills and compaction markers use the user
+                # role on the wire but are not the user's words.
+                is_user_input = bool(
+                    role_key == "user"
+                    and msg_type == "message"
+                    and runtime_projection is None
+                    and not (isinstance(msg, dict) and msg.get("_skill_notify"))
+                    and isinstance(text, str)
+                )
+                if is_user_input and text.lstrip().startswith(UI_COMPACT_RESUME_ARCHIVED_MARKER):
+                    continue
+                if is_user_input and text.startswith("[file_buffer:"):
+                    try:
+                        ts_key = int(round(float(msg.get("ts", 0.0) or 0.0) * 1000))
+                    except Exception:
+                        ts_key = 0
+                    if ts_key in bubble_text_by_ts:
+                        text = bubble_text_by_ts[ts_key]
+                    else:
+                        summary = re.search(r"\ssummary=([\s\S]*)\]\s*$", text)
+                        if summary and self._is_runtime_internal_message({"role": "user", "content": summary.group(1)}):
+                            continue
                 if (
                     msg_type == "plan_notice"
                     and not str(text or "").strip()
@@ -97472,6 +98609,8 @@ body{padding:18px}
                 }
                 if isinstance(msg, dict) and int(msg.get("seq", 0) or 0) > 0:
                     row["seq"] = int(msg.get("seq", 0) or 0)
+                if is_user_input:
+                    row["user_input"] = True
                 if isinstance(msg, dict) and isinstance(msg.get("data"), dict):
                     public_data = dict(msg.get("data") or {})
                     if (
@@ -97551,6 +98690,7 @@ body{padding:18px}
                             "ts": ts_f,
                             "text": text,
                             "retained": True,
+                            "user_input": True,
                         }
                     )
             def operation_feed_id(op: dict) -> str:
@@ -97684,6 +98824,34 @@ body{padding:18px}
                     if agent_role:
                         row["agent_role"] = agent_role
                     conversation_feed.append(row)
+                elif t == "slash_command":
+                    d = op.get("data", {}) if isinstance(op.get("data"), dict) else {}
+                    conversation_feed.append(
+                        {
+                            "id": operation_feed_id(op),
+                            "seq": int(op.get("seq", 0) or 0),
+                            "role": "system",
+                            "type": "slash_command",
+                            "ts": op.get("ts", 0),
+                            "text": str(d.get("summary", "") or ""),
+                            "data": dict(d),
+                        }
+                    )
+                elif t == "goal":
+                    d = op.get("data", {}) if isinstance(op.get("data"), dict) else {}
+                    if str(d.get("phase", "") or "") == "evaluating":
+                        continue  # transient; the goal bar shows it
+                    conversation_feed.append(
+                        {
+                            "id": operation_feed_id(op),
+                            "seq": int(op.get("seq", 0) or 0),
+                            "role": "system",
+                            "type": "goal",
+                            "ts": op.get("ts", 0),
+                            "text": str(d.get("summary", "") or "Goal"),
+                            "data": dict(d),
+                        }
+                    )
                 elif t in {"tool_start", "tool_result"}:
                     d = op.get("data", {})
                     tool_name = str(d.get("name", "") or d.get("tool", "") or "").strip()
@@ -97912,6 +99080,8 @@ body{padding:18px}
                 "blackboard": blackboard_view,
                 "queued_user_inputs_count": len(self.pending_user_inputs),
                 "pending_user_question": (dict(self.pending_user_question) if isinstance(self.pending_user_question, dict) else None),
+                "goal": self.goal_public_state(),
+                "goal_preferences": self.goal_public_preferences(),
                 "scheduler_queued_inputs_count": sum(
                     1 for row in self.scheduler_visible_inputs
                     if isinstance(row, dict) and str(row.get("scheduler_status", "queued") or "queued") == "queued"
@@ -97990,7 +99160,11 @@ body{padding:18px}
                 "session_files_root": str(self.files_root),
                 "llm_model_catalog": model_catalog,
                 "messages": visible_messages,
-                "conversation_feed": conversation_feed[-conversation_window:],
+                "conversation_feed": _bounded_ui_feed_window(
+                    conversation_feed,
+                    conversation_window,
+                    UI_PINNED_USER_ROWS_LITE if lite else UI_PINNED_USER_ROWS_FULL,
+                ),
                 "uploads": upload_view,
                 "todos": todo_view,
                 "tasks": task_view,
@@ -98050,6 +99224,7 @@ body{padding:18px}
             cached["recovered_reason"] = str(getattr(self, "run_recovered_reason", cached.get("recovered_reason", "")) or "")
             cached["degraded"] = True
             cached["degraded_reason"] = trim(reason, 220)
+            cached["goal"] = self.goal_public_state()
             if uploads_view and not cached.get("uploads"):
                 cached["uploads"] = uploads_view
             # The gate has its own lock, so the live value is readable even
@@ -98579,6 +99754,7 @@ class SessionManager:
         self.single_no_plan_todo_enabled = bool(cfg_single_todo_enabled)
         self.single_no_plan_todo_prompt = str(cfg_single_todo_prompt or "").strip()
         self.read_context_policy = DEFAULT_READ_CONTEXT_POLICY
+        self.goal_default_turns = GOAL_DEFAULT_MAX_TURNS
         self.tool_memory_policy = DEFAULT_TOOL_MEMORY_POLICY
         self.upload_callback = upload_callback
         self.reference_prepare_callback = reference_prepare_callback
@@ -99018,6 +100194,7 @@ class SessionManager:
         sess.auto_task_level_ceiling = normalize_auto_task_level_ceiling(
             getattr(self, "auto_task_level_ceiling", DEFAULT_AUTO_TASK_LEVEL_CEILING)
         )
+        sess.goal_default_turns = int(getattr(self, "goal_default_turns", GOAL_DEFAULT_MAX_TURNS) or GOAL_DEFAULT_MAX_TURNS)
         set_session_llm_concurrency_on_runtime(
             sess,
             getattr(self, "session_llm_concurrency", DEFAULT_SESSION_LLM_CONCURRENCY),
@@ -101086,6 +102263,115 @@ class SessionManager:
             "catalog_revision": catalog_revision,
         }
 
+
+# One mark per service: a rounded tile with a two-stop gradient and a white
+# glyph drawn on a 32 x 32 grid.  The web agent keeps its existing mark.
+SERVICE_LOGOS: dict[str, dict[str, str]] = {
+    "web-agent": {
+        "title": "Clouds Coder",
+        "colors": "#3b82f6,#14b8a6",
+        "glyph": "<path d='M12.5 11.5 8 16l4.5 4.5M19.5 11.5 24 16l-4.5 4.5M17.4 9.8l-2.8 12.4'/>",
+    },
+    "admin": {
+        "title": "Clouds Coder Admin",
+        "colors": "#64748b,#1e293b",
+        "glyph": "<path d='M16 7.2l7 2.7v5.3c0 4.4-2.9 7.8-7 9.4-4.1-1.6-7-5-7-9.4V9.9z'/><path d='M12.6 16.1l2.4 2.4 4.5-4.7'/>",
+    },
+    "skills-studio": {
+        "title": "Skills Studio",
+        "colors": "#f59e0b,#ea580c",
+        "glyph": (
+            "<path d='M8.5 23.5l10-10'/>"
+            "<path d='M21.2 6.8l1.1 2.7 2.7 1.1-2.7 1.1-1.1 2.7-1.1-2.7-2.7-1.1 2.7-1.1z' fill='#fff'/>"
+            "<path d='M12.5 8v3.4M10.8 9.7h3.4M23 18.5v3M21.5 20h3'/>"
+        ),
+    },
+    "rag-admin": {
+        "title": "RAG Admin",
+        "colors": "#10b981,#0f766e",
+        "glyph": (
+            "<ellipse cx='14' cy='10.2' rx='6' ry='2.5'/>"
+            "<path d='M8 10.2v9.6c0 1.4 2.7 2.5 6 2.5M20 10.2v3.6M8 15c0 1.4 2.7 2.5 6 2.5'/>"
+            "<circle cx='21' cy='20' r='3.1'/><path d='M23.3 22.3l2.3 2.3'/>"
+        ),
+    },
+    "code-admin": {
+        "title": "Code Library Admin",
+        "colors": "#8b5cf6,#6d28d9",
+        "glyph": (
+            "<path d='M12.6 8.5c-1.9 0-2.7.8-2.7 2.5v2.3c0 1.3-.7 2.1-2 2.2 1.3.1 2 .9 2 2.2V20c0 1.7.8 2.5 2.7 2.5'/>"
+            "<path d='M19.4 8.5c1.9 0 2.7.8 2.7 2.5v2.3c0 1.3.7 2.1 2 2.2-1.3.1-2 .9-2 2.2V20c0 1.7-.8 2.5-2.7 2.5'/>"
+            "<path d='M14.6 17.4l2.8-3.2' stroke-width='1.8'/>"
+            "<circle cx='14' cy='18.2' r='1.7' fill='#fff' stroke='none'/>"
+            "<circle cx='18' cy='13.4' r='1.7' fill='#fff' stroke='none'/>"
+        ),
+    },
+    "mcp-service": {
+        "title": "MCP Service",
+        "colors": "#f43f5e,#be123c",
+        "glyph": "<path d='M13 7.5V12M19 7.5V12M10.5 12h11v3.6a5.5 5.5 0 0 1-11 0z'/><path d='M16 21.1v3.6'/>",
+    },
+    "ide": {
+        "title": "Clouds Coder IDE",
+        "colors": "#0ea5e9,#1d4ed8",
+        "glyph": "<rect x='6.8' y='8' width='18.4' height='16' rx='2.6'/><path d='M6.8 12.2h18.4M11 16l2.6 2.2L11 20.4M16.4 20.4h4.6'/>",
+    },
+    "collaboration": {
+        "title": "Clouds Coder Collaboration",
+        "colors": "#22c55e,#15803d",
+        "glyph": (
+            "<circle cx='12.6' cy='12.4' r='2.9'/><circle cx='20.4' cy='13.4' r='2.4'/>"
+            "<path d='M7.2 23c.6-3.2 2.7-5 5.4-5s4.8 1.8 5.4 5M18.8 18.3c2.6-.3 4.9 1.3 5.6 4.7'/>"
+        ),
+    },
+}
+
+
+def service_logo_svg(service: str, size: int = 32, uid: str = "mark") -> str:
+    """Inline SVG mark for one service; uid keeps gradient ids unique per page."""
+    logo = SERVICE_LOGOS.get(service) or SERVICE_LOGOS["web-agent"]
+    start, end = logo["colors"].split(",")
+    grad = f"cc-logo-{service}-{uid}"
+    return (
+        f"<svg class='cc-service-logo' data-service='{service}' data-uid='{uid}' viewBox='0 0 32 32'"
+        f" width='{int(size)}' height='{int(size)}' role='img'"
+        f" aria-label='{logo['title']}' xmlns='http://www.w3.org/2000/svg'>"
+        f"<defs><linearGradient id='{grad}' x1='0' y1='0' x2='1' y2='1'>"
+        f"<stop offset='0' stop-color='{start}'/><stop offset='1' stop-color='{end}'/></linearGradient></defs>"
+        f"<rect width='32' height='32' rx='9' fill='url(#{grad})'/>"
+        "<g fill='none' stroke='#fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>"
+        f"{logo['glyph']}</g></svg>"
+    )
+
+
+def service_favicon_link(service: str) -> str:
+    """<link rel=icon> with the service mark as an inline SVG data URI."""
+    svg = service_logo_svg(service, 32, "favicon").replace("#", "%23")
+    return f'<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,{svg}">'
+
+
+_SERVICE_LOGO_MARKER_RE = re.compile(r"<!--cc-(favicon|logo):([a-z-]+)(?::([a-z0-9-]+):([0-9]+))?-->")
+_SERVICE_LOGO_SVG_RE = re.compile(r"<svg class='cc-service-logo' data-service='[a-z-]+' data-uid='([a-z0-9-]+)' viewBox='0 0 32 32' width='([0-9]+)'.*?</svg>", re.S)
+_SERVICE_FAVICON_RE = re.compile(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml,[^"]*">')
+
+
+def embed_service_logos(html: str) -> str:
+    """Replace <!--cc-favicon:SERVICE--> and <!--cc-logo:SERVICE:UID:SIZE--> markers."""
+    def render(match: re.Match) -> str:
+        kind, service, uid, size = match.groups()
+        if kind == "favicon":
+            return service_favicon_link(service)
+        return service_logo_svg(service, int(size or 32), uid or "mark")
+
+    return _SERVICE_LOGO_MARKER_RE.sub(render, str(html or ""))
+
+
+def rebrand_service_logos(html: str, service: str) -> str:
+    """Draw every embedded mark and the favicon of a page as another service."""
+    text = _SERVICE_LOGO_SVG_RE.sub(lambda m: service_logo_svg(service, int(m.group(2)), m.group(1)), str(html or ""))
+    return _SERVICE_FAVICON_RE.sub(lambda _m: service_favicon_link(service), text)
+
+
 INDEX_HTML = r"""<!doctype html>
 <html lang="zh-CN" data-cc-shell="agent-v2">
 <head>
@@ -101095,6 +102381,7 @@ INDEX_HTML = r"""<!doctype html>
 <meta name="clouds-coder-webui-shell" content="agent-v2">
 <meta name="color-scheme" content="light dark">
 <title>Clouds Coder</title>
+<!--cc-favicon:web-agent-->
 <script>
 (function(){try{var t=localStorage.getItem('cc_ui_theme')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');document.documentElement.setAttribute('data-theme-pref',t);if(localStorage.getItem('cc_ui_sidebar')==='0')document.documentElement.classList.add('cc-sidebar-collapsed');if(localStorage.getItem('cc_ui_inspector')==='0')document.documentElement.classList.add('cc-inspector-collapsed');}catch(_){}})();
 </script>
@@ -101116,7 +102403,7 @@ window.MathJax={
 <aside id="sidebar" class="sidebar" aria-label="Sessions">
   <div class="sidebar-head">
     <a class="brand" href="/" aria-label="Clouds Coder">
-      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28"><defs><linearGradient id="ccBrandGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#14b8a6"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#ccBrandGrad)"/><path d="M12.5 11.5 8 16l4.5 4.5M19.5 11.5 24 16l-4.5 4.5M17.4 9.8l-2.8 12.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-mark" aria-hidden="true"><!--cc-logo:web-agent:brand:28--></span>
       <span class="brand-text"><strong data-i18n="app_title">Clouds Coder</strong><small data-i18n="ui_brand_tagline">Coding agent workspace</small></span>
     </a>
     <button id="sidebarCollapseBtn" class="icon-btn ic ic-panel-left" type="button" data-i18n-title="ui_toggle_sidebar" data-i18n-aria="ui_toggle_sidebar" title="Toggle sidebar" aria-label="Toggle sidebar"></button>
@@ -101208,6 +102495,7 @@ window.MathJax={
     </div>
     <div class="composer">
       <div id="askUserCard" class="ask-user-card" style="display:none"></div>
+      <div id="goalBar" class="goal-bar" hidden></div>
       <div id="promptComposerShell" class="composer-shell">
         <div id="ccAttachTray" class="cc-attach-tray" hidden data-i18n-title="ui_attach_hint" title="Attached files upload when you press Send"></div>
         <div class="prompt-wrapper">
@@ -101239,6 +102527,10 @@ window.MathJax={
               </div>
             </div>
             <button id="planModeBtn" class="subtle chip-btn ic ic-plan" type="button" title="Toggle Plan Mode" data-i18n-title="ui_plan_toggle">Plan: Auto</button>
+            <div id="goalDropdown" class="popup-dropdown goal-dropdown" hidden>
+              <button id="goalMenuBtn" class="subtle chip-btn caret ic ic-goal" type="button" aria-haspopup="true">Goal</button>
+              <div id="goalMenu" class="popup-menu popup-menu-wide goal-menu" style="display:none"></div>
+            </div>
           </div>
           <div class="composer-send">
             <div id="ctxLive" class="ctx-live" title="Remaining context budget">
@@ -101461,6 +102753,7 @@ window.MathJax={
 </body>
 </html>
 """
+INDEX_HTML = embed_service_logos(INDEX_HTML)
 
 APP_CSS = r""".ic::before{content:"";display:inline-block;flex:0 0 auto;width:var(--ic-size,16px);height:var(--ic-size,16px);background-color:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;vertical-align:-3px}
 .ic-plus{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
@@ -103071,7 +104364,7 @@ function _deltaEnsureSnapshot(){if(!S.snap||typeof S.snap!=='object')return fals
 function _deltaPushLimited(arr,row,maxCount){if(!Array.isArray(arr))return;if(!row||typeof row!=='object')return;arr.push(row);const maxN=Math.max(20,Number(maxCount)||120);if(arr.length>maxN){arr.splice(0,arr.length-maxN)}}
 function _deltaAdoptAgentRole(data){if(!_deltaEnsureSnapshot())return'';const role=_chatVirtAgentRoleKey(data?.agent_role);if(!role)return'';S.snap.agent_active_role=role;return role}
 function _deltaAppendActivity(type,data,ts){if(!_deltaEnsureSnapshot())return;const d=(data&&typeof data==='object')?data:{};const summary=String(d.summary||d.text||d.name||type||'').trim();if(!summary)return;_deltaPushLimited(S.snap.activity,{ts:Number(ts||Date.now()/1000),type:String(type||''),summary:summary},DELTA_MAX_ACTIVITY)}
-function _deltaAppendConversationRow(row){if(!_deltaEnsureSnapshot())return;_deltaPushLimited(S.snap.conversation_feed,row,DELTA_MAX_FEED)}
+function _deltaAppendConversationRow(row){if(!_deltaEnsureSnapshot()||!row||typeof row!=='object')return;const feed=S.snap.conversation_feed;feed.push(row);let extra=feed.length-Math.max(20,Number(DELTA_MAX_FEED)||120);/* Trim the oldest rows first and the user's own messages last. */for(let i=0;i<feed.length&&extra>0;){if(feed[i]&&feed[i].user_input){i+=1;continue}feed.splice(i,1);extra-=1}if(extra>0)feed.splice(0,extra)}
 function _deltaRemoveSchedulerQueued(queueId=0,text=''){
   if(!_deltaEnsureSnapshot())return 0;
   const qid=Number(queueId||0);
@@ -103322,6 +104615,7 @@ function _deltaApplyRuntimeEvent(evt){
       text=String(data.data.body||'');
     }
     const msgRow={role:role,text:text,ts:ts,type:rowType};
+    if(role==='user'&&data.user_input)msgRow.user_input=true;
     if(data&&typeof data==='object'&&data.data&&typeof data.data==='object')msgRow.data={...data.data};
     if(rowType==='scheduler_queued'){
       msgRow.scheduler_status=schedulerStatus||'queued';
@@ -105586,6 +106880,8 @@ function _chatVirtBuildMessageNode(m){
       else if(m.type==='upload'&&m.data)kind='upload';
       else if(m.type==='command'&&m.data)kind='command';
       else if(m.type==='web_search'&&m.data)kind='web_search';
+      else if(m.type==='goal'&&m.data)kind='goal';
+      else if(m.type==='slash_command'&&m.data)kind='slash_command';
       else if(parsedWebSearchText)kind='web_search';
   else if(m.type==='live_thinking')kind='live_thinking';
   else if(m.type==='live_response')kind='live_response';
@@ -105815,6 +107111,16 @@ function _chatVirtBuildMessageNode(m){
         d.innerHTML=_chatVirtToolPlanHtml(tools,rolePill);
         return d;
       }
+  if(kind==='slash_command'){
+    d.innerHTML=_slashCommandCardHtml(m.data);
+    d.setAttribute('data-math-request',`${String(m._vk||'')}:slash`);
+    return d;
+  }
+  if(kind==='goal'){
+    d.innerHTML=_goalCardHtml(m.data);
+    d.setAttribute('data-math-request',`${String(m._vk||'')}:goal`);
+    return d;
+  }
   if(kind==='web_search'){
     const info=(m&&typeof m.data==='object'&&Object.keys(m.data||{}).length)?m.data:(parsedWebSearchText||{});
     const phase=String(info.phase||'').trim();
@@ -106724,7 +108030,7 @@ function _opsTailSignature(rows,count,mapper){const arr=Array.isArray(rows)?rows
 function fmtCompactAge(ts){const n=Number(ts||0);if(!n)return '';const secs=Math.max(0,Math.floor(Date.now()/1000-n));if(secs<2)return t('compact_just_now');if(secs<60)return secs+'s '+t('compact_ago');const mins=Math.floor(secs/60);if(mins<60)return mins+'m '+t('compact_ago');const hrs=Math.floor(mins/60);if(hrs<24)return hrs+'h '+t('compact_ago');return Math.floor(hrs/24)+'d '+t('compact_ago');}
 function fmtLastCompact(snap){const reason=snap?.last_compact_reason||'';if(!reason)return '-';const age=fmtCompactAge(snap?.last_compact_ts);return age?(reason+' · '+age):reason;}
 function answerAskUser(text){const val=String(text||'').trim();if(!val||!S.activeId)return;const promptEl=E('prompt');if(promptEl){promptEl.value=val;}sendMessage();}
-function renderAskUserCard(){const card=E('askUserCard');if(!card)return;const pq=S.snap?.pending_user_question;const show=!S.snap?.running&&pq&&String(pq.question||'').trim();if(!show){if(card.style.display!=='none'){card.style.display='none';card.innerHTML='';}return;}const q=String(pq.question||'').trim();const opts=Array.isArray(pq.options)?pq.options.filter(o=>String(o||'').trim()):[];const allowFree=pq.allow_free_text!==false;const role=String(pq.role||'agent');const roleLabel=role&&role!=='agent'?_chatVirtAgentRoleLabel(role):'';let btns='';if(opts.length){btns='<div class="ask-user-options">'+opts.map((o,i)=>`<button type="button" class="ask-user-opt" data-ask-idx="${i}">${esc(String(o))}</button>`).join('')+'</div>';}const hint=allowFree?esc(t('ask_user_free_hint')):esc(t('ask_user_pick_hint'));const html=`<div class="ask-user-head"><span class="ask-user-badge">${esc(t('ask_user_title'))}</span>${roleLabel?`<span class="ask-user-role">${esc(roleLabel)}</span>`:''}</div><div class="ask-user-q">${esc(q)}</div>${btns}<div class="ask-user-hint">${hint}</div>`;if(card.innerHTML!==html){card.innerHTML=html;card.querySelectorAll('.ask-user-opt').forEach(b=>{b.addEventListener('click',()=>{const idx=parseInt(b.getAttribute('data-ask-idx')||'-1',10);if(idx>=0&&idx<opts.length)answerAskUser(opts[idx]);});});}card.style.display='';}
+function renderAskUserCard(){const card=E('askUserCard');if(!card)return;const pq=S.snap?.pending_user_question;const show=!S.snap?.running&&pq&&String(pq.question||'').trim();if(!show){if(card.style.display!=='none'){card.style.display='none';card.innerHTML='';}return;}const q=String(pq.question||'').trim();const _ov=o=>(o&&typeof o==='object')?String(o.value||o.label||''):String(o||'');const _ol=o=>(o&&typeof o==='object')?String(o.label||o.value||''):String(o||'');const opts=Array.isArray(pq.options)?pq.options.filter(o=>_ov(o).trim()):[];const allowFree=pq.allow_free_text!==false;const role=String(pq.role||'agent');const roleLabel=role&&role!=='agent'?_chatVirtAgentRoleLabel(role):'';let btns='';if(opts.length){btns='<div class="ask-user-options">'+opts.map((o,i)=>`<button type="button" class="ask-user-opt" data-ask-idx="${i}"${o&&typeof o==='object'&&o.description?` title="${esc(String(o.description))}"`:''}>${esc(_ol(o))}</button>`).join('')+'</div>';}const hint=allowFree?esc(t('ask_user_free_hint')):esc(t('ask_user_pick_hint'));const html=`<div class="ask-user-head"><span class="ask-user-badge">${esc(t('ask_user_title'))}</span>${roleLabel?`<span class="ask-user-role">${esc(roleLabel)}</span>`:''}</div><div class="ask-user-q">${esc(q)}</div>${btns}<div class="ask-user-hint">${hint}</div>`;if(card.innerHTML!==html){card.innerHTML=html;card.querySelectorAll('.ask-user-opt').forEach(b=>{b.addEventListener('click',()=>{const idx=parseInt(b.getAttribute('data-ask-idx')||'-1',10);if(idx>=0&&idx<opts.length)answerAskUser(_ov(opts[idx]));});});}card.style.display='';}
 function modelTokenBudgetText(task=false){const row=S.snap?.model_token_budget||{},used=Number(task?row.task_used:row.used)||0,limit=Number(task?row.task_limit:row.run_limit)||0;return `${used.toLocaleString()} / ${limit>0?limit.toLocaleString():'∞'}`}
 function renderRuntimeStatus(){const uiState=S.staticMode?(S.frozen?'static':'live'):'live';const boolWord=v=>t(v?'state_on':'state_off');const activeRole=String(S.snap?.agent_active_role||'').trim();const activeRoleLabel=activeRole?_chatVirtAgentRoleLabel(activeRole):'-';const _awaitingUser=!S.snap?.running&&S.snap?.pending_user_question&&String(S.snap?.pending_user_question?.question||'').trim();const _submission=_reconcileSubmissionState(S.activeId,S.snap);const _stateVal=S.snap?.running?t('running'):(S.snap?.scheduler_starting?t('starting'):(_submission?_submissionStatusLabel(_submission):(_awaitingUser?t('rt_awaiting_user'):t('idle'))));const _stateTone=_awaitingUser&&!_submission?'state-awaiting':((S.snap?.running||S.snap?.scheduler_starting||_submission)?'state-running':'state-idle');const runtimeItems=[{label:t('rt_session'),value:S.snap?.id||'-',mono:true},{label:t('rt_model'),value:S.snap?.model||'-',mono:true},{label:t('rt_thinking'),value:boolWord(S.snap?.thinking)},{label:t('rt_thinking_stream'),value:boolWord(S.snap?.thinking_stream)},{label:t('rt_response_stream'),value:boolWord(S.snap?.response_stream)},{label:t('rt_mode'),value:S.snap?.execution_mode||S.config?.execution_mode||'sync'},{label:t('rt_active_agent'),value:activeRoleLabel},{label:t('rt_blackboard'),value:S.snap?.blackboard?.status||'-'},{label:t('rt_task'),value:S.snap?.blackboard?.task_profile?.task_type||'-'},{label:t('rt_complexity'),value:S.snap?.blackboard?.task_profile?.complexity||'-'},{label:t('rt_judgement'),value:S.snap?.blackboard?.manager_judgement?.progress||'-'},{label:t('rt_budget'),value:S.snap?.blackboard?.task_profile?.round_budget??'-'},{label:t('rt_remaining'),value:S.snap?.blackboard?.manager_judgement?.remaining_rounds??'-'},{label:t('rt_blackboard_cycles'),value:S.snap?.blackboard?.manager_cycles??'-'},{label:t('rt_round_limit'),value:S.snap?.max_agent_rounds||'-'},{label:t('rt_round'),value:S.snap?.agent_round_index??'-'},{label:t('rt_phase'),value:S.snap?.agent_phase||t('idle')},{label:t('rt_queued_inputs'),value:S.snap?.queued_user_inputs_count??0},{label:t('rt_run_timeout'),value:`${S.snap?.max_run_seconds??'-'}s`},{label:t('rt_ctx_used'),value:S.snap?.context_tokens_estimate??'-'},{label:t('rt_ctx_limit'),value:S.snap?.context_effective_token_limit||S.snap?.context_token_upper_bound||'-'},{label:t('rt_ctx_mode'),value:t(S.snap?.context_token_limit_locked?'rt_manual_lock':'rt_adaptive')},{label:t('rt_ctx_left'),value:formatContextLeft(S.snap)},{label:t('rt_truncation'),value:S.snap?.truncation_count||0},{label:t('rt_trunc_retry'),value:S.snap?.live_truncation_attempts||0},{label:t('rt_trunc_tokens'),value:S.snap?.live_truncation_tokens||0},{label:t('rt_archive'),value:S.snap?.compact_segments_count||0},{label:'完整归档记录',value:S.snap?.full_history_records||0},{label:'累计 Token / 总配额',value:modelTokenBudgetText()},{label:'步骤 Token / 配额',value:modelTokenBudgetText(true)},{label:'输入缓存命中',value:S.snap?.model_token_budget?.cache?.reported_calls?`${(100*Number(S.snap.model_token_budget.cache.hit_ratio||0)).toFixed(1)}%`:'未知'},{label:t('rt_last_compact'),value:fmtLastCompact(S.snap)},{label:t('rt_ollama'),value:S.snap?.ollama_base_url||'-',mono:true,wide:true},{label:t('rt_files'),value:S.snap?.session_files_root||'-',mono:true,wide:true},{label:t('rt_ui_mode'),value:uiState},{label:t('rt_state'),value:_stateVal,tone:_stateTone}];setHtmlIfChanged('status',runtimeItems.map(item=>_runtimePillHtml(item.label,item.value,item)).join('')+agentContextChipsHtml(S.snap),'runtimeStatus')}
 function renderPlanLevelControls(){const _pmBtn=E('planModeBtn');if(_pmBtn){const _pm=S.snap?.plan_mode_preference||'auto';setTextIfChanged(_pmBtn,ccPlanModeLabel(_pm))}updateLevelBtn(S.snap?.user_task_level||0)}
@@ -106753,7 +108059,7 @@ function renderUserProcesses(){const host=E('userProcesses');if(!host)return;con
 async function refreshUserProcesses(force=false){if(USER_PROCESS_STATE.inFlight)return;if(!force&&Date.now()-Number(USER_PROCESS_STATE.lastLoadedAt||0)<1800)return;USER_PROCESS_STATE.inFlight=true;try{const out=await api('/api/processes?limit=100');USER_PROCESS_STATE.rows=Array.isArray(out.processes)?out.processes:[];USER_PROCESS_STATE.counts=out.counts||{};USER_PROCESS_STATE.lastLoadedAt=Date.now();if(USER_PROCESS_STATE.detailId&&!USER_PROCESS_STATE.rows.some(row=>String(row.id||'')===USER_PROCESS_STATE.detailId)){USER_PROCESS_STATE.detailId='';USER_PROCESS_STATE.detail=null}renderUserProcesses()}finally{USER_PROCESS_STATE.inFlight=false}}
 async function loadUserProcessDetail(id){const key=String(id||'');if(!key)return;if(USER_PROCESS_STATE.detailId===key){USER_PROCESS_STATE.detailId='';USER_PROCESS_STATE.detail=null;renderUserProcesses();return}const out=await api('/api/processes/'+encodeURIComponent(key));USER_PROCESS_STATE.detailId=key;USER_PROCESS_STATE.detail=out.process||null;renderUserProcesses()}
 async function stopUserProcess(id){const key=String(id||'');if(!key||!confirm('确定停止后台进程 '+key+' 吗？'))return;await api('/api/processes/'+encodeURIComponent(key)+'/stop',{method:'POST',body:JSON.stringify({reason:'user requested from process panel'})});await refreshUserProcesses(true)}
-function renderBoardsOptimized(){const ops=S.snap?.operations||[];renderRuntimeStatus();renderAskUserCard();renderCtxLive(S.snap);renderPlanLevelControls();_renderBridgeSyncFromSnapshot(S.snap||{});renderTodoTaskPanels();renderUserProcesses();refreshUserProcesses(false).catch(()=>{});renderActivityPanel();renderCommandsPanel(ops);renderDiffsPanel(ops);renderCatalogPanel();renderFilesPanelFromBoards(ops);renderUploadList();renderDownloadLinks();renderSkillsEntryLink()}
+function renderBoardsOptimized(){const ops=S.snap?.operations||[];renderRuntimeStatus();renderAskUserCard();renderGoalBar();renderGoalChip();renderCtxLive(S.snap);renderPlanLevelControls();_renderBridgeSyncFromSnapshot(S.snap||{});renderTodoTaskPanels();renderUserProcesses();refreshUserProcesses(false).catch(()=>{});renderActivityPanel();renderCommandsPanel(ops);renderDiffsPanel(ops);renderCatalogPanel();renderFilesPanelFromBoards(ops);renderUploadList();renderDownloadLinks();renderSkillsEntryLink()}
 function renderBoards(){renderBoardsOptimized();return;const uiState=S.staticMode?(S.frozen?'static':'live'):'live';const boolWord=v=>t(v?'state_on':'state_off');const activeRole=String(S.snap?.agent_active_role||'').trim();const activeRoleLabel=activeRole?_chatVirtAgentRoleLabel(activeRole):'-';const runtimeItems=[{label:t('rt_session'),value:S.snap?.id||'-',mono:true},{label:t('rt_model'),value:S.snap?.model||'-',mono:true},{label:t('rt_thinking'),value:boolWord(S.snap?.thinking)},{label:t('rt_thinking_stream'),value:boolWord(S.snap?.thinking_stream)},{label:t('rt_response_stream'),value:boolWord(S.snap?.response_stream)},{label:t('rt_mode'),value:S.snap?.execution_mode||S.config?.execution_mode||'sync'},{label:t('rt_active_agent'),value:activeRoleLabel},{label:t('rt_blackboard'),value:S.snap?.blackboard?.status||'-'},{label:t('rt_task'),value:S.snap?.blackboard?.task_profile?.task_type||'-'},{label:t('rt_complexity'),value:S.snap?.blackboard?.task_profile?.complexity||'-'},{label:t('rt_judgement'),value:S.snap?.blackboard?.manager_judgement?.progress||'-'},{label:t('rt_budget'),value:S.snap?.blackboard?.task_profile?.round_budget??'-'},{label:t('rt_remaining'),value:S.snap?.blackboard?.manager_judgement?.remaining_rounds??'-'},{label:t('rt_blackboard_cycles'),value:S.snap?.blackboard?.manager_cycles??'-'},{label:t('rt_round_limit'),value:S.snap?.max_agent_rounds||'-'},{label:t('rt_round'),value:S.snap?.agent_round_index??'-'},{label:t('rt_phase'),value:S.snap?.agent_phase||t('idle')},{label:t('rt_queued_inputs'),value:S.snap?.queued_user_inputs_count??0},{label:t('rt_run_timeout'),value:`${S.snap?.max_run_seconds??'-'}s`},{label:t('rt_ctx_used'),value:S.snap?.context_tokens_estimate??'-'},{label:t('rt_ctx_limit'),value:S.snap?.context_effective_token_limit||S.snap?.context_token_upper_bound||'-'},{label:t('rt_ctx_mode'),value:t(S.snap?.context_token_limit_locked?'rt_manual_lock':'rt_adaptive')},{label:t('rt_ctx_left'),value:formatContextLeft(S.snap)},{label:t('rt_truncation'),value:S.snap?.truncation_count||0},{label:t('rt_trunc_retry'),value:S.snap?.live_truncation_attempts||0},{label:t('rt_trunc_tokens'),value:S.snap?.live_truncation_tokens||0},{label:t('rt_archive'),value:S.snap?.compact_segments_count||0},{label:'完整归档记录',value:S.snap?.full_history_records||0},{label:'累计 Token / 总配额',value:modelTokenBudgetText()},{label:'步骤 Token / 配额',value:modelTokenBudgetText(true)},{label:'输入缓存命中',value:S.snap?.model_token_budget?.cache?.reported_calls?`${(100*Number(S.snap.model_token_budget.cache.hit_ratio||0)).toFixed(1)}%`:'未知'},{label:t('rt_last_compact'),value:fmtLastCompact(S.snap)},{label:t('rt_ollama'),value:S.snap?.ollama_base_url||'-',mono:true,wide:true},{label:t('rt_files'),value:S.snap?.session_files_root||'-',mono:true,wide:true},{label:t('rt_ui_mode'),value:uiState},{label:t('rt_state'),value:S.snap?.running?t('running'):t('idle'),tone:S.snap?.running?'state-running':'state-idle'}];E('status').innerHTML=runtimeItems.map(item=>_runtimePillHtml(item.label,item.value,item)).join('')+agentContextChipsHtml(S.snap);
 renderCtxLive(S.snap);
 const _pmBtn=E('planModeBtn');if(_pmBtn){const _pm=S.snap?.plan_mode_preference||'auto';_pmBtn.textContent=ccPlanModeLabel(_pm)}
@@ -106790,6 +108096,39 @@ function _normalizeModelCatalog(cat){const src=(cat&&typeof cat==='object')?cat:
 function _modelNameFromSelection(selection){const raw=String(selection||'').trim();if(!raw)return'';if(raw.includes('::')){const parts=raw.split('::',2);return String(parts[1]||parts[0]||'').trim()}return raw}
 function applyModelCatalog(cat){const norm=_normalizeModelCatalog(cat);const hasCat=!!(norm.options.length||norm.models.length||norm.selected);if(!hasCat)return false;S.modelOptions=norm.options;S.models=norm.models;S.config=S.config||{};if(norm.selected){S.config.model=norm.selected}else if(!String(S.config.model||'').trim()){const first=(norm.options[0]?.selection||norm.models[0]||'').trim();if(first)S.config.model=first}if(norm.thinking!==null)S.config.thinking=!!norm.thinking;if(norm.response_stream!==null)S.config.response_stream=!!norm.response_stream;renderModelControls();return true}
 function renderModelControls(){const sel=E('modelSelect');if(!sel)return;const active=document.activeElement===sel;const opts=S.modelOptions||[];const parts=[];if(opts.length){for(const it of opts){parts.push(`<option value=\"${esc(it.selection)}\">${esc(it.label||it.selection)}</option>`)}}else{const models=S.models||[];if(!models.length&&S.config?.model){parts.push(`<option value=\"${esc(S.config.model)}\">${esc(S.config.model)}</option>`)}for(const m of models){parts.push(`<option value=\"${esc(m)}\">${esc(m)}</option>`)}}const selected=String(S.config?.model||'').trim();let html=parts.join('');if(selected&&!parts.some(p=>p.includes(`value=\"${esc(selected)}\"`))){html+=`<option value=\"${esc(selected)}\">${esc(selected)}</option>`}setHtmlIfChanged('modelSelect',html,'modelSelect');if(selected&&sel.value!==selected&&!active)sel.value=selected}
+const CC_ACTIVE_SESSION_KEY='cc_active_session';
+function _rememberActiveSession(id){
+  const sid=String(id||'').trim();
+  if(!sid)return;
+  // sessionStorage keeps each tab on its own session across reloads;
+  // localStorage lets a new tab open the session viewed last.
+  try{sessionStorage.setItem(CC_ACTIVE_SESSION_KEY,sid)}catch(_){}
+  try{localStorage.setItem(CC_ACTIVE_SESSION_KEY,sid)}catch(_){}
+}
+function _rememberedSessionId(){
+  let sid='';
+  try{sid=String(sessionStorage.getItem(CC_ACTIVE_SESSION_KEY)||'')}catch(_){}
+  if(!sid){try{sid=String(localStorage.getItem(CC_ACTIVE_SESSION_KEY)||'')}catch(_){}}
+  return sid.trim();
+}
+async function _restoreRememberedSession(){
+  const sid=_rememberedSessionId();
+  if(!sid)return null;
+  const row=S.sessionById.get(sid)||(Array.isArray(S.sessions)?S.sessions.find(item=>String(item?.id||'')===sid):null);
+  if(row)return {id:sid,snapshot:null};
+  // Older than the loaded catalog page, or hidden by a search: ask for it
+  // directly.  A deleted or foreign session fails here and falls back.
+  try{
+    const snap=await api('/api/sessions/'+encodeURIComponent(sid)+'?lite=1');
+    if(snap&&String(snap.id||'')===sid){
+      // Show it in the sidebar too; the catalog merge drops duplicates later.
+      const listed={id:sid,title:String(snap.title||sid),title_origin:String(snap.title_origin||''),running:!!snap.running,updated_at:Number(snap.updated_at||0),created_at:Number(snap.created_at||0),message_count:Math.max(0,Number(snap.message_count||0)),ui_language:String(snap.ui_language||'')};
+      S.sessions=mergeSessionRows(S.sessions,[listed],{append:true});
+      return {id:sid,snapshot:snap};
+    }
+  }catch(_){}
+  return null;
+}
 async function refreshSessions(opt={}){
   const useProvidedCfg=Object.prototype.hasOwnProperty.call(opt,'statsConfig');
   const useProvidedRows=Object.prototype.hasOwnProperty.call(opt,'sessions');
@@ -106805,9 +108144,17 @@ async function refreshSessions(opt={}){
   if(sig!==S.lastSessionsSig){S.lastSessionsSig=sig;renderSessions()}
   renderStats();
   let selectedId='';
-  if(!S.activeId&&S.sessions.length&&autoSelect){
-    selectedId=String(S.sessions[0]?.id||'').trim();
-    if(selectedId)await selectSession(selectedId,opt.selectOptions||{});
+  if(!S.activeId&&autoSelect){
+    // On the first load, reopen the session this tab was showing before the
+    // reload; the first session in the list is only the fallback.
+    const restore=!S.sessionsReady?await _restoreRememberedSession():null;
+    if(restore&&!S.activeId){
+      selectedId=restore.id;
+      await selectSession(selectedId,restore.snapshot?{...(opt.selectOptions||{}),initialSnapshot:restore.snapshot}:(opt.selectOptions||{}));
+    }else if(!S.activeId&&S.sessions.length){
+      selectedId=String(S.sessions[0]?.id||'').trim();
+      if(selectedId)await selectSession(selectedId,opt.selectOptions||{});
+    }
   }
   // The welcome panel may show for "no session" only after the catalog has
   // loaded and the last session had its chance to be restored.
@@ -107147,6 +108494,7 @@ async function selectSession(id,opt={}){
   const catalogRow=S.sessionById.get(String(id||''))||(Array.isArray(S.sessions)?S.sessions.find(row=>String(row?.id||'')===String(id||'')):null)||{id};
   const initialSnapshot=(opt.initialSnapshot&&typeof opt.initialSnapshot==='object')?opt.initialSnapshot:_initialSessionSnapshot(catalogRow);
   S.activeId=id;
+  _rememberActiveSession(id);
   if(initialSnapshot)S.snap=initialSnapshot;
   S.frozen=false;
   S.lastEventSeq=0;
@@ -107222,7 +108570,7 @@ async function deleteSession(){if(!S.activeId){showError(t('select_session_first
 async function applyModel(){const sel=E('modelSelect');const btn=E('applyModelBtn');const model=sel?.value||'';if(!model){showError(t('no_model_selected'));return}if(S.staticMode&&S.frozen)resumeAutoUpdates();S.config=S.config||{};const prevModel=String(S.config.model||'');const prevSnapModel=String(S.snap?.model||'');const prevSnapCatalog=(S.snap&&typeof S.snap==='object')?S.snap.llm_model_catalog:undefined;try{S.config.model=model;if(S.snap&&typeof S.snap==='object'){S.snap.model=_modelNameFromSelection(model)||S.snap.model;if(!S.snap.llm_model_catalog||typeof S.snap.llm_model_catalog!=='object')S.snap.llm_model_catalog={};S.snap.llm_model_catalog.selected=model}renderModelControls();renderStats();if(S.snap)renderBoards();if(sel)sel.disabled=true;if(btn)btn.disabled=true;const path=S.activeId?('/api/sessions/'+S.activeId+'/config/model'):'/api/config/model';const changed=await api(path,{method:'POST',body:JSON.stringify({selection:model,model})});if(changed?.note)showError(changed.note);else showError('');if(!applyModelCatalog(changed)){const cat=await loadModelCatalog();if(!applyModelCatalog(cat)){S.config.model=String(changed?.selected||model||'').trim();renderModelControls()}}if(S.snap&&typeof S.snap==='object'){const selected=String(S.config?.model||model||'').trim();const modelName=_modelNameFromSelection(selected);if(modelName)S.snap.model=modelName;if(changed&&typeof changed==='object')S.snap.llm_model_catalog=changed;renderBoards()}scheduleSnapshot({forceFull:true,delayMs:40,allowWhenFrozen:true})}catch(err){S.config.model=prevModel;if(S.snap&&typeof S.snap==='object'){if(prevSnapModel)S.snap.model=prevSnapModel;if(prevSnapCatalog!==undefined)S.snap.llm_model_catalog=prevSnapCatalog;renderBoards()}renderModelControls();renderStats();showError(err.message||String(err))}finally{if(sel)sel.disabled=false;if(btn)btn.disabled=false}}
 
 async function uploadLlmConfigFile(file){try{if(!S.activeId){showError(t('select_session_first'));return}if(!file){return}const arr=await file.arrayBuffer();const payload={filename:'LLM.config.json',mime:file.type||'application/json',content_b64:ab2b64(arr)};const out=await api('/api/sessions/'+S.activeId+'/uploads',{method:'POST',body:JSON.stringify(payload)});const note=String(out?.note||out?.model_catalog?.note||'').trim();if(!out?.model_catalog){showError(t('config_uploaded_no_profiles'));}else{showError(note||'');const modal=E('llmConfigModal');if(modal)modal.style.display='none'}const cat=out?.model_catalog||await loadModelCatalog();if(!applyModelCatalog(cat)){renderModelControls()}await refreshSnapshot({forceFull:true,allowWhenFrozen:true})}catch(err){showError(err.message||String(err))}}
-async function sendMessage(){showError('');const promptEl=E('prompt');const promptText=promptEl.value.trim();const sessionId=String(S.activeId||'').trim();if(!promptText||!sessionId)return;if(S.staticMode&&S.frozen)resumeAutoUpdates();_setSubmissionState(sessionId,'submitting');promptEl.value='';try{const configuredWait=Number(S.config?.chat_upload_frontend_wait_ms);const handoffWait=Number.isFinite(configuredWait)?Math.max(0,Math.min(5000,configuredWait)):CHAT_UPLOAD_HANDOFF_WAIT_MS;const uploadWait=await waitForPendingUploads(handoffWait);if(uploadWait&&!uploadWait.ok&&(uploadWait.timeout||uploadWait.error)){showError(uploadWait.timeout?'上传仍在后台处理；任务已先提交，文件完成后会出现在工作区。':`上传继续在后台处理：${uploadWait.error.message||uploadWait.error}`)}const out=await api('/api/sessions/'+sessionId+'/message',{method:'POST',body:JSON.stringify({content:promptText})});_submissionStateFromAck(sessionId,out);S.lastDeltaTs=Date.now();if(String(S.activeId||'')===sessionId)scheduleSnapshot({forceFull:false,delayMs:40,allowWhenFrozen:true});scheduleSessionPoll(true);if(out&&out.queued&&!out.scheduler_started&&!out.deferred_start&&!out.live_input){const pos=Number(out.queue_position||0);const size=Number(out.queue_size||0);showError(`${t('event_scheduler_queued_title')}${pos?` · ${t('event_scheduler_queue_position')} ${pos}${size?`/${size}`:''}`:''}`)}}catch(err){_setSubmissionState(sessionId,'failed',{error:String(err?.message||err||'')});if(String(S.activeId||'')===sessionId&&!promptEl.value.trim())promptEl.value=promptText;showError(err.message||String(err))}}
+async function sendMessage(){showError('');const promptEl=E('prompt');const promptText=promptEl.value.trim();const sessionId=String(S.activeId||'').trim();if(!promptText||!sessionId)return;if(S.staticMode&&S.frozen)resumeAutoUpdates();_setSubmissionState(sessionId,'submitting');promptEl.value='';try{const configuredWait=Number(S.config?.chat_upload_frontend_wait_ms);const handoffWait=Number.isFinite(configuredWait)?Math.max(0,Math.min(5000,configuredWait)):CHAT_UPLOAD_HANDOFF_WAIT_MS;const uploadWait=await waitForPendingUploads(handoffWait);if(uploadWait&&!uploadWait.ok&&(uploadWait.timeout||uploadWait.error)){showError(uploadWait.timeout?'上传仍在后台处理；任务已先提交，文件完成后会出现在工作区。':`上传继续在后台处理：${uploadWait.error.message||uploadWait.error}`)}const out=await api('/api/sessions/'+sessionId+'/message',{method:'POST',body:JSON.stringify({content:promptText})});_submissionStateFromAck(sessionId,out);if(out&&(out.goal_command||out.slash_command)&&!out.running&&!out.queued&&!out.live_input&&!out.deferred_start&&!out.task_submitted&&S.submissionBySession)S.submissionBySession.delete(sessionId);if(out&&out.slash_command==='plan'&&S.snap){S.snap.plan_mode_preference=String(out.plan_mode||S.snap.plan_mode_preference||'auto');renderPlanLevelControls()}renderGoalChip();S.lastDeltaTs=Date.now();if(String(S.activeId||'')===sessionId)scheduleSnapshot({forceFull:false,delayMs:40,allowWhenFrozen:true});scheduleSessionPoll(true);if(out&&out.queued&&!out.scheduler_started&&!out.deferred_start&&!out.live_input){const pos=Number(out.queue_position||0);const size=Number(out.queue_size||0);showError(`${t('event_scheduler_queued_title')}${pos?` · ${t('event_scheduler_queue_position')} ${pos}${size?`/${size}`:''}`:''}`)}}catch(err){_setSubmissionState(sessionId,'failed',{error:String(err?.message||err||'')});if(String(S.activeId||'')===sessionId&&!promptEl.value.trim())promptEl.value=promptText;showError(err.message||String(err))}}
 async function interruptRun(){if(!S.activeId)return;if(S.staticMode&&S.frozen)resumeAutoUpdates();const sessionId=String(S.activeId||'');await api('/api/sessions/'+sessionId+'/interrupt',{method:'POST'});_setSubmissionState(sessionId,'complete');S.lastDeltaTs=Date.now();if(!S.es||S.es.readyState===2){scheduleSnapshot({forceFull:false,delayMs:140,allowWhenFrozen:true})}}
 async function compactNow(){if(!S.activeId)return;if(S.staticMode&&S.frozen)resumeAutoUpdates();await api('/api/sessions/'+S.activeId+'/compact',{method:'POST'});S.lastDeltaTs=Date.now();scheduleCompactRefreshBurst(COMPACT_AUTO_REFRESH_COUNT);if(!S.es||S.es.readyState===2){scheduleSnapshot({forceFull:false,delayMs:180,allowWhenFrozen:true})}}
 async function clearStaleTodos(){if(!S.activeId){showError(t('select_session_first'));return}if(S.staticMode&&S.frozen)resumeAutoUpdates();await api('/api/sessions/'+S.activeId+'/todos/clear-stale',{method:'POST'});S.lastDeltaTs=Date.now();if(!S.es||S.es.readyState===2){scheduleSnapshot({forceFull:false,delayMs:160,allowWhenFrozen:true})}}
@@ -107726,6 +109074,162 @@ applyMainI18n=function(){const out=_ccOrigApplyMainI18n.apply(this,arguments);tr
 window.addEventListener('DOMContentLoaded',()=>{try{ccBindShell()}catch(err){console.error('cc shell init failed',err)}});
 """
 
+APP_JS += r"""
+/* goal mode: status bar above the composer and cards in the conversation */
+Object.assign(I18N['en'],{goal_label:'Goal',goal_st_active:'Active',goal_st_paused:'Paused',goal_st_complete:'Achieved',goal_st_impossible:'Not possible',goal_st_budget_limited:'Budget used up',goal_st_cleared:'Cleared',goal_evaluating:'Checking the condition',goal_turn:'turn {n}/{max}',goal_tokens:'{n} tokens',goal_pause:'Pause',goal_resume:'Resume',goal_clear:'Clear',goal_reason:'Evaluator',goal_next:'Next step',goal_condition:'Condition',goal_ph_set:'Goal set',goal_ph_continue:'Goal not met yet',goal_ph_complete:'Goal achieved',goal_ph_impossible:'Goal judged impossible',goal_ph_budget_limited:'Goal budget used up',goal_ph_paused:'Goal paused',goal_ph_pause:'Goal paused',goal_ph_resume:'Goal resumed',goal_ph_clear:'Goal cleared',goal_ph_waiting:'Goal waiting for you',goal_ph_deferred:'Goal continues after your message',goal_ph_status:'Goal status',goal_ph_error:'Goal command not applied',goal_next_turn:'next: turn {n}',goal_hint:'Type /goal <condition> to set a goal; /goal pause, /goal resume, /goal clear'});
+Object.assign(I18N['zh-CN'],{goal_label:'目标',goal_st_active:'进行中',goal_st_paused:'已暂停',goal_st_complete:'已达成',goal_st_impossible:'无法达成',goal_st_budget_limited:'预算用尽',goal_st_cleared:'已清除',goal_evaluating:'正在检查完成条件',goal_turn:'第 {n}/{max} 轮',goal_tokens:'{n} tokens',goal_pause:'暂停',goal_resume:'继续',goal_clear:'清除',goal_reason:'评估',goal_next:'下一步',goal_condition:'完成条件',goal_ph_set:'已设定目标',goal_ph_continue:'目标尚未达成',goal_ph_complete:'目标已达成',goal_ph_impossible:'目标被判定为无法达成',goal_ph_budget_limited:'目标预算已用尽',goal_ph_paused:'目标已暂停',goal_ph_pause:'目标已暂停',goal_ph_resume:'目标已继续',goal_ph_clear:'目标已清除',goal_ph_waiting:'目标等待你的回复',goal_ph_deferred:'处理完你的新消息后继续目标',goal_ph_status:'目标状态',goal_ph_error:'目标命令未生效',goal_next_turn:'接下来：第 {n} 轮',goal_hint:'输入 /goal <完成条件> 设定目标；/goal pause、/goal resume、/goal clear'});
+Object.assign(I18N['zh-TW'],{goal_label:'目標',goal_st_active:'進行中',goal_st_paused:'已暫停',goal_st_complete:'已達成',goal_st_impossible:'無法達成',goal_st_budget_limited:'預算用盡',goal_st_cleared:'已清除',goal_evaluating:'正在檢查完成條件',goal_turn:'第 {n}/{max} 輪',goal_tokens:'{n} tokens',goal_pause:'暫停',goal_resume:'繼續',goal_clear:'清除',goal_reason:'評估',goal_next:'下一步',goal_condition:'完成條件',goal_ph_set:'已設定目標',goal_ph_continue:'目標尚未達成',goal_ph_complete:'目標已達成',goal_ph_impossible:'目標被判定為無法達成',goal_ph_budget_limited:'目標預算已用盡',goal_ph_paused:'目標已暫停',goal_ph_pause:'目標已暫停',goal_ph_resume:'目標已繼續',goal_ph_clear:'目標已清除',goal_ph_waiting:'目標等待你的回覆',goal_ph_deferred:'處理完你的新訊息後繼續目標',goal_ph_status:'目標狀態',goal_ph_error:'目標指令未生效',goal_next_turn:'接下來：第 {n} 輪',goal_hint:'輸入 /goal <完成條件> 設定目標；/goal pause、/goal resume、/goal clear'});
+Object.assign(I18N['ja'],{goal_label:'ゴール',goal_st_active:'実行中',goal_st_paused:'一時停止',goal_st_complete:'達成',goal_st_impossible:'達成不可',goal_st_budget_limited:'予算切れ',goal_st_cleared:'解除済み',goal_evaluating:'完了条件を確認中',goal_turn:'{n}/{max} ターン',goal_tokens:'{n} トークン',goal_pause:'一時停止',goal_resume:'再開',goal_clear:'解除',goal_reason:'評価',goal_next:'次の手順',goal_condition:'完了条件',goal_ph_set:'ゴールを設定しました',goal_ph_continue:'ゴールはまだ未達成です',goal_ph_complete:'ゴールを達成しました',goal_ph_impossible:'ゴールは達成不可と判定されました',goal_ph_budget_limited:'ゴールの予算を使い切りました',goal_ph_paused:'ゴールを一時停止しました',goal_ph_pause:'ゴールを一時停止しました',goal_ph_resume:'ゴールを再開しました',goal_ph_clear:'ゴールを解除しました',goal_ph_waiting:'ゴールはあなたの返答を待っています',goal_ph_deferred:'新しいメッセージの後でゴールを続けます',goal_ph_status:'ゴールの状態',goal_ph_error:'ゴールのコマンドは適用されませんでした',goal_next_turn:'次：{n} ターン目',goal_hint:'/goal <完了条件> でゴールを設定、/goal pause・/goal resume・/goal clear'});
+function _goalFmtDuration(sec){const s=Math.max(0,Math.round(Number(sec)||0));if(s<60)return s+'s';const m=Math.floor(s/60);if(m<60)return m+'m';return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'}
+function _goalFmtTokens(n){const v=Math.max(0,Number(n)||0);if(v>=1e6)return (v/1e6).toFixed(v>=1e7?0:1)+'M';if(v>=1e3)return (v/1e3).toFixed(v>=1e4?0:1)+'k';return String(Math.round(v))}
+function _goalElapsed(goal){const g=goal||{};let used=Number(g.time_used_seconds)||0;const since=Number(g.active_since)||0;if(g.status==='active'&&since>0){const live=(Number(g.time_banked_seconds)||0)+Date.now()/1000-since;if(live>=0)used=live}return used}
+function _goalTone(status){return status==='active'?'live':status==='complete'?'ok':status==='paused'?'warn':status==='cleared'?'neutral':'warn'}
+function _goalTurnNow(goal){const g=goal||{},done=Number(g.turns)||0,max=Number(g.max_turns)||0;return g.status==='active'&&(!max||done<max)?done+1:done}
+function _goalMeta(goal){const g=goal||{},parts=[];if(Number(g.max_turns)>0)parts.push(t('goal_turn',{n:_goalTurnNow(g),max:Number(g.max_turns)}));parts.push(_goalFmtDuration(_goalElapsed(g))+(Number(g.time_budget_seconds)>0?' / '+_goalFmtDuration(g.time_budget_seconds):''));if(Number(g.tokens_used)>0||Number(g.token_budget)>0)parts.push(t('goal_tokens',{n:_goalFmtTokens(g.tokens_used)+(Number(g.token_budget)>0?' / '+_goalFmtTokens(g.token_budget):'')}));return parts.join(' · ')}
+function _goalCardHtml(info){
+  const d=(info&&typeof info==='object')?info:{};const g=(d.goal&&typeof d.goal==='object')?d.goal:{};
+  const phase=String(d.phase||'status');const status=String(g.status||'');
+  const title=t('goal_ph_'+phase)===('goal_ph_'+phase)?String(d.summary||t('goal_label')):t('goal_ph_'+phase);
+  const pills=[];
+  if(status)pills.push(_chatVirtEventPillHtml(t('goal_st_'+status),_goalTone(status)==='live'?'info':_goalTone(status)));
+  if(Number(g.max_turns)>0)pills.push(_chatVirtEventPillHtml(t('goal_turn',{n:Number(d.turn)||_goalTurnNow(g),max:Number(g.max_turns)}),'neutral','mono'));
+  const grid=[];
+  if(d.reason)grid.push(_chatVirtEventCellHtml(t('goal_reason'),String(d.reason),{}));
+  if(d.next_step&&phase!=='complete')grid.push(_chatVirtEventCellHtml(t('goal_next'),String(d.next_step),{}));
+  const notes=[];
+  if((phase==='error'||phase==='waiting'||phase==='deferred')&&d.summary)notes.push(`<div class="msg-event-note">${esc(String(d.summary||''))}</div>`);
+  if(phase==='continue')notes.push(`<div class="msg-event-note">${esc(t('goal_next_turn',{n:(Number(d.turn)||0)+1}))}</div>`);
+  if(phase==='preferences')notes.push(`<div class="msg-event-note">${esc(t(d.mode==='on'?'goal_propose_on':'goal_propose_off'))}</div>`);
+  if(phase==='set'&&d.origin==='proposal')notes.push(`<div class="msg-event-note">${esc(t('goal_from_proposal'))}</div>`);
+  if(status&&g.status_reason&&phase!=='continue'&&String(g.status_reason)!==String(d.reason||''))notes.push(`<div class="msg-event-note">${esc(String(g.status_reason))}</div>`);
+  if(phase==='set'||phase==='status'){if(g.objective)grid.push(_chatVirtEventCellHtml(t('goal_condition'),String(g.objective),{}));if(status)notes.push(`<div class="msg-event-note mono">${esc(_goalMeta(g))}</div>`)}
+  if(phase==='status'&&!status)notes.push(`<div class="msg-event-note">${esc(t('goal_hint'))}</div>`);
+  const tone=phase==='complete'?'success':(phase==='continue'||phase==='set'||phase==='status'||phase==='resume')?'notice':'warning';
+  const sub=(phase==='set'||phase==='status')?'':String(g.objective||'').slice(0,160);
+  return _chatVirtEventCardHtml(title,sub,pills,grid,notes.length?`<div class="msg-event-body">${notes.join('')}</div>`:'',`msg-event-card-runtime msg-goal-card ${tone}`);
+}
+function renderGoalBar(){
+  const bar=E('goalBar');if(!bar)return;
+  const g=(S.snap&&S.snap.goal&&typeof S.snap.goal==='object')?S.snap.goal:{};
+  const status=String(g.status||'');
+  if(status!=='active'&&status!=='paused'){if(!bar.hidden){bar.hidden=true;bar.innerHTML=''}return}
+  const last=(g.last_verdict&&typeof g.last_verdict==='object')?g.last_verdict:{};
+  const state=g.evaluating?t('goal_evaluating'):t('goal_st_'+status);
+  const reason=last.reason?`<div class="goal-bar-reason"><b>${esc(t('goal_reason'))}</b> ${esc(String(last.reason))}${last.next_step?` <b>${esc(t('goal_next'))}</b> ${esc(String(last.next_step))}`:''}</div>`:'';
+  const acts=(status==='active'?[['pause',t('goal_pause')]]:[['resume',t('goal_resume')]]).concat([['clear',t('goal_clear')]]);
+  const html=`<div class="goal-bar-main"><span class="goal-bar-mark ${_goalTone(status)}${g.evaluating?' busy':''}" aria-hidden="true"></span><span class="goal-bar-label">${esc(t('goal_label'))}</span><span class="goal-bar-state">${esc(state)}</span><span class="goal-bar-objective" title="${esc(String(g.objective||''))}">${esc(String(g.objective||''))}</span><span class="goal-bar-meta">${esc(_goalMeta(g))}</span><span class="goal-bar-actions">${acts.map(([a,l])=>`<button type="button" class="goal-bar-btn" data-goal-action="${a}">${esc(l)}</button>`).join('')}</span></div>${reason}`;
+  if(bar.innerHTML!==html)bar.innerHTML=html;
+  bar.hidden=false;bar.dataset.status=status;
+}
+async function goalAction(action){const sid=String(S.activeId||'').trim();if(!sid)return;try{await api('/api/sessions/'+sid+'/message',{method:'POST',body:JSON.stringify({content:'/goal '+action})})}catch(err){showError(String(err&&err.message||err))}scheduleSnapshot({forceFull:false,delayMs:60,allowWhenFrozen:true})}
+document.addEventListener('click',ev=>{const btn=ev.target&&ev.target.closest?ev.target.closest('[data-goal-action]'):null;if(!btn)return;ev.preventDefault();goalAction(String(btn.dataset.goalAction||''))});
+setInterval(()=>{if(S.snap&&S.snap.goal&&S.snap.goal.status==='active')renderGoalBar()},15000);
+
+/* goal menu next to the plan button, and /plan cards */
+Object.assign(I18N['en'],{goal_menu_none:'No goal is set. Send /goal <condition> to start one.',goal_menu_budget:'Budget for the next /goal',goal_menu_turns:'Turns',goal_menu_tokens:'Tokens',goal_menu_time:'Time (min)',goal_menu_default:'default {n}',goal_menu_unlimited:'no limit',goal_menu_turn_note:'One goal turn is one whole agent run, and a run can use up to the Agent round limit. The default comes from Admin (Default goal turns).',goal_menu_propose:'Let the model propose a goal (needs your confirmation)',goal_menu_saved:'Saved',goal_menu_bad:'Use a number, e.g. 50000 or 50k',goal_ph_preferences:'Goal settings',goal_propose_on:'The agent may propose a goal; you confirm it first',goal_propose_off:'The agent will not propose goals',slash_plan_title:'Plan mode',slash_plan_note_on:'The agent proposes a plan before it works.',slash_plan_note_off:'The agent works without a plan proposal.',slash_plan_note_auto:'The agent decides per task.',slash_plan_task:'The task was sent.',goal_from_proposal:'Proposed by the agent and confirmed by you.'});
+Object.assign(I18N['zh-CN'],{goal_menu_none:'尚未设定目标。发送 /goal <完成条件> 开始。',goal_menu_budget:'下一个 /goal 的预算',goal_menu_turns:'轮数',goal_menu_tokens:'Tokens',goal_menu_time:'时间（分钟）',goal_menu_default:'默认 {n}',goal_menu_unlimited:'不限',goal_menu_turn_note:'目标的一轮是一次完整的智能体运行，每次运行最多可用到 Agent 最大轮数。默认值来自 Admin 的“目标默认轮数”。',goal_menu_propose:'允许模型提议目标（需确认）',goal_menu_saved:'已保存',goal_menu_bad:'请输入数字，例如 50000 或 50k',goal_ph_preferences:'目标设置',goal_propose_on:'智能体可以提议目标，需你确认后生效',goal_propose_off:'智能体不会提议目标',slash_plan_title:'计划模式',slash_plan_note_on:'智能体先提出计划再执行。',slash_plan_note_off:'智能体不提出计划，直接执行。',slash_plan_note_auto:'由智能体按任务决定。',slash_plan_task:'任务已发送。',goal_from_proposal:'由智能体提议，经你确认。'});
+Object.assign(I18N['zh-TW'],{goal_menu_none:'尚未設定目標。傳送 /goal <完成條件> 開始。',goal_menu_budget:'下一個 /goal 的預算',goal_menu_turns:'輪數',goal_menu_tokens:'Tokens',goal_menu_time:'時間（分鐘）',goal_menu_default:'預設 {n}',goal_menu_unlimited:'不限',goal_menu_turn_note:'目標的一輪是一次完整的智能體執行，每次執行最多可用到 Agent 最大輪數。預設值來自 Admin 的「目標預設輪數」。',goal_menu_propose:'允許模型提議目標（需確認）',goal_menu_saved:'已儲存',goal_menu_bad:'請輸入數字，例如 50000 或 50k',goal_ph_preferences:'目標設定',goal_propose_on:'智能體可以提議目標，需你確認後生效',goal_propose_off:'智能體不會提議目標',slash_plan_title:'計畫模式',slash_plan_note_on:'智能體先提出計畫再執行。',slash_plan_note_off:'智能體不提出計畫，直接執行。',slash_plan_note_auto:'由智能體依任務決定。',slash_plan_task:'任務已送出。',goal_from_proposal:'由智能體提議，經你確認。'});
+Object.assign(I18N['ja'],{goal_menu_none:'ゴールは未設定です。/goal <完了条件> を送ると始まります。',goal_menu_budget:'次の /goal の予算',goal_menu_turns:'ターン数',goal_menu_tokens:'トークン',goal_menu_time:'時間（分）',goal_menu_default:'既定 {n}',goal_menu_unlimited:'上限なし',goal_menu_turn_note:'ゴールの 1 ターンはエージェントの 1 回の実行で、1 回の実行では Agent 最大ラウンド数まで使えます。既定値は Admin の「ゴールの既定ターン数」です。',goal_menu_propose:'モデルによるゴールの提案を許可（確認が必要）',goal_menu_saved:'保存しました',goal_menu_bad:'数値を入力してください（例: 50000 または 50k）',goal_ph_preferences:'ゴールの設定',goal_propose_on:'エージェントがゴールを提案できます。設定する前に確認します',goal_propose_off:'エージェントはゴールを提案しません',slash_plan_title:'プランモード',slash_plan_note_on:'エージェントは作業前にプランを提案します。',slash_plan_note_off:'エージェントはプランを提案せずに作業します。',slash_plan_note_auto:'タスクごとにエージェントが判断します。',slash_plan_task:'タスクを送信しました。',goal_from_proposal:'エージェントが提案し、あなたが確認しました。'});
+function _goalPrefs(){return(S.snap&&S.snap.goal_preferences&&typeof S.snap.goal_preferences==='object')?S.snap.goal_preferences:{}}
+function _goalSnapStatus(){const g=(S.snap&&S.snap.goal&&typeof S.snap.goal==='object')?S.snap.goal:{};return String(g.status||'')}
+function _goalMenuVisible(){const st=_goalSnapStatus();const p=E('prompt');const typed=!!(p&&/^\s*\/goal(?:\s|$)/i.test(String(p.value||'')));return typed||st==='active'||st==='paused'||!!_goalPrefs().allow_model_proposals||S.openPopup==='goalMenu'}
+function _goalFmtTokenInput(n){const v=Number(n)||0;if(v<=0)return'';if(v%1000000===0)return(v/1000000)+'m';if(v%1000===0)return(v/1000)+'k';return String(v)}
+function _goalParseTokenInput(raw){const s=String(raw||'').trim().toLowerCase().replace(/[,_\s]/g,'');if(!s)return 0;const m=s.match(/^(\d+(?:\.\d+)?)(k|m)?$/);if(!m)return NaN;return Math.round(Number(m[1])*(m[2]==='m'?1000000:m[2]==='k'?1000:1))}
+function renderGoalMenuState(){
+  const host=E('goalMenuState');if(!host)return;
+  const g=(S.snap&&S.snap.goal&&typeof S.snap.goal==='object')?S.snap.goal:{};const st=String(g.status||'');
+  let html;
+  if(st==='active'||st==='paused'){
+    const acts=(st==='active'?[['pause',t('goal_pause')]]:[['resume',t('goal_resume')]]).concat([['clear',t('goal_clear')]]);
+    html=`<div class="goal-menu-status"><span class="goal-bar-mark ${_goalTone(st)}${g.evaluating?' busy':''}" aria-hidden="true"></span><b>${esc(g.evaluating?t('goal_evaluating'):t('goal_st_'+st))}</b><span class="goal-menu-meta mono">${esc(_goalMeta(g))}</span></div><div class="goal-menu-objective">${esc(String(g.objective||''))}</div><div class="goal-menu-actions">${acts.map(([a,l])=>`<button type="button" class="goal-bar-btn" data-goal-action="${a}">${esc(l)}</button>`).join('')}</div>`;
+  }else html=`<div class="goal-menu-empty">${esc(t('goal_menu_none'))}</div>`;
+  if(host.innerHTML!==html)host.innerHTML=html;
+}
+function renderGoalMenu(){
+  const menu=E('goalMenu');if(!menu)return;
+  const p=_goalPrefs();const def=Number(p.default_turns)||30;const lim=Number(p.max_turns_limit)||500;
+  menu.innerHTML=`<div id="goalMenuState" class="goal-menu-sec"></div><div class="goal-menu-sec"><div class="goal-menu-h">${esc(t('goal_menu_budget'))}</div><div class="goal-menu-grid"><label>${esc(t('goal_menu_turns'))}<input id="goalPrefTurns" type="number" min="0" max="${lim}" step="1" inputmode="numeric" placeholder="${esc(t('goal_menu_default',{n:def}))}" value="${Number(p.max_turns)>0?Number(p.max_turns):''}"></label><label>${esc(t('goal_menu_tokens'))}<input id="goalPrefTokens" type="text" inputmode="numeric" placeholder="${esc(t('goal_menu_unlimited'))}" value="${esc(_goalFmtTokenInput(p.token_budget))}"></label><label>${esc(t('goal_menu_time'))}<input id="goalPrefTime" type="number" min="0" step="1" inputmode="numeric" placeholder="${esc(t('goal_menu_unlimited'))}" value="${Number(p.time_budget_seconds)>0?Math.round(Number(p.time_budget_seconds)/60):''}"></label></div><div class="goal-menu-note">${esc(t('goal_menu_turn_note'))}</div></div><label class="goal-menu-check"><input id="goalPrefPropose" type="checkbox"${p.allow_model_proposals?' checked':''}><span>${esc(t('goal_menu_propose'))}</span></label><div id="goalPrefStatus" class="goal-menu-foot" aria-live="polite"></div>`;
+  renderGoalMenuState();
+}
+async function saveGoalPrefs(){
+  const sid=String(S.activeId||'').trim();if(!sid)return;
+  const status=E('goalPrefStatus');const turnsRaw=String(E('goalPrefTurns')?.value||'').trim();const tokens=_goalParseTokenInput(E('goalPrefTokens')?.value);const minutes=String(E('goalPrefTime')?.value||'').trim();
+  const lim=Number(_goalPrefs().max_turns_limit)||500;const turns=turnsRaw?Math.round(Number(turnsRaw)):0;const mins=minutes?Number(minutes):0;
+  if(!Number.isFinite(tokens)||!Number.isFinite(turns)||turns<0||turns>lim||!Number.isFinite(mins)||mins<0){if(status){status.textContent=t('goal_menu_bad');status.className='goal-menu-foot bad'}return}
+  const body={max_turns:turns,token_budget:tokens,time_budget_seconds:Math.round(mins*60),allow_model_proposals:!!E('goalPrefPropose')?.checked};
+  try{const out=await api('/api/sessions/'+encodeURIComponent(sid)+'/config/goal',{method:'POST',body:JSON.stringify(body)});if(S.snap&&out&&out.preferences)S.snap.goal_preferences=out.preferences;if(status){status.textContent=t('goal_menu_saved');status.className='goal-menu-foot ok'}renderGoalChip()}catch(err){if(status){status.textContent=String(err&&err.message||err);status.className='goal-menu-foot bad'}}
+}
+function renderGoalChip(){
+  const wrap=E('goalDropdown'),btn=E('goalMenuBtn');if(!wrap||!btn)return;
+  const show=_goalMenuVisible();if(wrap.hidden===show)wrap.hidden=!show;
+  const st=_goalSnapStatus();const label=(st==='active'||st==='paused')?`${t('goal_label')}: ${t('goal_st_'+st)}`:t('goal_label');
+  setTextIfChanged(btn,label);btn.classList.toggle('is-on',st==='active');btn.setAttribute('data-goal-status',st||'none');
+  if(S.openPopup==='goalMenu')renderGoalMenuState();
+}
+function _slashCommandCardHtml(info){
+  const d=(info&&typeof info==='object')?info:{};const mode=['on','off','auto'].includes(String(d.mode||''))?String(d.mode):'auto';
+  if(String(d.command||'')!=='plan')return _chatVirtEventCardHtml(String(d.summary||'/'),'',[],[],'','msg-event-card-runtime notice');
+  const notes=[`<div class="msg-event-note">${esc(t('slash_plan_note_'+mode))}</div>`];if(d.action==='task')notes.push(`<div class="msg-event-note">${esc(t('slash_plan_task'))}</div>`);
+  return _chatVirtEventCardHtml(t('slash_plan_title'),'',[_chatVirtEventPillHtml(t('ui_plan_label',{mode:t('ui_plan_'+mode)}),mode==='on'?'info':'neutral')],[],`<div class="msg-event-body">${notes.join('')}</div>`,'msg-event-card-runtime msg-slash-card notice');
+}
+window.addEventListener('DOMContentLoaded',()=>{
+  bindPopupButton('goalMenuBtn','goalMenu',(menu)=>{
+    menu.addEventListener('click',ev=>{const b=ev.target&&ev.target.closest?ev.target.closest('[data-goal-action]'):null;if(!b)return;ev.preventDefault();goalAction(String(b.dataset.goalAction||''))});
+    menu.addEventListener('change',ev=>{if(ev.target&&/^goalPref/.test(String(ev.target.id||'')))saveGoalPrefs()});
+  });
+  E('goalMenuBtn')?.addEventListener('click',()=>{if(S.openPopup==='goalMenu')renderGoalMenu();renderGoalChip()});
+  E('prompt')?.addEventListener('input',renderGoalChip);
+  renderGoalChip();
+});
+"""
+
+APP_CSS += r"""
+.goal-bar{border:1px solid var(--teal-line);border-radius:var(--r-lg);background:var(--teal-soft);padding:7px 10px;margin-bottom:8px;font-size:12.5px;color:var(--fg-2)}
+.goal-bar[data-status="paused"]{border-color:var(--amber-line);background:var(--amber-soft)}
+.goal-bar-main{display:flex;align-items:center;gap:8px;min-width:0}
+.goal-bar-mark{flex:0 0 auto;width:12px;height:12px;border-radius:50%;border:2px solid var(--teal);box-sizing:border-box;position:relative}
+.goal-bar-mark::after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--teal)}
+.goal-bar-mark.warn{border-color:var(--amber)}.goal-bar-mark.warn::after{background:var(--amber)}
+.goal-bar-mark.busy{animation:goalPulse 1.2s ease-in-out infinite}
+@keyframes goalPulse{50%{opacity:.35}}
+.goal-bar-label{font-weight:600;color:var(--fg)}
+.goal-bar-state{color:var(--teal);font-weight:500;white-space:nowrap}
+.goal-bar[data-status="paused"] .goal-bar-state{color:var(--amber)}
+.goal-bar-objective{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goal-bar-meta{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.goal-bar-actions{flex:0 0 auto;display:flex;gap:4px}
+.goal-bar-btn{font:inherit;font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg-2);cursor:pointer}
+.goal-bar-btn:hover{border-color:var(--line-strong);color:var(--fg)}
+.goal-bar-reason{margin-top:4px;padding-left:20px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.goal-bar-reason b{color:var(--fg-2);font-weight:600}
+.msg-event-card-runtime.success{--tone:var(--ok);border-left:3px solid var(--ok)}
+.msg-goal-card .msg-event-note.mono{font-family:var(--mono,ui-monospace,monospace);font-size:12px}
+@media (max-width:640px){.goal-bar-meta{display:none}}
+.ic-goal{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E%3Ccircle cx='12' cy='12' r='.8' fill='black'/%3E%3C/svg%3E")}
+.goal-dropdown[hidden]{display:none!important}
+#goalMenuBtn.is-on{background:var(--teal-soft);color:var(--teal)}
+#goalMenuBtn[data-goal-status="paused"]{background:var(--amber-soft);color:var(--amber)}
+.popup-menu.goal-menu{width:min(360px,calc(100vw - 24px));padding:8px 10px;font-size:12.5px;color:var(--fg-2)}
+.goal-menu-sec{padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.goal-menu-sec+.goal-menu-sec{padding-top:8px}
+.goal-menu-status{display:flex;align-items:center;gap:6px;min-width:0}
+.goal-menu-status b{color:var(--fg);font-weight:600;white-space:nowrap}
+.goal-menu-meta{margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.goal-menu-objective{margin:4px 0 6px 18px;color:var(--fg-2);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word}
+.goal-menu-actions{display:flex;gap:4px;margin-left:18px}
+.goal-menu-empty{color:var(--muted)}
+.goal-menu-h{font-weight:600;color:var(--fg);margin-bottom:6px}
+.goal-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.goal-menu-grid label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted)}
+.goal-menu-grid input{box-sizing:border-box;width:100%;height:28px;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);font:inherit;font-size:12.5px;font-variant-numeric:tabular-nums}
+.goal-menu-grid input:focus{outline:none;border-color:var(--teal)}
+.goal-menu-note{margin-top:6px;color:var(--muted);font-size:11.5px;line-height:1.45}
+.goal-menu-check{display:flex;align-items:flex-start;gap:7px;padding:8px 0 2px;cursor:pointer;color:var(--fg-2)}
+.goal-menu-check input{margin:2px 0 0;flex:0 0 auto}
+.goal-menu-foot{min-height:14px;font-size:11.5px;color:var(--muted)}
+.goal-menu-foot.ok{color:var(--ok)}.goal-menu-foot.bad{color:var(--danger,#d4453c)}
+"""
+
 APP_CSS += r"""
 .model-picker{display:inline-flex;align-items:center;gap:2px;max-width:min(36vw,380px);height:32px}.model-picker select{box-sizing:border-box;min-width:150px;max-width:min(22vw,230px);height:30px;min-height:30px;padding:0 28px 0 10px;line-height:1.2;border:0;border-radius:var(--r-sm) 0 0 var(--r-sm);appearance:none;-webkit-appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 4.75L6 2.25l2.5 2.5M3.5 7.25L6 9.75l2.5-2.5' fill='none' stroke='%238a93a3' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center;font-size:12.5px;font-weight:550;color:var(--fg)}.model-picker select:focus-visible{box-shadow:none}.model-picker:focus-within{border-color:var(--brand-line);box-shadow:var(--ring)}.model-picker .hidden{display:none}.model-picker button{box-sizing:border-box;flex:0 0 auto;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;line-height:1;border:0;border-radius:var(--r-xs);background:transparent;color:var(--muted)}.model-picker button:hover{background:var(--hover);color:var(--fg)}.model-picker #modelManageBtn{font-size:17px!important;font-weight:500;line-height:1}
 .model-setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;font-size:12.5px;color:var(--fg)}.model-setting-row select{min-width:130px;height:28px;padding:0 24px 0 8px;border:1px solid var(--line);border-radius:var(--r-xs);background-color:var(--surface)}.model-setting-check{display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:12.5px}.model-setting-check input{accent-color:var(--brand)}
@@ -107791,17 +109295,18 @@ SKILLS_INDEX_HTML = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fona Skills Studio</title>
+<!--cc-favicon:skills-studio-->
 <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <div class="bg-layer"></div>
 <div class="app skills-app">
 <header>
-  <div>
+  <div class="cc-brand-row"><!--cc-logo:skills-studio:header:40--><div>
     <h1>Fona Skills Studio</h1>
     <p>基于现有 WebUI 风格的图形化 Skills 制作平台</p>
     <p>Flowchart → LLM 解析 → SKILL.md 注入 ./skills</p>
-  </div>
+  </div></div>
   <div class="actions">
     <select id="skillsLangSelect"></select>
     <select id="modelSelect"></select>
@@ -107940,8 +109445,10 @@ SKILLS_INDEX_HTML = """<!doctype html>
 </body>
 </html>
 """
+SKILLS_INDEX_HTML = embed_service_logos(SKILLS_INDEX_HTML)
 
 SKILLS_EXTRA_CSS = """
+header .cc-brand-row>.cc-service-logo{display:block;margin:0 0 10px;border-radius:11px}
 .skills-main{display:grid;grid-template-columns:minmax(280px,330px) minmax(560px,1fr) minmax(390px,500px);gap:12px;height:78vh;min-height:680px;max-height:78vh;align-items:stretch}
 .skills-app .panel{min-height:0;overflow:hidden}
 .skills-panel-left,.skills-panel-center,.skills-panel-right{display:flex;flex-direction:column;gap:8px;min-height:0}
@@ -108193,6 +109700,7 @@ ADMIN_INDEX_HTML = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clouds Coder Admin</title>
+<!--cc-favicon:admin-->
 <link rel="stylesheet" href="/assets/admin.css">
 </head>
 <body>
@@ -108200,7 +109708,7 @@ ADMIN_INDEX_HTML = """<!doctype html>
   <header class="admin-header">
     <div>
       <div class="eyebrow">CONTROL PLANE</div>
-      <h1>Clouds Coder Admin</h1>
+      <h1><!--cc-logo:admin:header:38-->Clouds Coder Admin</h1>
       <p>启动参数、运行统计与共享应用治理</p>
     </div>
     <div class="header-actions">
@@ -108513,6 +110021,7 @@ ADMIN_INDEX_HTML = """<!doctype html>
 </body>
 </html>
 """
+ADMIN_INDEX_HTML = embed_service_logos(ADMIN_INDEX_HTML)
 
 ADMIN_CSS = """
 :root{--bg:#f3f6fb;--surface:#fff;--surface2:#f7f9fc;--text:#172033;--muted:#667085;--line:#dce3ee;--brand:#2563eb;--brand2:#0f9f8f;--danger:#b42318;--warn:#b54708;--shadow:0 18px 44px rgba(27,39,71,.09)}
@@ -108533,6 +110042,7 @@ code{background:#eef2f7;padding:2px 5px;border-radius:5px}
 .admin-shell{max-width:1500px;margin:0 auto;padding:24px}
 .admin-header{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:18px}
 .admin-header h1{margin:4px 0 4px;font-size:2rem;letter-spacing:-.035em}
+.admin-header h1{display:flex;align-items:center;gap:12px}
 .admin-header p,.section-head p{margin:0;color:var(--muted)}
 .eyebrow{color:var(--brand);font-size:.72rem;font-weight:800;letter-spacing:.18em}
 .header-actions,.inline-actions,.action-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
@@ -108910,7 +110420,7 @@ const ADMIN_I18N_ROWS=[
 const ADMIN_CONFIG_I18N_ROWS=[
 ['network','网络','網路','ネットワーク','Network'],['runtime','运行时','執行階段','ランタイム','Runtime'],['evolution','演进','演進','進化','Evolution'],['live_input','实时输入','即時輸入','ライブ入力','Live Input'],['paths','路径','路徑','パス','Paths'],['services','服务','服務','サービス','Services'],['security','安全','安全性','セキュリティ','Security'],['webui','WebUI','WebUI','WebUI','WebUI'],['limits','限制','限制','制限','Limits'],['model','模型','模型','モデル','Model'],['arbiter','仲裁器','仲裁器','アービター','Arbiter'],
 ['Bind host','绑定主机','繫結主機','バインドホスト','Bind host'],['Agent port','Agent 端口','Agent 連接埠','Agent ポート','Agent port'],['Skills Studio port','Skills Studio 端口','Skills Studio 連接埠','Skills Studio ポート','Skills Studio port'],['RAG admin port','RAG 管理端口','RAG 管理連接埠','RAG 管理ポート','RAG admin port'],['Code admin port','代码管理端口','程式碼管理連接埠','コード管理ポート','Code admin port'],['MCP service port','MCP 服务端口','MCP 服務連接埠','MCP サービスポート','MCP service port'],['IDE port','IDE 端口','IDE 連接埠','IDE ポート','IDE port'],['Collaboration bind host','协作绑定主机','協作繫結主機','コラボレーションのバインドホスト','Collaboration bind host'],['Collaboration port','协作端口','協作連接埠','コラボレーションポート','Collaboration port'],
-['Context token limit','上下文 Token 限制','上下文 Token 限制','コンテキスト Token 上限','Context token limit'],['Maximum agent rounds','Agent 最大轮数','Agent 最大輪數','Agent 最大ラウンド数','Maximum agent rounds'],['Run timeout (seconds)','运行超时（秒）','執行逾時（秒）','実行タイムアウト（秒）','Run timeout (seconds)'],['Shell timeout (seconds)','Shell 超时（秒）','Shell 逾時（秒）','Shell タイムアウト（秒）','Shell timeout (seconds)'],['Shell timeout mode','Shell 超时模式','Shell 逾時模式','Shell タイムアウトモード','Shell timeout mode'],['Shell async handoff (seconds)','Shell 异步移交（秒）','Shell 非同步移交（秒）','Shell 非同期引き継ぎ（秒）','Shell async handoff (seconds)'],
+['Context token limit','上下文 Token 限制','上下文 Token 限制','コンテキスト Token 上限','Context token limit'],['Maximum agent rounds','Agent 最大轮数','Agent 最大輪數','Agent 最大ラウンド数','Maximum agent rounds'],['Default goal turns','目标默认轮数','目標預設輪數','ゴールの既定ターン数','Default goal turns'],['Run timeout (seconds)','运行超时（秒）','執行逾時（秒）','実行タイムアウト（秒）','Run timeout (seconds)'],['Shell timeout (seconds)','Shell 超时（秒）','Shell 逾時（秒）','Shell タイムアウト（秒）','Shell timeout (seconds)'],['Shell timeout mode','Shell 超时模式','Shell 逾時模式','Shell タイムアウトモード','Shell timeout mode'],['Shell async handoff (seconds)','Shell 异步移交（秒）','Shell 非同步移交（秒）','Shell 非同期引き継ぎ（秒）','Shell async handoff (seconds)'],
 ['Liquid kernel mode','液态内核模式','液態核心模式','Liquid Kernel モード','Liquid kernel mode'],['Evolution schedule','演进周期','演進週期','進化スケジュール','Evolution schedule'],['Liquid kernel restart policy','液态内核重启策略','液態核心重新啟動策略','Liquid Kernel 再起動ポリシー','Liquid kernel restart policy'],
 ['Skills root','Skills 根目录','Skills 根目錄','Skills ルート','Skills root'],['WebUI config JSON','WebUI 配置 JSON','WebUI 設定 JSON','WebUI 設定 JSON','WebUI config JSON'],['External WebUI directory','外部 WebUI 目录','外部 WebUI 目錄','外部 WebUI ディレクトリ','External WebUI directory'],['LLM config file or URL','LLM 配置文件或 URL','LLM 設定檔或 URL','LLM 設定ファイルまたは URL','LLM config file or URL'],
 ['Skills Studio','Skills Studio','Skills Studio','Skills Studio','Skills Studio'],['RAG admin','RAG 管理服务','RAG 管理服務','RAG 管理','RAG admin'],['Code library admin','代码库管理服务','程式碼庫管理服務','コードライブラリ管理','Code library admin'],['Programming IDE','编程 IDE','程式設計 IDE','プログラミング IDE','Programming IDE'],['IDE password login','IDE 密码登录','IDE 密碼登入','IDE パスワードログイン','IDE password login'],['MCP service','MCP 服务','MCP 服務','MCP サービス','MCP service'],['LAN collaboration','LAN 协作','LAN 協作','LAN コラボレーション','LAN collaboration'],
@@ -122226,6 +123736,7 @@ RAG_ADMIN_INDEX_HTML = """<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Clouds Coder RAG Admin</title>
+  <!--cc-favicon:rag-admin-->
   <link rel="stylesheet" href="/assets/style.css">
   <script defer src="/assets/rag-admin.js"></script>
 </head>
@@ -122285,7 +123796,7 @@ RAG_ADMIN_INDEX_HTML = """<!doctype html>
     <header class="rag-hero">
       <div>
         <p class="eyebrow">Clouds Coder</p>
-        <h1>TF-Graph_IDF RAG Admin</h1>
+        <h1><!--cc-logo:rag-admin:header:40-->TF-Graph_IDF RAG Admin</h1>
         <p class="subtitle">Global knowledge library, graph view, batch import, backup, and retrieval control.</p>
       </div>
       <div class="hero-actions">
@@ -122476,6 +123987,7 @@ body{min-height:100vh}
 .rag-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:18px;padding:24px;border:1px solid rgba(23,49,34,.08);border-radius:28px;background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(236,244,229,.88));box-shadow:var(--shadow)}
 .eyebrow{margin:0 0 6px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
 .rag-hero h1{margin:0;font-size:34px;line-height:1.05}
+.rag-hero h1{display:flex;align-items:center;gap:14px}
 .subtitle{margin:10px 0 0;max-width:760px;color:var(--muted)}
 .hero-actions{display:flex;gap:10px;flex-wrap:wrap}
 .auth-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(13,31,21,.72);backdrop-filter:blur(8px)}
@@ -124797,6 +126309,8 @@ window.addEventListener('DOMContentLoaded',async()=>{
 
 CODE_ADMIN_INDEX_HTML = (
     RAG_ADMIN_INDEX_HTML
+    .replace("<!--cc-favicon:rag-admin-->", "<!--cc-favicon:code-admin-->")
+    .replace("<!--cc-logo:rag-admin:", "<!--cc-logo:code-admin:")
     .replace("Clouds Coder RAG Admin", "Clouds Coder Code Library Admin")
     .replace("/assets/rag-admin.js", "/assets/code-admin.js")
     .replace("TF-Graph_IDF RAG Admin", "Code Graph Library Admin")
@@ -124807,6 +126321,9 @@ CODE_ADMIN_INDEX_HTML = (
         "Independent code library, repository graph view, batch import, backup, and developer retrieval control.",
     )
 )
+RAG_ADMIN_INDEX_HTML = embed_service_logos(RAG_ADMIN_INDEX_HTML)
+CODE_ADMIN_INDEX_HTML = embed_service_logos(CODE_ADMIN_INDEX_HTML)
+
 CODE_ADMIN_CSS = (
     RAG_ADMIN_CSS
     + """
@@ -124850,6 +126367,7 @@ IDE_INDEX_HTML = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clouds Coder IDE</title>
+<!--cc-favicon:ide-->
 <link rel="stylesheet" href="/assets/js_lib/codicons/dist/codicon.css">
 <link rel="stylesheet" href="/assets/js_lib/xterm/css/xterm.css">
 <link rel="stylesheet" href="/assets/ide.css">
@@ -124857,7 +126375,7 @@ IDE_INDEX_HTML = """<!doctype html>
 <body class="icons-fallback">
 <div id="authGate" class="auth-gate">
   <section class="auth-dialog" aria-labelledby="authTitle">
-    <div class="auth-mark"><span class="codicon codicon-code"></span></div>
+    <div class="auth-mark"><!--cc-logo:ide:auth:44--></div>
     <h1 id="authTitle">Clouds Coder</h1>
     <p id="authSubtitle">Sign in to Program</p>
     <div id="collabTransportWarning" class="collab-transport-warning is-hidden" role="status"></div>
@@ -124882,7 +126400,7 @@ IDE_INDEX_HTML = """<!doctype html>
 <div id="ideShell" class="ide-shell is-hidden">
   <header class="title-bar">
     <button id="mainMenuBtn" class="icon-button" title="Application menu" aria-label="Application menu"><span class="codicon codicon-menu"></span></button>
-    <div class="product-mark"><span class="codicon codicon-code"></span></div>
+    <div class="product-mark"><!--cc-logo:ide:title:20--></div>
     <nav id="menuBar" class="menu-bar" aria-label="Main menu">
       <button data-menu="file">File</button><button data-menu="edit">Edit</button><button data-menu="selection">Selection</button><button data-menu="view">View</button><button data-menu="go">Go</button><button data-menu="run">Run</button><button data-menu="terminal">Terminal</button><button data-menu="help">Help</button>
     </nav>
@@ -124985,7 +126503,7 @@ IDE_INDEX_HTML = """<!doctype html>
       <div id="agentContext" class="agent-context"></div>
       <section id="agentTodoPanel" class="agent-todo is-hidden"><button id="agentTodoToggle" class="agent-todo-header" type="button" aria-expanded="true"><span class="codicon codicon-chevron-down"></span><strong>Progress</strong><span id="agentTodoCount" class="agent-todo-count"></span></button><div id="agentTodoBody" class="agent-todo-body"></div></section>
       <div id="agentMessages" class="agent-messages"></div>
-      <div class="agent-composer" id="agentComposer"><section id="agentAskUser" class="agent-ask-user is-hidden" aria-live="polite"><div class="agent-ask-user-head"><span class="codicon codicon-question"></span><strong>Input required</strong><span id="agentAskUserRole"></span></div><div id="agentAskUserQuestion" class="agent-ask-user-question"></div><div id="agentAskUserOptions" class="agent-ask-user-options"></div><div id="agentAskUserHint" class="agent-ask-user-hint"></div></section><div id="agentAttachments" class="agent-attachments is-hidden"></div><div id="agentDropHint" class="agent-drop-hint is-hidden">Drop files to attach</div><textarea id="agentPrompt" rows="4" placeholder="Ask Clouds Coder"></textarea><input id="agentAttachmentInput" type="file" multiple hidden><div class="agent-actions"><button id="attachContextBtn" class="icon-button" title="Attach files"><span class="codicon codicon-attach"></span></button><button id="promptEnhanceBtn" class="icon-button agent-enhance-button" title="Enhance prompt before sending: Off · Medium" aria-label="Enhance prompt before sending. Long press to choose strength." aria-pressed="false"><span class="codicon codicon-lightbulb"></span><small id="promptEnhanceBudget">M</small></button><button id="agentModelBtn" class="icon-button agent-model-button" title="Choose model"><span class="codicon codicon-hubot"></span><small id="agentContextPercent"></small></button><span id="agentStatus"></span><button id="stopAgentBtn" class="icon-button agent-stop-button is-hidden" title="Stop Agent" aria-label="Stop Agent"><span class="codicon codicon-debug-stop"></span></button><button id="sendAgentBtn" class="icon-button primary" title="Send"><span class="codicon codicon-send"></span></button></div></div>
+      <div class="agent-composer" id="agentComposer"><section id="agentGoalBar" class="agent-goal is-hidden" aria-live="polite"></section><section id="agentAskUser" class="agent-ask-user is-hidden" aria-live="polite"><div class="agent-ask-user-head"><span class="codicon codicon-question"></span><strong>Input required</strong><span id="agentAskUserRole"></span></div><div id="agentAskUserQuestion" class="agent-ask-user-question"></div><div id="agentAskUserOptions" class="agent-ask-user-options"></div><div id="agentAskUserHint" class="agent-ask-user-hint"></div></section><div id="agentAttachments" class="agent-attachments is-hidden"></div><div id="agentDropHint" class="agent-drop-hint is-hidden">Drop files to attach</div><textarea id="agentPrompt" rows="4" placeholder="Ask Clouds Coder"></textarea><input id="agentAttachmentInput" type="file" multiple hidden><div class="agent-actions"><button id="attachContextBtn" class="icon-button" title="Attach files"><span class="codicon codicon-attach"></span></button><button id="promptEnhanceBtn" class="icon-button agent-enhance-button" title="Enhance prompt before sending: Off · Medium" aria-label="Enhance prompt before sending. Long press to choose strength." aria-pressed="false"><span class="codicon codicon-lightbulb"></span><small id="promptEnhanceBudget">M</small></button><button id="agentModelBtn" class="icon-button agent-model-button" title="Choose model"><span class="codicon codicon-hubot"></span><small id="agentContextPercent"></small></button><span id="agentStatus"></span><button id="stopAgentBtn" class="icon-button agent-stop-button is-hidden" title="Stop Agent" aria-label="Stop Agent"><span class="codicon codicon-debug-stop"></span></button><button id="sendAgentBtn" class="icon-button primary" title="Send"><span class="codicon codicon-send"></span></button></div></div>
     </aside>
   </div>
   <footer class="status-bar"><div class="status-left"><button id="remoteStatus" title="Local window"><span class="codicon codicon-remote"></span></button><button id="gitStatus"><span class="codicon codicon-git-branch"></span><span id="statusBranch">-</span></button><button id="syncStatus"><span class="codicon codicon-sync"></span></button><button id="errorStatus"><span class="codicon codicon-error"></span><span id="errorCount">0</span><span class="codicon codicon-warning"></span><span id="warningCount">0</span></button></div><div id="statusMessage" class="status-message">Ready</div><div class="status-right"><button id="fileSizeStatus" title="File size">0 B</button><button id="languageStatus">Plain Text</button><button id="encodingStatus">UTF-8</button><button id="eolStatus">LF</button><button id="indentStatus">Spaces: 2</button><button id="accountStatus"><span class="codicon codicon-account"></span><span id="accountName"></span></button><button id="notificationsBtn" title="Notifications"><span class="codicon codicon-bell"></span></button></div></footer>
@@ -124999,6 +126517,7 @@ IDE_INDEX_HTML = """<!doctype html>
 </body>
 </html>
 """
+IDE_INDEX_HTML = embed_service_logos(IDE_INDEX_HTML)
 
 IDE_CSS = """
 .icons-fallback .codicon::before{display:inline-block;min-width:1em;font-family:"Segoe UI Symbol","Apple Symbols",Arial,sans-serif!important;font-style:normal;font-weight:400;line-height:1;text-align:center;content:"□"!important}
@@ -125014,7 +126533,8 @@ button{color:inherit}.is-hidden{display:none!important}
 .icon-button{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}.icon-button:hover{background:var(--hover);color:var(--bright)}.icon-button.primary{background:var(--accent);color:white}.icon-button:disabled{opacity:.4;cursor:default}
 .button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:28px;padding:4px 12px;border:1px solid transparent;border-radius:2px;background:#3a3d41;color:var(--bright);cursor:pointer}.button:hover{background:#45494e}.button.primary{background:var(--accent);color:#fff}.button.primary:hover{background:#026ec1}.button:disabled{opacity:.45;cursor:not-allowed}
 input,select,textarea{border:1px solid transparent;border-radius:2px;background:var(--input);color:var(--bright);outline:none}input:focus,select:focus,textarea:focus{border-color:var(--focus)}input::placeholder,textarea::placeholder{color:#a0a0a0}select{height:25px;padding:0 6px}
-.auth-gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#181818}.auth-dialog{width:min(360px,calc(100vw - 32px));padding:36px 34px 32px;border:1px solid var(--line-light);background:#202020;box-shadow:0 18px 58px rgba(0,0,0,.42)}.auth-mark{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 16px;background:#007acc;color:white}.auth-mark .codicon{font-size:28px}.auth-dialog h1{margin:0;text-align:center;color:var(--bright);font-size:22px;font-weight:500}.auth-dialog p{margin:7px 0 24px;text-align:center;color:var(--muted)}.auth-dialog form{display:grid;gap:7px}.auth-dialog label{margin-top:5px;font-size:12px}.auth-dialog input{height:32px;padding:5px 8px}.auth-dialog .button{margin-top:12px;height:32px}.auth-message{min-height:18px;margin-top:14px;color:var(--danger);font-size:12px;line-height:1.45}
+.auth-gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#181818}.auth-dialog{width:min(360px,calc(100vw - 32px));padding:36px 34px 32px;border:1px solid var(--line-light);background:#202020;box-shadow:0 18px 58px rgba(0,0,0,.42)}.auth-mark{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 16px}
+.auth-mark svg,.product-mark svg{display:block}.auth-mark .codicon{font-size:28px}.auth-dialog h1{margin:0;text-align:center;color:var(--bright);font-size:22px;font-weight:500}.auth-dialog p{margin:7px 0 24px;text-align:center;color:var(--muted)}.auth-dialog form{display:grid;gap:7px}.auth-dialog label{margin-top:5px;font-size:12px}.auth-dialog input{height:32px;padding:5px 8px}.auth-dialog .button{margin-top:12px;height:32px}.auth-message{min-height:18px;margin-top:14px;color:var(--danger);font-size:12px;line-height:1.45}
 .ide-shell{height:100vh;display:grid;grid-template-rows:var(--title-height) minmax(0,1fr) var(--status-height);overflow:hidden}.title-bar{display:grid;grid-template-columns:30px 26px auto minmax(220px,560px) 1fr;align-items:center;gap:2px;padding:0 7px;background:var(--title);border-bottom:1px solid #151515;user-select:none}.product-mark{display:grid;place-items:center;color:#23a8f2}.product-mark .codicon{font-size:20px}.menu-bar{display:flex;align-items:center;gap:0;min-width:0}.menu-bar button{height:27px;padding:0 7px;border:0;border-radius:4px;background:transparent;color:var(--ink);cursor:pointer}.menu-bar button:hover{background:var(--hover)}.command-center{justify-self:center;width:min(100%,460px);height:25px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #3c3c3c;border-radius:5px;background:#242424;color:#d4d4d4;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.02)}.command-center:hover{background:#2a2a2a;border-color:#555}.layout-controls{justify-self:end;display:flex;align-items:center;gap:1px}
 .workbench-grid{min-height:0;display:grid;grid-template-columns:var(--activity-width) var(--sidebar-width) minmax(260px,1fr) var(--secondary-width);background:var(--editor)}.ide-shell.primary-hidden .workbench-grid{grid-template-columns:var(--activity-width) 0 minmax(260px,1fr) var(--secondary-width)}.ide-shell.secondary-hidden .workbench-grid{grid-template-columns:var(--activity-width) var(--sidebar-width) minmax(260px,1fr) 0}.ide-shell.primary-hidden.secondary-hidden .workbench-grid{grid-template-columns:var(--activity-width) 0 minmax(260px,1fr) 0}
 .activity-bar{min-width:0;display:flex;flex-direction:column;justify-content:space-between;background:var(--activity);border-right:1px solid var(--line);user-select:none}.activity-top,.activity-bottom{display:flex;flex-direction:column;align-items:stretch}.activity-button{position:relative;display:grid;place-items:center;width:47px;height:48px;padding:0;border:0;border-left:2px solid transparent;background:transparent;color:#858585;cursor:pointer}.activity-button .codicon{font-size:24px}.activity-button:hover{color:#d7d7d7}.activity-button.is-active{border-left-color:#fff;color:#fff}.activity-badge{position:absolute;right:5px;bottom:4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#007acc;color:#fff;font:10px/16px sans-serif;text-align:center}.activity-badge:empty{display:none}
@@ -125675,7 +127195,7 @@ function renderAgentMarkdown(text){const source=String(text||'');if(!window.mark
 const AGENT_MESSAGES_DOM_LIMIT=360,AGENT_RENDERED_KEY_LIMIT=720,AGENT_MARKDOWN_COLLAPSE_CHARS=12000;
 function rememberAgentRendered(key){if(!key)return false;if(S.agentRendered.has(key))return false;S.agentRendered.add(key);while(S.agentRendered.size>AGENT_RENDERED_KEY_LIMIT){const oldest=S.agentRendered.values().next().value;S.agentRendered.delete(oldest)}return true}
 function agentMessagesNearBottom(host=E('agentMessages')){return !!host&&(host.scrollHeight-host.scrollTop-host.clientHeight<96)}
-function trimAgentMessages(host=E('agentMessages')){if(!host)return;const rows=[...host.children].filter(row=>!row.classList.contains('agent-history-truncated')&&row.id!=='agentLiveResponse');if(rows.length<=AGENT_MESSAGES_DOM_LIMIT)return;const follow=agentMessagesNearBottom(host),oldHeight=host.scrollHeight,removeCount=rows.length-AGENT_MESSAGES_DOM_LIMIT;for(let i=0;i<removeCount;i++)rows[i]?.remove();let marker=host.querySelector('.agent-history-truncated');if(!marker){marker=document.createElement('div');marker.className='agent-history-truncated';marker.textContent='Earlier activity omitted from this view.';host.prepend(marker)}const delta=host.scrollHeight-oldHeight;if(follow)host.scrollTop=host.scrollHeight;else host.scrollTop=Math.max(0,host.scrollTop+delta);for(const[key,value]of S.agentToolCards)if(!value?.isConnected)S.agentToolCards.delete(key);for(const[key,value]of S.agentPlanCards)if(!value?.isConnected)S.agentPlanCards.delete(key)}
+function trimAgentMessages(host=E('agentMessages')){if(!host)return;const rows=[...host.children].filter(row=>!row.classList.contains('agent-history-truncated')&&row.id!=='agentLiveResponse');if(rows.length<=AGENT_MESSAGES_DOM_LIMIT)return;const follow=agentMessagesNearBottom(host),oldHeight=host.scrollHeight,removeCount=rows.length-AGENT_MESSAGES_DOM_LIMIT;/* The user's own messages go last, so the history keeps them after long tool runs. */const others=rows.filter(row=>row.dataset.userInput!=='1'),users=rows.filter(row=>row.dataset.userInput==='1');for(let i=0;i<Math.min(removeCount,others.length);i++)others[i].remove();for(let i=0;i<removeCount-others.length;i++)users[i]?.remove();let marker=host.querySelector('.agent-history-truncated');if(!marker){marker=document.createElement('div');marker.className='agent-history-truncated';marker.textContent='Earlier activity omitted from this view.';host.prepend(marker)}const delta=host.scrollHeight-oldHeight;if(follow)host.scrollTop=host.scrollHeight;else host.scrollTop=Math.max(0,host.scrollTop+delta);for(const[key,value]of S.agentToolCards)if(!value?.isConnected)S.agentToolCards.delete(key);for(const[key,value]of S.agentPlanCards)if(!value?.isConnected)S.agentPlanCards.delete(key)}
 function appendAgentNode(row){const host=E('agentMessages');if(!host||!row)return row;host.appendChild(row);if(!S.agentBatching)trimAgentMessages(host);return row}
 function finishAgentMessagesRender(follow=false){const host=E('agentMessages');if(!host)return;if(follow)host.scrollTop=host.scrollHeight;trimAgentMessages(host);if(follow)host.scrollTop=host.scrollHeight}
 function agentMessage(text,type='system',meta=''){const row=document.createElement('div');row.className=`agent-message ${type}`;if(meta){const key=agentRoleKey(meta),label=document.createElement('span');label.className=`agent-meta${key?` agent-role-${key}`:''}`;label.textContent=agentRoleLabel(meta);row.appendChild(label)}const value=stripAgentRolePrefix(text,meta);if(type==='assistant'){const body=document.createElement('div');body.className='agent-markdown';const collapsed=value.length>AGENT_MARKDOWN_COLLAPSE_CHARS,initial=collapsed?value.slice(0,AGENT_MARKDOWN_COLLAPSE_CHARS):value;body.innerHTML=renderAgentMarkdown(initial);body.dataset.source=value;row.appendChild(body);if(collapsed){const expand=document.createElement('button');expand.className='button agent-expand-long';expand.textContent='Show full response';expand.onclick=()=>{body.innerHTML=renderAgentMarkdown(value);expand.remove()};row.appendChild(expand)}}else row.appendChild(document.createTextNode(value));return appendAgentNode(row)}
@@ -125686,6 +127206,9 @@ function updateAgentContext(){const file=activeFile();E('agentContext').textCont
 function applyIdeSessionTitleEvent(data={},evt={}){const payload=data&&typeof data==='object'?data:{},sid=String(payload.session_id||evt.session_id||S.activeSession||'').trim();if(!sid)return false;const title=String(payload.session_title||'').trim(),rev=Number(payload.title_revision||0);let target=S.sessions.find(row=>String(row?.id||'')===sid);if(!target&&String(S.activeSession||'')===sid)target=S.activeSessionRow;if(!target)return false;const workspaceId=String(payload.workspace_id||target.workspace_id||'').trim();let changed=false;if(title&&rev>=Number(target.title_revision||0)&&(target.title!==title||target.title_origin!==payload.title_origin)){target.title=title;target.title_origin=payload.title_origin||target.title_origin;target.title_revision=rev;changed=true}if(String(S.activeSession||'')===sid)S.activeSessionRow={...(S.activeSessionRow||{}),...target};if(workspaceId){for(const row of S.sessions){if(String(row?.workspace_id||'').trim()!==workspaceId)continue;if(payload.workspace_name&&row.workspace_name!==payload.workspace_name){row.workspace_name=String(payload.workspace_name);changed=true}if(payload.workspace_created_at!=null&&Number(row.workspace_created_at||0)!==Number(payload.workspace_created_at||0)){row.workspace_created_at=Number(payload.workspace_created_at||0);changed=true}if(payload.workspace_label&&row.workspace_label!==payload.workspace_label){row.workspace_label=String(payload.workspace_label);changed=true}}}if(changed){clearTimeout(S.sessionTitleRenderTimer);S.sessionTitleRenderTimer=setTimeout(()=>{S.sessionTitleRenderTimer=0;renderSessions();updateAgentContext()},0)}return changed}
 function agentEventKey(row){
   if(!row)return'';
+  // A user message and its retained copy (kept after compaction) carry
+  // different ids but the same timestamp; render them once.
+  if(row.role==='user'&&row.user_input&&Number(row.ts||0)>0)return`feed-user:${Math.round(Number(row.ts)*1000)}`;
   const id=String(row.id||'').trim(),seq=Number(row.seq||0);
   if(id)return`feed:${id}`;
   if(seq>0)return`feed-seq:${seq}`;
@@ -125769,7 +127292,7 @@ function renderAgentState(state){
   const detail=queued&&!running?`${state.scheduler_queued} queued`:[state.active_role,state.phase,state.active_tool].filter(Boolean).join(' / ');
   let submissionLabel='';if(running){S.agentSubmissionSeenRunning=true;S.agentSubmissionStatus='running';submissionLabel=detail||'Running'}else if(starting){S.agentSubmissionStatus='starting';S.agentSubmissionPendingUntil=Math.max(Number(S.agentSubmissionPendingUntil||0),Date.now()+15000);submissionLabel='Starting...'}else if(queued){S.agentSubmissionStatus='queued';S.agentSubmissionPendingUntil=Math.max(Number(S.agentSubmissionPendingUntil||0),Date.now()+30000);submissionLabel=detail||'Queued'}else if(S.agentSubmissionSeenRunning){S.agentSubmissionStatus='';S.agentSubmissionPendingUntil=0;S.agentSubmissionSeenRunning=false}else if(S.agentSubmissionStatus){submissionLabel=Date.now()<Number(S.agentSubmissionPendingUntil||0)?({submitting:'Submitting...',accepted:'Accepted · starting...',starting:'Starting...',queued:'Queued',failed:'Submit failed'}[S.agentSubmissionStatus]||'Checking...'):'Checking...'}
   if(S.agentSubmissionStatus==='failed'&&Date.now()>=Number(S.agentSubmissionPendingUntil||0)){S.agentSubmissionStatus='';submissionLabel=''}const agentStatusLabel=S.agentInterrupting?'Stopping...':(submissionLabel||(awaiting?'Awaiting input':'Idle'));E('agentStatus').textContent=agentStatusLabel;E('sendAgentBtn').disabled=S.agentSubmitting;E('stopAgentBtn').classList.toggle('is-hidden',!busy);E('stopAgentBtn').disabled=S.agentInterrupting;
-  renderAgentProgress(state);renderAgentContextHud(state);renderAgentAskUser(state);
+  renderAgentProgress(state);renderAgentContextHud(state);renderAgentAskUser(state);renderAgentGoalBar(state);
   const feed=Array.isArray(state._delta_feed)?state._delta_feed:(Array.isArray(state.feed)?state.feed:[]),operations=Array.isArray(state._delta_operations)?state._delta_operations:(Array.isArray(state.operations)?state.operations:[]),timelineSignature=`${Number(state.snapshot_revision||0)}:${Number(state.feed_cursor||0)}:${Number(state.operation_cursor||0)}:${feed.length}:${operations.length}`,timelineChanged=timelineSignature!==S.agentTimelineSignature;
   S.agentBatching=true;
   try{
@@ -125784,9 +127307,9 @@ function renderAgentState(state){
           if(type==='tool_calls'){const tools=Array.isArray(row.data?.tools)?row.data.tools:[],progress=String(row.data?.public_progress||(!text.toLowerCase().startsWith('[tool calls]')?text:'')).trim();if(progress&&!isSyntheticPublicProgress(progress))agentApproach(progress,role);renderAgentPlanCard(tools.length?tools:[text||'Tool calls scheduled'],role);continue}
           if(type==='approach'){agentApproach(text,role);continue}
           if(type==='web_search'){agentToolCard({kind:'tool',name:'web_search',title:'Web search',state:'Completed',stateTone:'success',output:text,role});continue}
-          if(type==='runtime_hint'){renderAgentRuntimeHint(row);continue}
+          if(type==='goal'){renderAgentGoalCard(row);continue}if(type==='slash_command'){renderAgentSlashCard(row);continue}if(type==='runtime_hint'){renderAgentRuntimeHint(row);continue}
           if(renderAgentControl(text,role))continue;
-          const tone=row.role==='assistant'?'assistant':row.role==='user'?'user':type==='error'?'error':'system';agentMessage(text,tone,role);continue;
+          const tone=row.role==='assistant'?'assistant':row.role==='user'?'user':type==='error'?'error':'system',node=agentMessage(text,tone,role);if(row.user_input&&node)node.dataset.userInput='1';continue;
         }
         renderAgentOperationOnce(item.op);
       }
@@ -125840,7 +127363,7 @@ function promptExecutionGroup(rows){const values=(rows||[]).filter(row=>row&&row
 function promptSkillGroup(rows){const values=(rows||[]).filter(row=>row&&row.id);return values.length?`<div class="prompt-detail-group skills"><strong>Selected skills</strong>${values.map((row,index)=>`<div class="prompt-skill"><span class="prompt-step-index">${index+1}</span><span class="prompt-skill-content"><b>${escapeHtml(row.name||row.id)}</b><span>${escapeHtml(row.id)}</span>${row.rationale?`<small>${escapeHtml(row.rationale)}</small>`:''}</span></div>`).join('')}</div>`:''}
 function promptWorkspaceGroup(context){if(!context)return'';const summary=`${Number(context.entry_count||0).toLocaleString()} directory entries inspected${context.truncated?' (bounded snapshot)':''}${context.skipped_directories?` · ${context.skipped_directories} generated/heavy directories skipped`:''}`;return promptDetailGroup('Workspace awareness',[summary])}
 function renderPromptEnhancement(result){const draft=S.promptEnhanceDraft;if(!draft)return;E('promptEnhanceIntent').textContent=result.intent_summary||'The request was converted into an actionable Agent instruction.';E('promptEnhanceDetails').innerHTML=promptWorkspaceGroup(result.workspace_context)+promptSkillGroup(result.selected_skills)+promptExecutionGroup(result.execution_steps)+promptDetailGroup('Deliverables',result.deliverables)+promptDetailGroup('Constraints',result.constraints)+promptDetailGroup('Assumptions',result.assumptions)+promptDetailGroup('Acceptance criteria',result.acceptance_criteria)+promptClarificationGroup(result.clarifications);const editor=E('promptEnhanceEditor');editor.value=result.enhanced_prompt||draft.original;editor.readOnly=false;E('promptUseEnhanced').textContent='Save & Use';const model=[result.provider,result.model].filter(Boolean).join(' / '),budget=PROMPT_ENHANCE_BUDGETS.find(row=>row.id===(result.budget||draft.budget))?.label||'Medium',fallback=result.source==='fallback',hybrid=result.source==='hybrid';E('promptEnhanceModel').textContent=fallback?`Local template · ${budget}`:(model?`Generated by ${model}`:'Generated for this Agent session')+` · ${budget}`;let baseNote;if(fallback&&result.fallback_reason==='model_error')baseNote=`The model request failed, so this prompt was generated from the local ${budget} template.`;else if(fallback)baseNote=`The model returned unusable structured output, so this prompt was generated from the local ${budget} template.`;else if(hybrid)baseNote='The model response was partially structured; local defaults filled only missing analysis fields.';else baseNote='The intent analysis explains the rewrite. Only the editable Final Agent Prompt is sent when you choose Save & Use.';const elapsed=Number(result.duration_ms)>=0?` Completed in ${promptEnhanceElapsedLabel(result.duration_ms)}.`:'';const timeout=result.timeout_policy==='unlimited'?' No fixed server timeout was applied.':'';E('promptEnhanceNote').textContent=baseNote+elapsed+timeout+(result.warning?` ${result.warning}`:'');E('promptEnhanceOverlay').classList.remove('is-hidden');requestAnimationFrame(()=>editor.focus())}
-async function submitAgentDraft(draft,message){const input=E('agentPrompt'),submittedPaths=new Set(draft.attachments||[]),cleared=input.value.trim()===draft.original.trim();let optimistic=null;if(!message||S.agentSubmitting)return;S.agentSubmitting=true;S.agentSubmissionStatus='submitting';S.agentSubmissionPendingUntil=Date.now()+30000;if(!S.agentOptimisticMessageKey||S.agentOptimisticMessageKey!==`${draft.session_id}:${message}`){S.agentOptimisticMessageKey=`${draft.session_id}:${message}`;optimistic=agentMessage(message,'user');optimistic.dataset.agentOptimistic=message;}S.agentSubmissionSeenRunning=!!S.agentState?.running;E('sendAgentBtn').disabled=true;if(cleared)input.value='';E('agentStatus').textContent=S.agentState?.running?'Queuing input...':'Submitting...';try{const out=await api(`/api/ide/sessions/${qs(draft.session_id)}/agent-task`,{method:'POST',body:JSON.stringify({root_id:draft.root_id,active_path:draft.active_path,message,attachments:draft.attachments||[]})});if(draft.session_id!==S.activeSession||draft.session_seq!==S.sessionSwitchSeq)return;S.agentAttachments=S.agentAttachments.filter(item=>!submittedPaths.has(item.path));renderAgentAttachments();if(draft.enhance_requested&&!S.promptEnhancePersistent){S.promptEnhanceEnabled=false;renderPromptEnhanceToggle();scheduleStateSave()}S.agentSubmitting=false;E('sendAgentBtn').disabled=false;input.focus();if(out.running||out.live_input){S.agentSubmissionStatus='running';S.agentSubmissionSeenRunning=true;E('agentStatus').textContent='Running'}else if(out.scheduler_started||out.scheduler_starting||out.deferred_start){S.agentSubmissionStatus='starting';E('agentStatus').textContent='Starting...'}else if(out.queued){S.agentSubmissionStatus='queued';E('agentStatus').textContent=Number(out.queue_position||0)>0?`Queued #${Number(out.queue_position)}`:'Queued'}else{S.agentSubmissionStatus='accepted';E('agentStatus').textContent='Accepted · starting...'}S.agentSubmissionPendingUntil=Date.now()+30000;S.agentPollRequested=true;scheduleAgentPoll(40)}catch(error){optimistic?.remove();S.agentOptimisticMessageKey='';S.agentSubmitting=false;S.agentSubmissionStatus='failed';S.agentSubmissionPendingUntil=Date.now()+10000;E('agentStatus').textContent='Submit failed';E('sendAgentBtn').disabled=false;if(cleared&&!input.value.trim())input.value=draft.original;input.focus();agentMessage(error.message,'error');throw error}}
+async function submitAgentDraft(draft,message){const input=E('agentPrompt'),submittedPaths=new Set(draft.attachments||[]),cleared=input.value.trim()===draft.original.trim();let optimistic=null;if(!message||S.agentSubmitting)return;S.agentSubmitting=true;S.agentSubmissionStatus='submitting';S.agentSubmissionPendingUntil=Date.now()+30000;if(!S.agentOptimisticMessageKey||S.agentOptimisticMessageKey!==`${draft.session_id}:${message}`){S.agentOptimisticMessageKey=`${draft.session_id}:${message}`;optimistic=agentMessage(message,'user');optimistic.dataset.agentOptimistic=message;}S.agentSubmissionSeenRunning=!!S.agentState?.running;E('sendAgentBtn').disabled=true;if(cleared)input.value='';E('agentStatus').textContent=S.agentState?.running?'Queuing input...':'Submitting...';try{const out=await api(`/api/ide/sessions/${qs(draft.session_id)}/agent-task`,{method:'POST',body:JSON.stringify({root_id:draft.root_id,active_path:draft.active_path,message,attachments:draft.attachments||[]})});if(draft.session_id!==S.activeSession||draft.session_seq!==S.sessionSwitchSeq)return;if(out&&(out.goal_command||out.slash_command)){for(const node of E('agentMessages')?.querySelectorAll('[data-agent-optimistic]')||[])if(node.dataset.agentOptimistic===message)node.remove();S.agentOptimisticMessageKey=''}S.agentAttachments=S.agentAttachments.filter(item=>!submittedPaths.has(item.path));renderAgentAttachments();if(draft.enhance_requested&&!S.promptEnhancePersistent){S.promptEnhanceEnabled=false;renderPromptEnhanceToggle();scheduleStateSave()}S.agentSubmitting=false;E('sendAgentBtn').disabled=false;input.focus();if(out.running||out.live_input){S.agentSubmissionStatus='running';S.agentSubmissionSeenRunning=true;E('agentStatus').textContent='Running'}else if(out.scheduler_started||out.scheduler_starting||out.deferred_start){S.agentSubmissionStatus='starting';E('agentStatus').textContent='Starting...'}else if(out.queued){S.agentSubmissionStatus='queued';E('agentStatus').textContent=Number(out.queue_position||0)>0?`Queued #${Number(out.queue_position)}`:'Queued'}else{S.agentSubmissionStatus='accepted';E('agentStatus').textContent='Accepted · starting...'}S.agentSubmissionPendingUntil=Date.now()+30000;S.agentPollRequested=true;scheduleAgentPoll(40)}catch(error){optimistic?.remove();S.agentOptimisticMessageKey='';S.agentSubmitting=false;S.agentSubmissionStatus='failed';S.agentSubmissionPendingUntil=Date.now()+10000;E('agentStatus').textContent='Submit failed';E('sendAgentBtn').disabled=false;if(cleared&&!input.value.trim())input.value=draft.original;input.focus();agentMessage(error.message,'error');throw error}}
 async function requestPromptEnhancement(draft,{regenerate=false}={}){if(S.promptEnhancing)return;const previous=regenerate?(E('promptEnhanceEditor').value.trim()||draft.result?.enhanced_prompt||''):'';const generation=regenerate?Number(draft.regeneration||0)+1:0,controller=typeof AbortController==='function'?new AbortController():null,pending={controller},budget=draft.budget||S.promptEnhanceBudget;S.promptEnhanceDraft=draft;S.promptEnhanceAbort=pending;E('promptEnhanceOverlay').classList.remove('is-hidden');if(!regenerate){E('promptEnhanceModel').textContent='';E('promptEnhanceIntent').textContent='';E('promptEnhanceDetails').innerHTML='';E('promptEnhanceEditor').value='';E('promptEnhanceNote').textContent=''}const budgetLabel=PROMPT_ENHANCE_BUDGETS.find(row=>row.id===budget)?.label||'Medium';setPromptEnhanceBusy(true,regenerate?`Regenerating ${budgetLabel} prompt...`:`Preparing ${budgetLabel} prompt with workspace${draft.skills_aware?' and skills':''} awareness...`);try{const result=await api(`/api/ide/v2/sessions/${qs(draft.session_id)}/prompt-enhance`,{method:'POST',body:JSON.stringify({root_id:draft.root_id,active_path:draft.active_path,message:draft.original,attachments:draft.attachments||[],previous_prompt:previous,regeneration:generation,budget,skills_awareness:!!draft.skills_aware}),signal:controller?.signal});if(S.promptEnhanceAbort!==pending||draft.session_id!==S.activeSession||draft.session_seq!==S.sessionSwitchSeq)return;S.promptEnhanceDraft=Object.assign({},draft,{result,regeneration:generation,budget});renderPromptEnhancement(result)}catch(error){if(error?.name==='AbortError')return;if(draft.session_id===S.activeSession&&draft.session_seq===S.sessionSwitchSeq){if(regenerate&&draft.result){S.promptEnhanceDraft=draft;E('promptEnhanceNote').textContent=`Regeneration failed: ${error.message}`}else{S.promptEnhanceDraft=Object.assign({},draft,{budget});E('promptEnhanceModel').textContent=`${budgetLabel} enhancement failed`;E('promptEnhanceIntent').textContent='No enhanced prompt was accepted. The original request is unchanged.';E('promptEnhanceDetails').innerHTML='';E('promptEnhanceEditor').value='';E('promptEnhanceNote').textContent=`Model error: ${error.message}. Choose Regenerate or Use Original & Start.`}E('promptEnhanceOverlay').classList.remove('is-hidden');toast(error.message,'error',8000)}}finally{if(S.promptEnhanceAbort===pending){S.promptEnhanceAbort=null;if(draft.session_id===S.activeSession&&draft.session_seq===S.sessionSwitchSeq)setPromptEnhanceBusy(false)}}}
 async function usePromptReview(original=false){const draft=S.promptEnhanceDraft;if(!draft)return;const message=original?draft.original:E('promptEnhanceEditor').value.trim();if(!message)return toast('Enhanced prompt is empty.','warning');S.promptEnhanceAbort=null;setPromptEnhanceBusy(false);E('promptEnhanceOverlay').classList.add('is-hidden');S.promptEnhanceDraft=null;await submitAgentDraft(draft,message)}
 async function regeneratePromptReview(){const draft=S.promptEnhanceDraft;if(!draft)return;await requestPromptEnhancement(draft,{regenerate:true})}
@@ -126000,6 +127523,37 @@ showAgentModelMenu=async function showAgentModelMenuWithSettingsAndActions(ancho
 {const style=document.createElement('style');style.textContent='.agent-model-search{display:block;width:calc(100% - 16px);margin:6px 8px;padding:5px 7px;border:1px solid #4f4f4f;border-radius:4px;background:#252525;color:#ddd;font-size:11px;box-sizing:border-box}.agent-model-search::placeholder{color:#888}.agent-model-list{min-height:0}.agent-model-more{width:100%;text-align:center;color:#9cdcfe!important}.agent-model-option .agent-model-config{flex:0 0 28px;width:28px;padding:4px!important}';document.head.appendChild(style)}
 window.addEventListener('pagehide',stopCollaborationPresenceHeartbeat);
 window.addEventListener('DOMContentLoaded',async()=>{initIconFallback();try{if(await authenticate())await startWorkbench()}catch(error){showError(error)}});
+"""
+IDE_JS += r"""
+/* goal mode in the IDE agent panel */
+const AGENT_GOAL_STATUS={active:'Active',paused:'Paused',complete:'Achieved',impossible:'Not possible',budget_limited:'Budget used up',cleared:'Cleared'};
+const AGENT_GOAL_PHASE={set:'Goal set',continue:'Goal not met yet',complete:'Goal achieved',impossible:'Goal judged impossible',budget_limited:'Goal budget used up',paused:'Goal paused',pause:'Goal paused',resume:'Goal resumed',clear:'Goal cleared',waiting:'Goal waiting for you',deferred:'Goal continues after your message',status:'Goal status',error:'Goal command not applied',preferences:'Goal settings'};
+function agentGoalDuration(sec){const s=Math.max(0,Math.round(Number(sec)||0));if(s<60)return `${s}s`;const m=Math.floor(s/60);return m<60?`${m}m`:`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`}
+function agentGoalMeta(goal){const g=goal||{},parts=[],done=Number(g.turns)||0,max=Number(g.max_turns)||0;if(max>0)parts.push(`turn ${g.status==='active'&&done<max?done+1:done}/${max}`);let used=Number(g.time_used_seconds)||0;if(g.status==='active'&&Number(g.active_since)>0){const live=(Number(g.time_banked_seconds)||0)+Date.now()/1000-Number(g.active_since);if(live>=0)used=live}parts.push(agentGoalDuration(used));if(Number(g.tokens_used)>0)parts.push(`${Number(g.tokens_used).toLocaleString()} tokens`);return parts.join(' · ')}
+function renderAgentSlashCard(row){const data=row&&typeof row.data==='object'?row.data:{},mode=['on','off','auto'].includes(String(data.mode||''))?String(data.mode):'auto';const notes={on:'The agent proposes a plan before it works.',off:'The agent works without a plan proposal.',auto:'The agent decides per task.'};const lines=[notes[mode]];if(data.action==='task')lines.push('The task was sent.');return agentToolCard({kind:'control',name:'plan',title:'Plan mode',state:`Plan: ${mode[0].toUpperCase()+mode.slice(1)}`,stateTone:mode==='on'?'running':'success',output:lines.join('\n'),role:'Plan',expanded:false})}
+function renderAgentGoalCard(row){const data=row&&typeof row.data==='object'?row.data:{},goal=data.goal&&typeof data.goal==='object'?data.goal:{},phase=String(data.phase||'status'),status=String(goal.status||''),lines=[];if(goal.objective)lines.push(`Condition: ${goal.objective}`);if(data.reason)lines.push(`Evaluator: ${data.reason}`);if(data.next_step&&phase!=='complete')lines.push(`Next step: ${data.next_step}`);if(phase==='continue')lines.push(`Next: turn ${(Number(data.turn)||0)+1}`);if(goal.status_reason&&goal.status_reason!==data.reason)lines.push(goal.status_reason);if(status)lines.push(agentGoalMeta(goal));if(data.summary&&(phase==='error'||phase==='waiting'||phase==='deferred'||phase==='preferences'))lines.unshift(String(data.summary));if(phase==='set'&&data.origin==='proposal')lines.unshift('Proposed by the agent and confirmed by you.');const tone=phase==='complete'?'success':(phase==='continue'||phase==='set'||phase==='resume'||phase==='status')?'running':'warning';const card=agentToolCard({kind:'control',name:'goal',title:AGENT_GOAL_PHASE[phase]||String(data.summary||'Goal'),state:phase==='preferences'?`Proposals ${data.mode==='on'?'on':'off'}`:(AGENT_GOAL_STATUS[status]||'Goal'),stateTone:tone,output:lines.join('\n'),role:'Goal',expanded:phase==='complete'||phase==='error'||phase==='set'});card.dataset.goalPhase=phase;return card}
+function renderAgentGoalBar(state){const bar=E('agentGoalBar');if(!bar)return;S.agentGoal=state&&state.goal||{};const g=state&&state.goal&&typeof state.goal==='object'?state.goal:{},status=String(g.status||'');if(status!=='active'&&status!=='paused'){bar.classList.add('is-hidden');bar.innerHTML='';return}const last=Array.isArray(g.verdicts)&&g.verdicts.length?g.verdicts[g.verdicts.length-1]:(g.last_verdict||{});const label=g.evaluating?'Checking the condition':(AGENT_GOAL_STATUS[status]||status);const acts=(status==='active'?[['pause','Pause']]:[['resume','Resume']]).concat([['clear','Clear']]);const html=`<div class="agent-goal-head"><span class="agent-goal-mark" aria-hidden="true"></span><strong>Goal</strong><span class="agent-goal-state">${escapeHtml(label)}</span><span class="agent-goal-meta">${escapeHtml(agentGoalMeta(g))}</span>${acts.map(([a,l])=>`<button type="button" class="agent-goal-btn" data-agent-goal="${a}">${escapeHtml(l)}</button>`).join('')}</div><div class="agent-goal-objective" title="${escapeHtml(String(g.objective||''))}">${escapeHtml(String(g.objective||''))}</div>${last&&last.reason?`<div class="agent-goal-reason">${escapeHtml(String(last.reason))}${last.next_step?` — next: ${escapeHtml(String(last.next_step))}`:''}</div>`:''}`;if(bar.innerHTML!==html)bar.innerHTML=html;bar.dataset.status=status;bar.classList.remove('is-hidden')}
+async function agentGoalAction(action){if(!S.activeSession)return;try{await api(`/api/ide/sessions/${qs(S.activeSession)}/agent-task`,{method:'POST',body:JSON.stringify({root_id:S.activeRoot||'session',message:`/goal ${action}`})})}catch(err){toast(String(err&&err.message||err),'error')}scheduleAgentPoll(60)}
+document.addEventListener('click',ev=>{const btn=ev.target&&ev.target.closest?ev.target.closest('[data-agent-goal]'):null;if(!btn)return;ev.preventDefault();agentGoalAction(String(btn.dataset.agentGoal||''))});
+setInterval(()=>{if(S.agentGoal&&S.agentGoal.status==='active'&&!S.agentGoal.evaluating)renderAgentGoalBar({goal:S.agentGoal})},15000);
+"""
+
+IDE_CSS += r"""
+.agent-goal{margin:0 0 8px;padding:7px 9px;border:1px solid #1f4b6e;border-left:2px solid #3794ff;background:#1b2530;color:#ddd;font-size:11px}
+.agent-goal[data-status="paused"]{border-color:#66501f;border-left-color:#d7ba7d;background:#252319}
+.agent-goal-head{display:flex;align-items:center;gap:6px;min-width:0}
+.agent-goal-mark{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#3794ff;animation:agentGoalPulse 1.8s ease-in-out infinite}
+.agent-goal[data-status="paused"] .agent-goal-mark{background:#d7ba7d;animation:none}
+@keyframes agentGoalPulse{50%{opacity:.35}}
+.agent-goal-head strong{font-weight:600}
+.agent-goal-state{color:#75beff}
+.agent-goal[data-status="paused"] .agent-goal-state{color:#d7ba7d}
+.agent-goal-meta{flex:1 1 auto;min-width:0;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.agent-goal-btn{flex:0 0 auto;height:21px;padding:0 7px;border:1px solid #555;background:#2d2d2d;color:#ddd;font:inherit;font-size:10px;cursor:pointer}
+.agent-goal-btn:hover{border-color:#3794ff;background:#26323d}
+.agent-goal-objective{margin-top:4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent-goal-reason{margin-top:3px;color:#aaa;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (prefers-reduced-motion:reduce){.agent-goal-mark{animation:none}}
 """
 
 # ============================================================================
@@ -127926,12 +129480,14 @@ class SkillsStudioStore:
         }
 
 
-STUDIO_INDEX_HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skills Studio 2.0</title><link rel="stylesheet" href="/assets/studio.css"></head><body><div class="studio"><header><div><span class="eyebrow">CLOUDS CODER</span><h1>Skills Studio <em>2.0</em></h1><p>Design private, testable Skill packages. Nothing reaches global agents before approval.</p></div><button id="newProject">New project</button></header><main><aside><div class="side-title">Projects</div><div id="projects"></div></aside><section class="workspace"><div id="empty" class="empty"><h2>Start a private Skill draft</h2><p>Create a project to design requirements, files, workflow and evaluations.</p><button id="emptyNew">Create project</button></div><div id="editor" class="hidden"><div class="project-head"><div><h2 id="projectTitle"></h2><div id="projectMeta" class="meta"></div></div><div class="actions"><button data-action="validate">Validate</button><button data-action="evaluate">Evaluate</button><button data-action="submit" class="primary">Request review</button></div></div><nav class="tabs"><button class="active" data-tab="brief">Brief</button><button data-tab="design">Design</button><button data-tab="files">Files</button><button data-tab="workflow">Workflow</button><button data-tab="evaluation">Evaluation</button></nav><div id="tabContent"></div></div></section><aside class="copilot"><div class="side-title">Copilot</div><p class="muted">Choose stepwise interview or one-click generation. Candidate patches stay private until you accept them.</p><textarea id="copilotInput" placeholder="Describe the skill goal, examples, constraints and references…"></textarea><div class="mode"><button data-mode="stepwise" class="selected">Stepwise</button><button data-mode="one_click">One-click</button></div><button id="copilotRun" class="primary wide">Generate private candidate</button><pre id="copilotStatus" class="status"></pre></aside></main></div><script src="/assets/js_lib/monaco/min/vs/loader.js"></script><script src="/assets/studio.js"></script></body></html>'''
-STUDIO_CSS = r'''*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#182538;font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.studio{min-height:100vh}header{height:90px;background:#0d1b2a;color:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between}h1{margin:2px 0;font-size:25px}h1 em{font-style:normal;color:#64d6ff}.eyebrow{font-size:10px;letter-spacing:.18em;color:#8ba8c4}header p{margin:2px 0;color:#a9bdcf}button{border:1px solid #ccd8e5;background:#fff;color:#29415d;border-radius:8px;padding:8px 13px;cursor:pointer;font-weight:600}button:hover{border-color:#6aa8db}button.primary{background:#1668c7;border-color:#1668c7;color:#fff}button.wide{width:100%;margin-top:10px}.studio main{height:calc(100vh - 90px);display:grid;grid-template-columns:230px minmax(420px,1fr) 310px}.studio aside{background:#fff;border-right:1px solid #dce5ee;padding:16px;overflow:auto}.studio .copilot{border-left:1px solid #dce5ee;border-right:0;background:#fbfdff}.side-title{font-weight:800;color:#526a83;margin-bottom:12px}.project-item{padding:10px;border:1px solid transparent;border-radius:9px;margin-bottom:6px;cursor:pointer}.project-item:hover,.project-item.active{background:#eef6ff;border-color:#b7d7f5}.project-item small,.meta,.muted{color:#70859a;font-size:12px}.workspace{padding:24px;overflow:auto}.empty{max-width:520px;margin:12vh auto;text-align:center}.hidden{display:none!important}.project-head{display:flex;justify-content:space-between;gap:18px;align-items:start;border-bottom:1px solid #dce5ee;padding-bottom:15px}.project-head h2{margin:0}.actions{display:flex;gap:7px}.tabs{display:flex;gap:2px;margin:14px 0;border-bottom:1px solid #dce5ee}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent}.tabs button.active{color:#1668c7;border-bottom-color:#1668c7}.panel{background:#fff;border:1px solid #dce5ee;border-radius:12px;padding:18px;margin-bottom:12px}.file-row{display:flex;justify-content:space-between;width:100%;padding:9px;border:0;border-bottom:1px solid #edf1f5;border-radius:0;text-align:left}.file-row code{color:#1668c7}.file-workbench{display:grid;grid-template-columns:minmax(180px,28%) 1fr;gap:12px;min-height:460px}.file-tools{height:38px;display:flex;justify-content:space-between;align-items:center;color:#60768c}.monaco-host,.file-fallback{height:410px;width:100%;border:1px solid #d5e0ea}.file-fallback{display:none;min-height:410px;border-radius:0}textarea{width:100%;min-height:160px;border:1px solid #cbd8e5;border-radius:9px;padding:10px;font:13px/1.5 ui-monospace,monospace;resize:vertical}.mode{display:flex;gap:6px;margin-top:10px}.mode button{flex:1}.mode button.selected{background:#e7f2ff;border-color:#79b4ea;color:#075da9}.status{min-height:140px;white-space:pre-wrap;background:#0e1c2a;color:#bee4ff;border-radius:9px;padding:10px;font-size:11px}@media(max-width:1000px){.studio main{grid-template-columns:190px minmax(300px,1fr)}.copilot{position:fixed;right:0;top:90px;bottom:0;width:300px;box-shadow:-10px 0 30px #9eacbb;display:none}.copilot.open{display:block}}@media(max-width:700px){header{padding:12px 16px;height:auto}.studio main{height:auto;min-height:calc(100vh - 76px);grid-template-columns:1fr}.studio main>aside:first-child{display:none}.workspace{padding:14px}.actions{flex-wrap:wrap}.project-head{display:block}.actions{margin-top:10px}.file-workbench{grid-template-columns:1fr}.monaco-host,.file-fallback{height:330px;min-height:330px}}'''
+STUDIO_INDEX_HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skills Studio 2.0</title><!--cc-favicon:skills-studio--><link rel="stylesheet" href="/assets/studio.css"></head><body><div class="studio"><header><div><span class="eyebrow">CLOUDS CODER</span><h1><!--cc-logo:skills-studio:header:34-->Skills Studio <em>2.0</em></h1><p>Design private, testable Skill packages. Nothing reaches global agents before approval.</p></div><button id="newProject">New project</button></header><main><aside><div class="side-title">Projects</div><div id="projects"></div></aside><section class="workspace"><div id="empty" class="empty"><h2>Start a private Skill draft</h2><p>Create a project to design requirements, files, workflow and evaluations.</p><button id="emptyNew">Create project</button></div><div id="editor" class="hidden"><div class="project-head"><div><h2 id="projectTitle"></h2><div id="projectMeta" class="meta"></div></div><div class="actions"><button data-action="validate">Validate</button><button data-action="evaluate">Evaluate</button><button data-action="submit" class="primary">Request review</button></div></div><nav class="tabs"><button class="active" data-tab="brief">Brief</button><button data-tab="design">Design</button><button data-tab="files">Files</button><button data-tab="workflow">Workflow</button><button data-tab="evaluation">Evaluation</button></nav><div id="tabContent"></div></div></section><aside class="copilot"><div class="side-title">Copilot</div><p class="muted">Choose stepwise interview or one-click generation. Candidate patches stay private until you accept them.</p><textarea id="copilotInput" placeholder="Describe the skill goal, examples, constraints and references…"></textarea><div class="mode"><button data-mode="stepwise" class="selected">Stepwise</button><button data-mode="one_click">One-click</button></div><button id="copilotRun" class="primary wide">Generate private candidate</button><pre id="copilotStatus" class="status"></pre></aside></main></div><script src="/assets/js_lib/monaco/min/vs/loader.js"></script><script src="/assets/studio.js"></script></body></html>'''
+STUDIO_INDEX_HTML = embed_service_logos(STUDIO_INDEX_HTML)
+STUDIO_CSS = r'''*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#182538;font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.studio{min-height:100vh}header{height:90px;background:#0d1b2a;color:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between}h1{margin:2px 0;font-size:25px}h1 em{font-style:normal;color:#64d6ff}.eyebrow{font-size:10px;letter-spacing:.18em;color:#8ba8c4}header p{margin:2px 0;color:#a9bdcf}button{border:1px solid #ccd8e5;background:#fff;color:#29415d;border-radius:8px;padding:8px 13px;cursor:pointer;font-weight:600}button:hover{border-color:#6aa8db}button.primary{background:#1668c7;border-color:#1668c7;color:#fff}button.wide{width:100%;margin-top:10px}.studio main{height:calc(100vh - 90px);display:grid;grid-template-columns:230px minmax(420px,1fr) 310px}.studio aside{background:#fff;border-right:1px solid #dce5ee;padding:16px;overflow:auto}.studio .copilot{border-left:1px solid #dce5ee;border-right:0;background:#fbfdff}.side-title{font-weight:800;color:#526a83;margin-bottom:12px}.project-item{padding:10px;border:1px solid transparent;border-radius:9px;margin-bottom:6px;cursor:pointer}.project-item:hover,.project-item.active{background:#eef6ff;border-color:#b7d7f5}.project-item small,.meta,.muted{color:#70859a;font-size:12px}.workspace{padding:24px;overflow:auto}.empty{max-width:520px;margin:12vh auto;text-align:center}.hidden{display:none!important}.project-head{display:flex;justify-content:space-between;gap:18px;align-items:start;border-bottom:1px solid #dce5ee;padding-bottom:15px}.project-head h2{margin:0}.actions{display:flex;gap:7px}.tabs{display:flex;gap:2px;margin:14px 0;border-bottom:1px solid #dce5ee}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent}.tabs button.active{color:#1668c7;border-bottom-color:#1668c7}.panel{background:#fff;border:1px solid #dce5ee;border-radius:12px;padding:18px;margin-bottom:12px}.file-row{display:flex;justify-content:space-between;width:100%;padding:9px;border:0;border-bottom:1px solid #edf1f5;border-radius:0;text-align:left}.file-row code{color:#1668c7}.file-workbench{display:grid;grid-template-columns:minmax(180px,28%) 1fr;gap:12px;min-height:460px}.file-tools{height:38px;display:flex;justify-content:space-between;align-items:center;color:#60768c}.monaco-host,.file-fallback{height:410px;width:100%;border:1px solid #d5e0ea}.file-fallback{display:none;min-height:410px;border-radius:0}textarea{width:100%;min-height:160px;border:1px solid #cbd8e5;border-radius:9px;padding:10px;font:13px/1.5 ui-monospace,monospace;resize:vertical}.mode{display:flex;gap:6px;margin-top:10px}.mode button{flex:1}.mode button.selected{background:#e7f2ff;border-color:#79b4ea;color:#075da9}.status{min-height:140px;white-space:pre-wrap;background:#0e1c2a;color:#bee4ff;border-radius:9px;padding:10px;font-size:11px}@media(max-width:1000px){.studio main{grid-template-columns:190px minmax(300px,1fr)}.copilot{position:fixed;right:0;top:90px;bottom:0;width:300px;box-shadow:-10px 0 30px #9eacbb;display:none}.copilot.open{display:block}}@media(max-width:700px){header{padding:12px 16px;height:auto}.studio main{height:auto;min-height:calc(100vh - 76px);grid-template-columns:1fr}.studio main>aside:first-child{display:none}.workspace{padding:14px}.actions{flex-wrap:wrap}.project-head{display:block}.actions{margin-top:10px}.file-workbench{grid-template-columns:1fr}.monaco-host,.file-fallback{height:330px;min-height:330px}}h1 .cc-service-logo{vertical-align:-7px;margin-right:12px;border-radius:9px}'''
 STUDIO_JS = r'''const S={csrf:'',device:'',session:'',projects:[],project:null,mode:'stepwise',tab:'brief',job:null,monaco:null,editor:null,model:null};const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));async function api(path,opt={}){const h=new Headers(opt.headers||{});if(opt.body&&!h.has('Content-Type'))h.set('Content-Type','application/json');if(opt.method&&opt.method!=='GET')h.set('X-CSRF-Token',S.csrf);const r=await fetch(path,{credentials:'same-origin',cache:'no-store',...opt,headers:h});const b=await r.json();if(!r.ok)throw Error(b.error||`HTTP ${r.status}`);return b}async function boot(){const b=await api('/api/skillslab/v2/bootstrap');S.csrf=b.csrf_token;S.projects=b.projects||[];renderProjects();if(S.projects[0])openProject(S.projects[0].id)}function renderProjects(){const h=$('projects');h.innerHTML=S.projects.map(p=>`<div class="project-item ${S.project?.id===p.id?'active':''}" data-id="${esc(p.id)}"><strong>${esc(p.title)}</strong><br><small>${esc(p.status)} · v${p.revision}</small></div>`).join('')||'<p class="muted">No private drafts yet.</p>';h.querySelectorAll('[data-id]').forEach(x=>x.onclick=()=>openProject(x.dataset.id))}async function openProject(id){S.project=await api('/api/skillslab/v2/projects/'+encodeURIComponent(id));$('empty').classList.add('hidden');$('editor').classList.remove('hidden');$('projectTitle').textContent=S.project.title;$('projectMeta').textContent=`${S.project.status} · revision ${S.project.revision}`;renderProjects();renderTab()}function renderTab(){const c=$('tabContent');if(!S.project)return;const v=S.project.validation||{};if(S.tab==='files'){c.innerHTML=`<div class="panel"><div class="file-workbench"><div id="studioFileList">${(S.project.files||[]).map(f=>`<button class="file-row" data-file="${esc(f.path)}"><code>${esc(f.path)}</code><span>${f.size} bytes</span></button>`).join('')}</div><div><div class="file-tools"><span id="activeFile">Select a file</span><button id="saveFile" disabled>Save</button></div><div id="monacoHost" class="monaco-host"></div><textarea id="fileFallback" class="file-fallback"></textarea></div></div></div>`;c.querySelectorAll('[data-file]').forEach(x=>x.onclick=()=>openStudioFile(x.dataset.file));}else if(S.tab==='evaluation')c.innerHTML=`<div class="panel"><h3>Deterministic validation</h3><pre>${esc(JSON.stringify(v,null,2))}</pre></div>`;else c.innerHTML=`<div class="panel"><h3>${S.tab==='brief'?'Requirements brief':S.tab==='design'?'Design decisions':'Workflow view'}</h3><p>${esc(S.project.summary?.description||'Describe the target, triggers, inputs/outputs, tools, trust boundary and quality bar in Copilot.')}</p><p class="muted">Private draft only · global agents are unaffected.</p></div>`}async function initStudioEditor(value,path){const host=$('monacoHost'),fallback=$('fileFallback');if(window.require&&window.monaco){if(!S.editor){window.MonacoEnvironment={getWorker:()=>new Worker('/assets/studio-monaco-worker.js')};window.require.config({paths:{vs:'/assets/js_lib/monaco/min/vs'}});await new Promise((resolve,reject)=>window.require(['vs/editor/editor.main'],resolve,reject));S.monaco=window.monaco;S.editor=S.monaco.editor.create(host,{automaticLayout:true,minimap:{enabled:false},fontSize:13,wordWrap:'on'});}if(S.model)S.model.dispose();S.model=S.monaco.editor.createModel(value,path.endsWith('.md')?'markdown':path.endsWith('.yaml')||path.endsWith('.yml')?'yaml':'plaintext');S.editor.setModel(S.model);fallback.classList.add('hidden')}else{fallback.value=value;fallback.classList.remove('hidden')}}async function openStudioFile(path){const f=await api(`/api/skillslab/v2/projects/${S.project.id}/files/${encodeURIComponent(path)}`);S.activeFile=path;$('activeFile').textContent=path;$('saveFile').disabled=!!f.is_binary;if(!f.is_binary){await initStudioEditor(f.content,path);$('saveFile').onclick=async()=>{const content=S.editor&&S.model?S.model.getValue():$('fileFallback').value;await api(`/api/skillslab/v2/projects/${S.project.id}/files`,{method:'POST',body:JSON.stringify({path,content,expected_revision:S.project.revision})});await openProject(S.project.id)}}}async function newProject(){const title=prompt('Skill title');if(!title)return;const p=await api('/api/skillslab/v2/projects',{method:'POST',body:JSON.stringify({title})});S.projects.unshift(p);renderProjects();openProject(p.id)}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));renderTab()});document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('selected',x===b))});$('newProject').onclick=$('emptyNew').onclick=()=>newProject().catch(e=>alert(e.message));document.querySelectorAll('[data-action]').forEach(b=>b.onclick=async()=>{try{if(b.dataset.action==='validate'){$('copilotStatus').textContent=JSON.stringify(await api(`/api/skillslab/v2/projects/${S.project.id}/validate`),null,2)}else if(b.dataset.action==='evaluate'){$('copilotStatus').textContent=JSON.stringify(await api(`/api/skillslab/v2/projects/${S.project.id}/evaluations`,{method:'POST',body:JSON.stringify({expected_revision:S.project.revision})}),null,2)}else{const out=await api(`/api/skillslab/v2/projects/${S.project.id}/submissions`,{method:'POST',body:JSON.stringify({expected_revision:S.project.revision})});$('copilotStatus').textContent=JSON.stringify(out,null,2)}openProject(S.project.id)}catch(e){alert(e.message)}});$('copilotRun').onclick=async()=>{try{const out=await api(`/api/skillslab/v2/projects/${S.project.id}/copilot/jobs`,{method:'POST',body:JSON.stringify({mode:S.mode,goal:$('copilotInput').value,expected_revision:S.project.revision})});$('copilotStatus').textContent=JSON.stringify(out,null,2);setTimeout(async()=>{$('copilotStatus').textContent=JSON.stringify(await api(`/api/skillslab/v2/copilot/jobs/${out.id}`),null,2)},250)}catch(e){alert(e.message)}};boot().catch(e=>{$('copilotStatus').textContent=e.message});'''
 
-ADMIN_SKILLS_REVIEW_HTML = r'''<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skills Review</title><link rel="stylesheet" href="/assets/skills-review.css"></head><body><header><div><span>ADMIN GOVERNANCE</span><h1>Skills Review</h1></div><div><input id="token" type="password" placeholder="Admin token"><button id="load">Load submissions</button></div></header><main><aside><select id="status"><option value="">All states</option><option>submitted</option><option>changes_requested</option><option>rejected</option><option>published</option><option>unpublished</option></select><div id="list"></div></aside><section id="detail"><div class="empty">Select a frozen submission.</div></section></main><script src="/assets/skills-review.js"></script></body></html>'''
-ADMIN_SKILLS_REVIEW_CSS = r'''*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#1d2b3a;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{height:78px;padding:13px 24px;background:#15273a;color:#fff;display:flex;justify-content:space-between;align-items:center}header span{font-size:10px;letter-spacing:.16em;color:#8db4d5}h1{margin:0;font-size:24px}input,select,button,textarea{font:inherit;border:1px solid #c5d2df;border-radius:7px;padding:8px}button{cursor:pointer;background:#fff}main{display:grid;grid-template-columns:300px 1fr;height:calc(100vh - 78px)}aside{background:#fff;border-right:1px solid #dbe3eb;padding:14px;overflow:auto}aside select{width:100%;margin-bottom:10px}.row{padding:11px;border:1px solid #dbe3eb;border-radius:9px;margin-bottom:8px;cursor:pointer}.row:hover{border-color:#5b9dd2}.row small{display:block;color:#6d8297}.detail{padding:24px;overflow:auto}.card{background:#fff;border:1px solid #dbe3eb;border-radius:10px;padding:16px;margin-bottom:12px}.files{display:grid;gap:5px}.file{display:flex;justify-content:space-between;padding:7px;background:#f3f7fb}pre{white-space:pre-wrap;max-height:50vh;overflow:auto;background:#102235;color:#d8edff;padding:14px;border-radius:8px}.actions{display:flex;gap:7px}.approve{background:#167044;color:#fff;border-color:#167044}.danger{color:#a12626}.empty{padding:15vh;text-align:center;color:#708397}@media(max-width:700px){main{grid-template-columns:1fr;height:auto}aside{border-right:0}header{height:auto;gap:10px;align-items:start;flex-direction:column}}'''
+ADMIN_SKILLS_REVIEW_HTML = r'''<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skills Review</title><!--cc-favicon:admin--><link rel="stylesheet" href="/assets/skills-review.css"></head><body><header><div><span>ADMIN GOVERNANCE</span><h1><!--cc-logo:admin:header:30-->Skills Review</h1></div><div><input id="token" type="password" placeholder="Admin token"><button id="load">Load submissions</button></div></header><main><aside><select id="status"><option value="">All states</option><option>submitted</option><option>changes_requested</option><option>rejected</option><option>published</option><option>unpublished</option></select><div id="list"></div></aside><section id="detail"><div class="empty">Select a frozen submission.</div></section></main><script src="/assets/skills-review.js"></script></body></html>'''
+ADMIN_SKILLS_REVIEW_HTML = embed_service_logos(ADMIN_SKILLS_REVIEW_HTML)
+ADMIN_SKILLS_REVIEW_CSS = r'''*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#1d2b3a;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{height:78px;padding:13px 24px;background:#15273a;color:#fff;display:flex;justify-content:space-between;align-items:center}header span{font-size:10px;letter-spacing:.16em;color:#8db4d5}h1{margin:0;font-size:24px}input,select,button,textarea{font:inherit;border:1px solid #c5d2df;border-radius:7px;padding:8px}button{cursor:pointer;background:#fff}main{display:grid;grid-template-columns:300px 1fr;height:calc(100vh - 78px)}aside{background:#fff;border-right:1px solid #dbe3eb;padding:14px;overflow:auto}aside select{width:100%;margin-bottom:10px}.row{padding:11px;border:1px solid #dbe3eb;border-radius:9px;margin-bottom:8px;cursor:pointer}.row:hover{border-color:#5b9dd2}.row small{display:block;color:#6d8297}.detail{padding:24px;overflow:auto}.card{background:#fff;border:1px solid #dbe3eb;border-radius:10px;padding:16px;margin-bottom:12px}.files{display:grid;gap:5px}.file{display:flex;justify-content:space-between;padding:7px;background:#f3f7fb}pre{white-space:pre-wrap;max-height:50vh;overflow:auto;background:#102235;color:#d8edff;padding:14px;border-radius:8px}.actions{display:flex;gap:7px}.approve{background:#167044;color:#fff;border-color:#167044}.danger{color:#a12626}.empty{padding:15vh;text-align:center;color:#708397}@media(max-width:700px){main{grid-template-columns:1fr;height:auto}aside{border-right:0}header{height:auto;gap:10px;align-items:start;flex-direction:column}}h1 .cc-service-logo{vertical-align:-6px;margin-right:10px;border-radius:8px}'''
 ADMIN_SKILLS_REVIEW_JS = r'''const A={token:sessionStorage.getItem('cc_admin_token')||'',rows:[]};const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));$('token').value=A.token;async function api(path,opt={}){A.token=$('token').value.trim();sessionStorage.setItem('cc_admin_token',A.token);const h=new Headers(opt.headers||{});h.set('Authorization','Bearer '+A.token);if(opt.body)h.set('Content-Type','application/json');const r=await fetch(path,{...opt,headers:h,cache:'no-store'}),b=await r.json();if(!r.ok)throw Error(b.error||`HTTP ${r.status}`);return b}async function load(){const b=await api('/api/admin/skills/submissions?status='+encodeURIComponent($('status').value));A.rows=b.submissions||[];$('list').innerHTML=A.rows.map(x=>`<div class="row" data-id="${esc(x.id)}"><strong>${esc(x.summary?.name||x.project_id.slice(0,8))}</strong><small>${esc(x.status)} · revision ${x.revision}</small><small>${x.files.length} files</small></div>`).join('')||'<div class="empty">No submissions</div>';document.querySelectorAll('[data-id]').forEach(x=>x.onclick=()=>detail(x.dataset.id))}async function detail(id){const b=await api('/api/admin/skills/submissions/'+encodeURIComponent(id)),s=b.snapshot||{},row=A.rows.find(x=>x.id===id)||b;$('detail').innerHTML=`<div class="detail"><div class="card"><h2>${esc(s.project?.title||s.project?.slug||id)}</h2><p>Frozen revision ${b.revision} · ${esc(b.status)}</p><div class="actions"><button class="approve" data-act="approve">Approve & publish</button><button data-act="changes_requested">Request changes</button><button class="danger" data-act="reject">Reject</button>${b.status==='published'?'<button class="danger" data-act="unpublish">Unpublish</button>':''}</div></div><div class="card"><h3>Frozen file tree</h3><div class="files">${(s.files||[]).map(f=>`<div class="file"><code>${esc(f.path)}</code><span>${f.size} B · ${esc((f.digest||'').slice(0,12))}</span></div>`).join('')}</div></div><div class="card"><h3>Snapshot metadata</h3><pre>${esc(JSON.stringify({project:s.project,frozen_at:s.frozen_at},null,2))}</pre></div></div>`;document.querySelectorAll('[data-act]').forEach(x=>x.onclick=async()=>{const note=prompt('Review note')||'';await api(`/api/admin/skills/submissions/${id}/${x.dataset.act}`,{method:'POST',body:JSON.stringify({note})});await load();$('detail').innerHTML='<div class="empty">Review action completed.</div>'})}$('load').onclick=()=>load().catch(e=>alert(e.message));$('status').onchange=()=>load().catch(e=>alert(e.message));if(A.token)load().catch(()=>{});'''
 
 # Runtime composition root: wires models, skills, session managers, storage,
@@ -128973,9 +130529,11 @@ class AppContext:
         session_llm_concurrency: int | None = None,
         max_run_tokens: int = 0,
         max_task_tokens: int = 0,
+        goal_default_turns: int = GOAL_DEFAULT_MAX_TURNS,
     ):
         self.max_run_tokens = max(0, int(max_run_tokens or 0))
         self.max_task_tokens = max(0, int(max_task_tokens or 0))
+        self.goal_default_turns = max(1, min(GOAL_MAX_TURNS_LIMIT, int(goal_default_turns or GOAL_DEFAULT_MAX_TURNS)))
         self.workspace = Path(workspace).resolve()
         self.workspace_migration = _migrate_legacy_runtime_roots(self.workspace)
         self.base_url = base_url
@@ -133558,6 +135116,12 @@ document.addEventListener('DOMContentLoaded', function(){{
             context_lines.extend(f"- {path}" for path in attachments)
         context_lines.append("")
         context_lines.append(message)
+        goal_reply = self._handle_slash_command(
+            user_id, sess, message, wrap=lambda objective: "\n".join(context_lines[:-1] + [objective])
+        )
+        if goal_reply is not None:
+            goal_reply["session_id"] = sid
+            return goal_reply
         out = self.submit_user_message(user_id, sid, "\n".join(context_lines))
         result = dict(out if isinstance(out, dict) else {"ok": True, "result": out})
         result["session_id"] = sid
@@ -135013,6 +136577,8 @@ document.addEventListener('DOMContentLoaded', function(){{
             if row["id"] in seen_feed_ids:
                 continue
             seen_feed_ids.add(row["id"])
+            if role == "user" and bool(raw.get("user_input")):
+                row["user_input"] = True
             data = raw.get("data", {}) if isinstance(raw.get("data"), dict) else {}
             if data:
                 public_data = ide_public_operation_data(data)
@@ -135050,10 +136616,12 @@ document.addEventListener('DOMContentLoaded', function(){{
             )
         raw_feed_count = len(feed)
         raw_operation_count = len(operations)
-        feed, feed_truncated = _bounded_ui_rows(
+        feed, feed_truncated = _bounded_ui_feed_rows(
             feed,
             max_rows=180,
             byte_budget=IDE_AGENT_FEED_BYTES,
+            pin_limit=UI_PINNED_USER_ROWS_IDE,
+            pin_budget=UI_PINNED_USER_ROWS_IDE_BYTES,
             text_limit=3600,
             data_text_limit=1200,
             collection_limit=20,
@@ -135084,6 +136652,11 @@ document.addEventListener('DOMContentLoaded', function(){{
                     "role": trim(str(raw_question.get("role", "") or "agent"), 40),
                     "ts": float(raw_question.get("ts", 0.0) or 0.0),
                 }
+                if isinstance(raw_question.get("goal_proposal"), dict):
+                    pending_question["goal_proposal"] = {
+                        "objective": trim(str(raw_question["goal_proposal"].get("objective", "") or ""), GOAL_OBJECTIVE_MAX_CHARS),
+                        "max_turns": int(raw_question["goal_proposal"].get("max_turns", 0) or 0),
+                    }
         if bool(snap.get("running", False)):
             try:
                 active_tool = str(snap.get("agent_active_tool", "") or "").strip()
@@ -135111,6 +136684,7 @@ document.addEventListener('DOMContentLoaded', function(){{
             "title_revision": int(getattr(sess, "auto_title_revision", 0) or 0),
             "running": bool(snap.get("running", False)),
             "scheduler_starting": bool(snap.get("scheduler_starting", False)),
+            "goal": dict(snap.get("goal") or {}),
             "phase": str(snap.get("agent_phase", "idle") or "idle"),
             "active_role": str(snap.get("agent_active_role", "") or ""),
             "active_tool": str(snap.get("agent_active_tool", "") or ""),
@@ -137997,7 +139571,58 @@ document.addEventListener('DOMContentLoaded', function(){{
                 "queued_user": int(queued_for_user),
             }
 
-    def submit_user_message(self, user_id: str, session_id: str, content: str) -> dict:
+    def _handle_goal_command(self, user_id: str, sess, text: str, *, wrap=None) -> dict | None:
+        """Apply '/goal …' typed in the web agent or the IDE; None for other text.
+
+        Setting a goal submits the condition as the user's message, so the
+        first turn starts through the normal (scheduler-aware) path; ``wrap``
+        lets the IDE add its workspace context to that message.
+        """
+        try:
+            command = SessionState.parse_goal_command(text)
+        except ValueError as exc:
+            sess._goal_emit("error", str(exc))
+            return {"ok": False, "goal_command": True, "error": str(exc), "summary": str(exc)}
+        if command is None:
+            return None
+        reply = sess.goal_command(command)
+        start_text = str(reply.pop("start_text", "") or "")
+        if start_text:
+            run = self.submit_user_message(
+                user_id, sess.id, wrap(start_text) if callable(wrap) else start_text, goal_commands=False
+            )
+            if isinstance(run, dict):
+                for key in ("queued", "running", "queue_id", "deferred_start", "live_input"):
+                    if key in run:
+                        reply[key] = run[key]
+        elif reply.pop("resume_run", False):
+            reply["running"] = bool(sess.goal_resume_run())
+        return reply
+
+    def _handle_plan_command(self, user_id: str, sess, text: str, *, wrap=None) -> dict | None:
+        """Apply '/plan …' typed in the web agent or the IDE; None for other text."""
+        command = SessionState.parse_plan_command(text)
+        if command is None:
+            return None
+        reply = sess.plan_command(command)
+        task = str(command.get("task", "") or "")
+        if task:
+            run = self.submit_user_message(user_id, sess.id, wrap(task) if callable(wrap) else task, goal_commands=False)
+            if isinstance(run, dict):
+                for key in ("queued", "running", "queue_id", "deferred_start", "live_input", "queue_position"):
+                    if key in run:
+                        reply[key] = run[key]
+            reply["task_submitted"] = True
+        return reply
+
+    def _handle_slash_command(self, user_id: str, sess, text: str, *, wrap=None) -> dict | None:
+        """Session commands shared by the web agent and the IDE: /goal and /plan."""
+        reply = self._handle_goal_command(user_id, sess, text, wrap=wrap)
+        if reply is None:
+            reply = self._handle_plan_command(user_id, sess, text, wrap=wrap)
+        return reply
+
+    def submit_user_message(self, user_id: str, session_id: str, content: str, *, goal_commands: bool = True) -> dict:
         mgr = self.manager_for_user(user_id)
         sess = mgr.get(session_id)
         if not sess:
@@ -138005,6 +139630,10 @@ document.addEventListener('DOMContentLoaded', function(){{
         text = str(content or "").strip()
         if not text:
             raise ValueError("content required")
+        if goal_commands:
+            slash_reply = self._handle_slash_command(user_id, sess, text)
+            if slash_reply is not None:
+                return slash_reply
         try:
             self.telemetry.record(
                 "message",
@@ -138337,6 +139966,7 @@ document.addEventListener('DOMContentLoaded', function(){{
             mgr.read_context_policy = normalize_read_context_policy(
                 getattr(self, "read_context_policy", DEFAULT_READ_CONTEXT_POLICY)
             )
+            mgr.goal_default_turns = int(getattr(self, "goal_default_turns", GOAL_DEFAULT_MAX_TURNS) or GOAL_DEFAULT_MAX_TURNS)
             mgr.tool_memory_policy = normalize_tool_memory_policy(
                 getattr(self, "tool_memory_policy", getattr(self, "read_context_policy", DEFAULT_TOOL_MEMORY_POLICY))
             )
@@ -138702,6 +140332,7 @@ document.addEventListener('DOMContentLoaded', function(){{
             mgr.read_context_policy = normalize_read_context_policy(
                 getattr(self, "read_context_policy", DEFAULT_READ_CONTEXT_POLICY)
             )
+            mgr.goal_default_turns = int(getattr(self, "goal_default_turns", GOAL_DEFAULT_MAX_TURNS) or GOAL_DEFAULT_MAX_TURNS)
             mgr.tool_memory_policy = normalize_tool_memory_policy(
                 getattr(self, "tool_memory_policy", DEFAULT_TOOL_MEMORY_POLICY)
             )
@@ -142911,6 +144542,34 @@ class Handler(BaseHTTPRequestHandler):
                 pref = "auto"
             sess.plan_mode_user_preference = pref
             return self._send_json({"plan_mode": pref})
+        m = re.match(r"^/api/sessions/([^/]+)/config/goal$", path)
+        if m:
+            sess = mgr.get(m.group(1))
+            if not sess:
+                return self._send_json({"error": "session not found"}, status=404)
+            try:
+                body = self._read_json()
+            except Exception:
+                body = {}
+            if not isinstance(body, dict):
+                body = {}
+            updates: dict = {}
+            for key in ("max_turns", "token_budget", "time_budget_seconds"):
+                if key in body:
+                    try:
+                        updates[key] = max(0, int(float(body.get(key) or 0)))
+                    except (TypeError, ValueError):
+                        return self._send_json({"error": f"{key} must be a number"}, status=400)
+            if "allow_model_proposals" in body:
+                flag = body.get("allow_model_proposals")
+                updates["allow_model_proposals"] = (
+                    flag if isinstance(flag, bool) else str(flag or "").strip().lower() in {"1", "true", "on", "yes"}
+                )
+            if int(updates.get("max_turns", 0) or 0) > GOAL_MAX_TURNS_LIMIT:
+                return self._send_json({"error": f"max_turns must be between 0 and {GOAL_MAX_TURNS_LIMIT}"}, status=400)
+            if updates:
+                sess.goal_set_preferences(updates)
+            return self._send_json({"ok": True, "preferences": sess.goal_public_preferences()})
         m = re.match(r"^/api/sessions/([^/]+)/config/task-level$", path)
         if m:
             sess = mgr.get(m.group(1))
@@ -146308,7 +147967,8 @@ class CollaborationHandler(IdeHandler):
         path = unquote(parsed.path)
         query = parse_qs(parsed.query or "")
         if path == "/":
-            return self._send_text(self.app.web_ui_ide_index_html(), "text/html; charset=utf-8")
+            page = rebrand_service_logos(self.app.web_ui_ide_index_html(), "collaboration")
+            return self._send_text(page, "text/html; charset=utf-8")
         if path == "/api/ide/v2/auth/status":
             return self._send_json({
                 "ok": True,
@@ -146598,12 +148258,14 @@ class McpServiceHandler(BaseHTTPRequestHandler):
         body = "".join(rows) or '<tr><td colspan="5">no MCP servers configured</td></tr>'
         return (
             "<!doctype html><html><head><meta charset='utf-8'><title>MCP Service</title>"
+            f"{service_favicon_link('mcp-service')}"
             "<style>body{font:14px system-ui;margin:24px;background:#0b0e14;color:#cdd6f4}"
             "table{border-collapse:collapse;width:100%}td,th{border:1px solid #313244;padding:6px 10px;text-align:left}"
             "th{background:#181825}code{color:#89b4fa}input,button{font:inherit;padding:6px 9px;margin:4px 4px 4px 0}"
             "button{cursor:pointer}article{border:1px solid #313244;padding:10px;margin:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}"
-            ".ok{color:#a6e3a1}.warn{color:#f9e2af}.err{color:#f38ba8}</style></head><body>"
-            f"<h2>Clouds_Coder MCP Service</h2>"
+            ".ok{color:#a6e3a1}.warn{color:#f9e2af}.err{color:#f38ba8}"
+            "h2 .cc-service-logo{vertical-align:-7px;margin-right:10px;border-radius:8px}</style></head><body>"
+            f"<h2>{service_logo_svg('mcp-service', 30, 'header')}Clouds_Coder MCP Service</h2>"
             f"<p>ready <b>{h.get('ready',0)}/{h.get('total',0)}</b> · tools <b>{h.get('tool_count',0)}</b> · "
             f"monitor {'on' if h.get('monitor') else 'off'}</p>"
             "<table><tr><th>server</th><th>state</th><th>alive</th><th>tools</th><th>error</th></tr>"
@@ -146940,6 +148602,12 @@ def main():
         default=MAX_AGENT_ROUNDS,
         type=int,
         help=f"Per-run max agent rounds [{MIN_AGENT_ROUNDS}-{MAX_AGENT_ROUNDS_CAP}]",
+    )
+    parser.add_argument(
+        "--goal_turns",
+        default=GOAL_DEFAULT_MAX_TURNS,
+        type=int,
+        help=f"Default turn budget of a /goal set without --turns; one turn is one whole run [1-{GOAL_MAX_TURNS_LIMIT}]",
     )
     parser.add_argument(
         "--timeout",
@@ -148183,6 +149851,7 @@ def main():
         liquid_kernel_startup_policy=resolved_liquid_kernel_startup_policy,
         ide_password_login_enabled=bool(getattr(args, "ide_password_login_enabled", False)),
         max_run_tokens=max(0, int(args.max_run_tokens)), max_task_tokens=max(0, int(args.max_task_tokens)),
+        goal_default_turns=int(getattr(args, "goal_turns", GOAL_DEFAULT_MAX_TURNS) or GOAL_DEFAULT_MAX_TURNS),
     )
     app.configure_startup_language(resolved_language, resolved_language_source)
     startup_evolution = app.restore_liquid_kernel_startup(
