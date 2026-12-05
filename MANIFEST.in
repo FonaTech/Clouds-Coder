@@ -1,5 +1,5 @@
 include Clouds_Coder.py split_coder.py requirements.txt README.md README-zh.md README-ja.md LICENSE
-include RELEASE_NOTES.md ruff.toml setup.cfg
+include RELEASE_NOTES.md CI-VERIFICATION.md ruff.toml setup.cfg
 recursive-include .github/workflows *.yml
 include docs/enhancement_ci_plan_20261030.md docs/enhancement_ci_verification_20261030.md
 recursive-include docs/enhancement_ci_logs_20261030 *.txt *.json

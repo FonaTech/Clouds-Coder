@@ -119,23 +119,146 @@ class CacheRuntimeTests(unittest.TestCase):
             store = cc.TelemetryStore(path)
             for cached in (None, 0, 70):
                 store.record('llm_call', status='success', provider='test', model='m',
-                    prompt_tokens=100, completion_tokens=10, total_tokens=110, cached_input_tokens=cached)
+                    prompt_tokens=100, completion_tokens=10, total_tokens=110, cached_input_tokens=cached,
+                    llm_scope='main' if cached==70 else 'auxiliary')
             dashboard = store.dashboard(types.SimpleNamespace(_lock=threading.RLock(), _session_mgrs={}))
             self.assertEqual(dashboard['tokens']['cache_measured_calls'], 2)
             self.assertEqual(dashboard['tokens']['cache_reported_prompt_tokens'], 200)
             self.assertEqual(dashboard['tokens']['cached_input_tokens'], 70)
             self.assertEqual(dashboard['models'][0]['cache_measured_calls'], 2)
+            self.assertEqual(dashboard['cache_by_scope']['main']['cache_hit_ratio'], 0.7)
+            self.assertEqual(dashboard['cache_by_scope']['auxiliary']['cache_measured_calls'], 1)
+            self.assertEqual(dashboard['cache_by_scope']['auxiliary']['cache_hit_ratio'], 0.0)
 
-    def test_live_clock_changes_only_after_stable_instruction_prefix(self):
+    def test_live_state_only_changes_at_request_tail(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             session = cc.SessionState('cache-prefix', 'Prefix', root/'sessions', 'http://127.0.0.1:11434', 'qwen3.6:latest',
                 root/'skills', cc.CryptoBox(root/'Codes'), root/'repo', js_lib_root=root/'js',
                 js_lib_download_enabled=False, web_search_enabled=False, defer_initial_persist=True)
-            with mock.patch.object(session, '_runtime_environment_context_prompt_block', side_effect=['CLOCK_A', 'CLOCK_B']):
-                first, second = session._system_prompt(), session._system_prompt()
-            self.assertEqual(first.split('CLOCK_A')[0], second.split('CLOCK_B')[0])
-            self.assertGreater(first.index('CLOCK_A'), 4000)
+            session.ollama.provider = 'vllm'
+            history = [{'role': 'user', 'content': 'Read the fixture'}, {
+                'role': 'assistant', 'thinking': 'Need the exact data.', 'tool_calls': [{
+                    'id': 'call', 'function': {'name': 'read_file', 'arguments': {'path': 'fixture.txt'}},
+                }],
+            }, {'role': 'tool', 'tool_call_id': 'call', 'content': 'verified result', '_unseen': True}]
+            with mock.patch.object(session, '_runtime_environment_context_prompt_block', side_effect=['CLOCK_A', 'CLOCK_B']), \
+                    mock.patch.object(session, '_single_agent_todo_alignment_prompt_block', side_effect=['TODO_A', 'TODO_B']), \
+                    mock.patch.object(session.ollama, '_chat_openai_compat', return_value={'content': 'ok'}) as transport:
+                for index in range(2):
+                    session.runtime_round_budget = 20 + index
+                    blocks = []
+                    system = session._system_prompt(runtime_context=blocks)
+                    session._chat_with_same_model_retry(history, system=system, runtime_context=blocks,
+                        context_label='agent turn', max_tokens=256, retries=0)
+            first, second = [call.args[0] for call in transport.call_args_list]
+            self.assertEqual(first[:-1], second[:-1])
+            self.assertIn('Need the exact data.', second[-2]['reasoning_content'])
+            self.assertEqual(first[-1]['tool_call_id'], second[-1]['tool_call_id'])
+            self.assertTrue(first[-1]['content'].startswith('verified result\n\n<clouds-runtime-state>'))
+            self.assertIn('TODO_A', first[-1]['content'])
+            self.assertIn('CLOCK_A', first[-1]['content'])
+            self.assertIn('TODO_B', second[-1]['content'])
+            self.assertIn('CLOCK_B', second[-1]['content'])
+            self.assertIn('budget=21', second[-1]['content'])
+            self.assertEqual(history[-1]['content'], 'verified result')
+            self.assertNotIn('_unseen', history[-1])
+
+    def test_request_tool_order_is_stable_and_keeps_membership(self):
+        tools = [{'type':'function','function':{'name':name}} for name in ('write_file', 'read_file')]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            session = cc.SessionState('tool-order', 'Tools', root/'sessions', 'http://127.0.0.1:11434', 'demo',
+                root/'skills', cc.CryptoBox(root/'Codes'), root/'repo', js_lib_root=root/'js',
+                js_lib_download_enabled=False, defer_initial_persist=True)
+            client = session.ollama
+            client.provider = 'vllm'
+            history = [{'role':'user','content':'Continue.'}]
+            with mock.patch.object(client, '_chat_openai_compat', return_value={'content':'ok'}) as transport:
+                for sequence in (tools, list(reversed(tools))):
+                    session._chat_with_same_model_retry(history, tools=sequence, context_label='agent turn', retries=0)
+                client.chat(history, tools=tools, auxiliary=True)
+        sent = [call.kwargs['tools'] for call in transport.call_args_list]
+        self.assertEqual(sent[0], sent[1])
+        self.assertEqual([tool['function']['name'] for tool in sent[0]], ['read_file', 'write_file'])
+        self.assertEqual(sent[2], tools)
+
+    def test_retry_state_can_change_without_discarding_old_tool_exchanges(self):
+        session = cc.SessionState.__new__(cc.SessionState)
+        error = {'role':'tool','tool_call_id':'old','content':'Error: earlier result'}
+        hint = {'role':'user','content':'<tool-retry>Latest</tool-retry>'}
+        session.messages = [error, {'role':'user','content':'<tool-retry>Earlier</tool-retry>'}, hint]
+        self.assertEqual(session._sanitize_runtime_context_for_model()['removed'], 1)
+        self.assertEqual(session._model_history_with_retry_state(session.messages), ([error], hint))
+
+    def test_runtime_tail_keeps_media_parts_and_repaired_tool_pairs(self):
+        client = cc.OllamaClient('https://example.invalid', 'vision', provider='vllm')
+        user = {'role': 'user', 'content': 'Describe the image'}
+        with mock.patch.object(client, '_chat_openai_compat', return_value={'content': 'ok'}) as transport:
+            client.chat([user], media_inputs=[{'type': 'image', 'mime': 'image/png', 'data_b64': 'YQ=='}],
+                runtime_context='current state')
+        parts = transport.call_args.args[0][0]['content']
+        self.assertEqual([part['type'] for part in parts], ['text', 'image_url', 'text'])
+        self.assertEqual(parts[-1]['text'], 'current state')
+        self.assertEqual(user['content'], 'Describe the image')
+        calls = [{'id': call_id, 'function': {'name': 'read_file', 'arguments': {}}} for call_id in ('ok', 'missing')]
+        history = [user, {'role': 'assistant', 'tool_calls': calls},
+            {'role': 'tool', 'tool_call_id': 'ok', 'content': 'image metadata'}]
+        with mock.patch.object(client, '_chat_openai_compat', return_value={'content': 'ok'}) as transport:
+            client.chat(history, runtime_context='current state')
+        request = transport.call_args.args[0]
+        self.assertEqual([call['id'] for call in request[-2]['tool_calls']], ['ok'])
+        self.assertEqual(request[-1]['content'], 'image metadata\n\ncurrent state')
+
+    def test_mcp_catalog_is_stable_across_equivalent_rediscovery(self):
+        manager = cc.MCPManager.__new__(cc.MCPManager)
+        manager._lock = threading.RLock()
+        alpha = {'name': 'alpha', 'inputSchema': {'properties': {'x': {'type': 'string'}, 'y': {'type': 'number'}},
+            'required': ['y', 'x']}}
+        proc = types.SimpleNamespace(state='ready', tools=[{'name': 'beta'}, alpha])
+        manager.servers = {'provider': proc}
+        manager._rebuild_specs()
+        wire = json.dumps(manager.tool_specs())
+        proc.tools.reverse()
+        alpha['inputSchema']['properties'] = dict(reversed(list(alpha['inputSchema']['properties'].items())))
+        alpha['inputSchema']['required'].reverse()
+        manager._rebuild_specs()
+        self.assertEqual(json.dumps(manager.tool_specs()), wire)
+        proc.state = 'approval_required'
+        manager._rebuild_specs()
+        self.assertEqual(manager.tool_specs(), [])
+        self.assertEqual(manager.tool_names(), set())
+
+    def test_only_closed_successful_stage_reasoning_is_shortened_for_model(self):
+        session = cc.SessionState.__new__(cc.SessionState)
+        session.blackboard = {'project_todos': [{'id': 's1', 'category': 'plan_step', 'status': 'completed'}],
+            'plan': {'step_results': {'s1': {'evidence': 'passed check', 'completed_at': 12}}}}
+        reason = 'design constraint ' * 250 + 'Final decision: keep existing parsing behavior.'
+        messages = [{'role': 'user', 'content': 'Fix the fixture'}]
+        for i in range(8):
+            messages.extend([
+                {'role': 'assistant', 'thinking': reason, 'content': 'Public decision', 'tool_calls': [{'id': str(i)}]},
+                {'role': 'tool', 'tool_call_id': str(i), 'result_ok': i != 1, 'content': 'source evidence', 'ts': 2 * i + 2},
+            ])
+        view = session._reasoning_history_for_model(messages, role='developer')
+        self.assertLess(len(view[1]['reasoning_content']), len(reason))
+        self.assertTrue(view[1]['reasoning_content'].endswith('keep existing parsing behavior.'))
+        self.assertEqual(view[1]['content'], messages[1]['content'])
+        self.assertEqual(view[2], messages[2])
+        self.assertEqual(view[3], messages[3])
+        self.assertEqual(view[-8:], messages[-8:])
+        self.assertEqual(messages[1]['thinking'], reason)
+        session.blackboard['project_todos'][0]['status'] = 'in_progress'
+        self.assertEqual(session._reasoning_history_for_model(messages, role='developer'), messages)
+
+        session.blackboard = {}
+        session.todo = cc.TodoManager()
+        closed = {'content': 'Read the source', 'key': 'read-source', 'status': 'completed', 'completed_at': 12.0}
+        session.todo.items = [closed, {'content': 'Verify the fix', 'status': 'in_progress'}]
+        messages[12]['_closed_flat_todo'] = ['external:read-source', 12.0]
+        self.assertIn('reasoning_content', session._reasoning_history_for_model(messages)[1])
+        closed['status'] = 'in_progress'
+        self.assertEqual(session._reasoning_history_for_model(messages), messages)
 
 
 if __name__ == '__main__':

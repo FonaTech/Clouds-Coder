@@ -62,6 +62,34 @@ class ReadCompactionVisibilityTests(unittest.TestCase):
         bodies = [m["content"] for m in messages if m.get("role") == "tool"]
         self.assertTrue(all(body.startswith("file ") for body in bodies))
 
+    def test_delivered_tool_results_keep_the_same_prefix_until_context_pressure(self):
+        session = self.session()
+        client = cc.OllamaClient("http://model.test", "demo", provider="openai_compat")
+        original = "Canonical Todo state and evidence\n" + "detail\n" * 100
+        session.messages.extend(tool_pair("todo", "TodoWrite", {}, original))
+        session.messages.extend(tool_pair("skills", "list_skills", {}, "skill metadata\n" * 100))
+        first_request = client._prepare_request_messages(session.messages, "openai_compat")
+        for index in range(5):
+            session.messages.extend(tool_pair(f"t{index}", "task_get", {"id": str(index)}, "result"))
+        ample = {"used": 24_000, "left": 76_000, "left_percent": 76, "effective_limit": 100_000}
+        session.manager_context = session.messages
+        bind(session, "_role_specific_context_is_live_call", lambda self, role: True)
+        bind(session, "_agent_context", lambda self, role: self.messages)
+        for role in ("", "developer", "manager"):
+            with self.subTest(role=role):
+                self.assertFalse(session._apply_auto_compact_if_needed(metrics=ample, role=role))
+                request = client._prepare_request_messages(session.messages, "openai_compat")
+                self.assertEqual(request[:len(first_request)], first_request)
+
+        pressure = {"used": 76_000, "left": 24_000, "left_percent": 24, "effective_limit": 100_000}
+        bind(session, "_active_next_call_context_metrics", lambda self, **kwargs: pressure)
+        session._apply_auto_compact_if_needed(metrics=pressure)
+        self.assertEqual(session.messages[1]["content"], "[cleared by microcompact]")
+        archive = session._full_history_archive()
+        entry = next(item for item in archive.entries() if item["row"].get("tool_call_id") == "todo")
+        recalled = archive.recall({"archive_id": entry["id"], "mode": "window", "line_count": 120})
+        self.assertEqual(recalled["matches"][0]["content"], original)
+
     def test_without_preserve_reads_older_reads_still_compact(self):
         # Under context pressure (tier >= 1) reads can still be compacted.
         # Context growth stays bounded.

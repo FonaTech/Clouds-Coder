@@ -630,6 +630,18 @@ class SingleNoPlanTodoBootstrapTests(unittest.TestCase):
         self.assertEqual(reason("find . -delete"), "find can run or delete files")
         self.assertFalse(cc.SessionState._single_no_plan_todo_bash_is_read_only("ls | xargs wc -l"))
 
+    def test_bootstrap_allows_directory_and_interpreter_version_probe_only(self):
+        reason = cc.SessionState._single_no_plan_todo_bash_write_reason
+        command = ('cd "$SESSION_ROOT" && ls -la && echo "---JS_LIB---" && '
+                   'ls "$JS_LIB_ROOT" 2>/dev/null | head && echo "---node---" && '
+                   'node --version 2>/dev/null; python3 --version')
+        self.assertEqual(reason(command), "")
+        self.assertEqual(reason("python3.13 --version"), "")
+        for command in ("cd -", "node -e 'process.exit(0)'", "python3 -m http.server", "./node --version",
+                        "node --version && touch marker"):
+            with self.subTest(command=command):
+                self.assertTrue(reason(command))
+
     def test_dropped_bootstrap_calls_render_as_a_runtime_card(self):
         session = self.bare_session()
         body = (
@@ -664,7 +676,8 @@ class SingleNoPlanTodoBootstrapTests(unittest.TestCase):
 
     def test_preparation_gaps_do_not_use_the_bootstrap_retry_budget(self):
         source = __import__("inspect").getsource(cc.SessionState._agent_worker)
-        self.assertIn('elif "Control[task_preparation_pending]" in str(output or ""):', source)
+        self.assertIn('"Control[task_preparation_pending]" in str(output or "")', source)
+        self.assertIn('"Control[selected_skill_reading_required]" in str(output or "")', source)
         pending = source.index("elif bootstrap_preparation_pending and not single_round_has_mutation:")
         failure = source.index("bootstrap_failure_state = self._single_no_plan_todo_bootstrap_failure(", pending)
         self.assertLess(pending, failure)
@@ -708,7 +721,8 @@ class SingleNoPlanTodoBootstrapTests(unittest.TestCase):
             schema = tool["function"]["parameters"]
             self.assertEqual(set(schema["required"]), {"items", "preparation"})
             preparation = schema["properties"]["preparation"]
-            self.assertEqual(set(preparation["required"]), {"goal", "state", "skills", "basis", "ready", "missing"})
+        self.assertEqual(set(preparation["required"]), {"goal", "state", "skills", "ready", "missing"})
+        self.assertEqual(preparation["properties"]["basis"]["enum"], ["user_context", "observed_context", "continuation"])
         normal_writer = next(tool["function"] for tool in cc.TOOLS if tool["function"]["name"] == "TodoWrite")
         self.assertNotIn("preparation", normal_writer["parameters"]["required"])
 

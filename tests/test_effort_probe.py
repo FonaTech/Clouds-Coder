@@ -1,4 +1,6 @@
 """Effort per task level, per-user effort choices, and measured reasoning support."""
+from __future__ import annotations
+
 import json
 import tempfile
 import threading

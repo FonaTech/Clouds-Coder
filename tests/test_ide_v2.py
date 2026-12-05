@@ -3433,6 +3433,8 @@ process.stdout.write(JSON.stringify({output,pending:state.pending}));
         )
         self.assertIn("data.tool_call_id", cc.IDE_JS)
         self.assertIn("existing?.dataset.commandComplete==='true'", cc.IDE_JS)
+        self.assertIn("renderCommandCard(data,role,done)", cc.IDE_JS)
+        self.assertIn("complete=done||code!=null", cc.IDE_JS)
         self.assertIn("S.agentRendered.add(key)", cc.IDE_JS)
         self.assertNotIn(
             "lower==='bash'||lower==='worktree_run')return null", cc.IDE_JS

@@ -271,6 +271,24 @@ def test_model_discovery_and_toolchain_events_are_deferred_and_throttled(session
     assert len(session.ollama.calls) == 4
 
 
+def test_empty_catalog_skips_model_and_catalog_refresh_restores_evaluation(session, tmp_path, monkeypatch):
+    original_store = session.skills
+    session.skills = cc.SkillStore(tmp_path / "empty-skills")
+    monkeypatch.setattr(session, "_ensure_skills_ready", lambda force=False: None)
+
+    result = session._maybe_recheck_step_skills()
+    assert result["status"] == "completed"
+    assert result["result"]["assessment"] == "general"
+    assert session._maybe_recheck_step_skills()["skipped"]
+    assert not session.ollama.calls
+
+    session.skills = original_store
+    session.ollama.callback = lambda payload: evaluation(payload, load=["local:research"])
+    assert session._maybe_recheck_step_skills()["status"] == "completed"
+    assert len(session.ollama.calls) == 1
+    assert active(session) == {"local:research"}
+
+
 def test_reload_blackboard_and_legacy_data_preserve_skills_events_and_model_intent(session):
     session._maybe_recheck_step_skills()
     session._load_skill_with_cache("local:utility", load_source="model:developer")

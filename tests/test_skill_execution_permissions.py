@@ -176,6 +176,13 @@ class SkillExecutionPermissionTests(unittest.TestCase):
         self.assertIn('task_preparation_pending', result)
         self.assertEqual(s.todo.snapshot(), [])
 
+        missing_state = self.preparation()
+        missing_state.pop("state")
+        retry = s._dispatch_tool("TodoWrite", {"items": [{"content": "Implement the check", "status": "in_progress"}],
+                                              "preparation": missing_state})
+        self.assertIn("preparation.state is required", retry)
+        self.assertEqual(s.todo.snapshot(), [])
+
     def test_user_provided_context_can_be_sufficient_without_a_read_quota(self):
         s = self.active_task()
         result = s._dispatch_tool('TodoWrite', {'items': [{'content': 'Implement the supplied check', 'status': 'in_progress'}],
@@ -185,6 +192,77 @@ class SkillExecutionPermissionTests(unittest.TestCase):
         row = s.todo.snapshot()[0]
         result = s._dispatch_tool('TodoWrite', {'items': [{'id': row['short_id'], 'status': 'in_progress'}]})
         self.assertNotIn('task_preparation_required', result)
+        self.assertEqual(len(s.todo.snapshot()), 1)
+
+    def test_omitted_preparation_basis_uses_actual_observations(self):
+        s = self.active_task()
+        s.messages = [
+            {"role": "user", "content": s.runtime_authoritative_goal},
+            {"role": "tool", "name": "read_file", "result_ok": True, "content": "Verified current input"},
+        ]
+        preparation = self.preparation()
+        preparation.pop("basis")
+        todo = {"items": [{"content": "Implement the supplied check", "status": "in_progress"}]}
+        result = s._dispatch_tool("TodoWrite", {**todo, "preparation": {**preparation, "basis": "invented"}})
+        self.assertIn("basis must be", result)
+        result = s._dispatch_tool("TodoWrite", {**todo, "preparation": preparation})
+        self.assertFalse(result.startswith(("Control[", "Error:")), result)
+        self.assertEqual(s._ensure_blackboard()["preparation_decisions"][-1]["basis"], "observed_context")
+
+    def test_empty_skill_selection_is_explicit_and_unread_selected_workflows_still_block(self):
+        s = self.active_task()
+        todo = {"items": [{"content": "Implement the supplied check", "status": "in_progress"}]}
+        missing = self.preparation()
+        missing.pop("skills")
+        rejected = s._dispatch_tool("TodoWrite", {**todo, "preparation": missing})
+        self.assertIn("skills must be a brief string or an array of names", rejected)
+        with mock.patch.object(s, "_selected_skill_reading_gaps", return_value=[{"skill_id": "local:ledger"}]):
+            blocked = s._dispatch_tool("TodoWrite", {**todo, "preparation": self.preparation(skills=[])})
+        self.assertIn("selected_skill_reading_required", blocked)
+        self.assertEqual(s.todo.snapshot(), [])
+        accepted = s._dispatch_tool("TodoWrite", {**todo, "preparation": self.preparation(skills=[])})
+        self.assertFalse(accepted.startswith(("Control[", "Error:")), accepted)
+        self.assertEqual(len(s.todo.snapshot()), 1)
+        self.assertEqual(s._ensure_blackboard()["preparation_decisions"][-1]["skills"], "No applicable skills selected.")
+
+    def test_agent_offers_first_todo_only_after_selected_workflow_is_read(self):
+        s = self.active_task()
+        workflow = self.skill / "SKILL.md"
+        with workflow.open("a", encoding="utf-8") as output:
+            for area in range(90):
+                output.write(f"Verify the source ledger and record the expected data for area {area:03d}.\n")
+        s._ensure_skills_ready(force=True)
+        s._load_skill_with_cache("local:ledger", load_source="auto:code-error-recovery")
+        path = s._skill_execution_workspaces["local:ledger"]["workflow"]
+        self.assertEqual(s._selected_skill_reading_gaps("developer")[0]["workflow"], path)
+        tools = [cc.TOOL_SPEC_BY_NAME[name] for name in ("read_file", "TodoWrite", "TodoWriteRescue")]
+        messages = [{"role": "user", "content": s.runtime_authoritative_goal}]
+
+        def request():
+            with mock.patch.object(s.ollama, "chat", return_value={"content": "Continue", "tool_calls": []}) as client:
+                s._chat_with_same_model_retry(messages, tools=tools, context_label="agent turn",
+                                              tool_choice="TodoWrite", runtime_context=[], max_tokens=128, retries=0)
+            return client.call_args.kwargs
+
+        first = request()
+        self.assertEqual([tool["function"]["name"] for tool in first["tools"]], ["read_file"])
+        self.assertNotIn("tool_choice", first)
+        self.assertIn(path, first["runtime_context"])
+        self.assertNotIn(path, first["system"])
+
+        s._dispatch_tool("read_file", {"path": path, "mode": "window", "line": 4, "context": 3})
+        self.assertEqual([tool["function"]["name"] for tool in request()["tools"]], ["read_file"])
+        read = s._dispatch_tool("read_file", {"path": path, "mode": "full"})
+        self.assertIn("area 089.", read)
+        self.assertEqual(s._selected_skill_reading_gaps("developer"), [])
+        ready = request()
+        self.assertEqual(ready["tool_choice"], "TodoWrite")
+        self.assertEqual(ready["system"], first["system"])
+        self.assertEqual(len(ready["tools"]), 3)
+        self.assertEqual(s.todo.snapshot(), [])
+        committed = s._dispatch_tool("TodoWrite", {"items": [{"content": "Verify the ledger", "status": "in_progress"}],
+                                                   "preparation": self.preparation(skills=["local:ledger"])})
+        self.assertFalse(committed.startswith(("Control[", "Error:")), committed)
         self.assertEqual(len(s.todo.snapshot()), 1)
 
     def test_l2_preserves_preparation_in_compatibility_recovery(self):

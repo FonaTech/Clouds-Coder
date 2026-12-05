@@ -85,6 +85,19 @@ class TodoNoProgressTests(unittest.TestCase):
         self.assertEqual(session._filter_todo_progress_tools(self.specs(), role="developer"), self.specs())
         self.assertEqual(session.ollama.calls, [])
 
+    def test_id_keyed_status_updates_preserve_canonical_todo_text(self):
+        session = self.session()
+        session._dispatch_todo_update(self.payload(), role="developer")
+        original = session.todo.snapshot()
+        first, second = [row["short_id"] for row in original[:2]]
+
+        result = session._dispatch_todo_update({"update_mode": "status_update", first: "completed", second: "in_progress"},
+                                               role="developer")
+        self.assertFalse(result.startswith(("Error:", "Control[")), result)
+        updated = session.todo.snapshot()
+        self.assertEqual([row["content"] for row in updated], [row["content"] for row in original])
+        self.assertEqual([row["status"] for row in updated], ["completed", "in_progress", "pending"])
+
     def test_work_tool_releases_guard_including_external_mcp(self):
         session = self.session()
         payload = self.repeat_until_guarded(session)
@@ -163,7 +176,8 @@ class TodoNoProgressTests(unittest.TestCase):
             [{"role": "user", "content": "Continue"}], tools=self.specs(), tool_choice="TodoWrite",
             context_label="developer turn", retries=0,
         )
-        self.assertEqual(calls[0]["tools"], self.specs())
+        expected = sorted(self.specs(), key=lambda tool: tool["function"]["name"])
+        self.assertEqual(calls[0]["tools"], expected)
         self.assertFalse(calls[0].get("tool_choice"))
         self.assertIn("Corrected requests and real status changes", calls[0]["system"])
 
