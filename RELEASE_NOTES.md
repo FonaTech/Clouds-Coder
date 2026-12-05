@@ -8,6 +8,10 @@
 - Correct initial Todo workflow gating, preserve titles during ID-keyed status updates, and finish IDE command cards when a result arrives.
 - Todo の初回作成、ID による状態更新、IDE のコマンドカードの終了表示を修正しました。
 
+- Todo 建立前允许 `command -v`、带引号搜索和连续只读探测。一次被暂缓的写入仍允许同轮的只读动作完成。
+- WebUI 保留已加载的 HTML 预览，状态轮询只在文件版本变化时更换 iframe。
+- 协作测试在清理临时目录前等待会话索引线程完成写入，修复 GitHub CI #298 的清理竞态。
+
 [更新日志 / Changelog / 変更履歴](./log/CHANGELOG-2026-12-05.md) · [CI 验证记录 / CI results](./CI-VERIFICATION.md)
 
 ---

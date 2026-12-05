@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1277 original-lines=116154-116161 hash=5d7e3b56ad555273
+# split-source: order=1277 original-lines=116701-116708 hash=5d7e3b56ad555273
 
 
 def _rag_trigram_set(text: str) -> frozenset[str]:
@@ -15,7 +15,7 @@ def _rag_trigram_set(text: str) -> frozenset[str]:
         return frozenset()
     return frozenset(t[i : i + 3] for i in range(len(t) - 2))
 
-# split-source: order=1278 original-lines=116162-116171 hash=3e0b7bebf461ef3a
+# split-source: order=1278 original-lines=116709-116718 hash=3e0b7bebf461ef3a
 
 
 def _rag_jaccard_sim(a: frozenset[str], b: frozenset[str]) -> float:
@@ -27,7 +27,7 @@ def _rag_jaccard_sim(a: frozenset[str], b: frozenset[str]) -> float:
         return 0.0
     return len(a & b) / union
 
-# split-source: order=1279 original-lines=116172-116221 hash=e08e51593a71899a
+# split-source: order=1279 original-lines=116719-116768 hash=e08e51593a71899a
 
 
 def _rag_mmr_select(
@@ -79,7 +79,7 @@ def _rag_mmr_select(
             doc_counts[doc_id] = doc_counts.get(doc_id, 0) + 1
     return selected
 
-# split-source: order=1284 original-lines=116356-116379 hash=d1e1621ec71300b9
+# split-source: order=1284 original-lines=116903-116926 hash=d1e1621ec71300b9
 
 
 def _rag_embed_text(text: str, session: object, *, model: str = "") -> list[float] | None:
@@ -105,7 +105,7 @@ def _rag_embed_text(text: str, session: object, *, model: str = "") -> list[floa
     except Exception:
         return None
 
-# split-source: order=1285 original-lines=116380-116388 hash=9cf8e6f26f2ac2b4
+# split-source: order=1285 original-lines=116927-116935 hash=9cf8e6f26f2ac2b4
 
 
 def _rag_embed_batch(texts: list[str], session: object, *, model: str = "") -> list[list[float] | None]:
@@ -116,7 +116,7 @@ def _rag_embed_batch(texts: list[str], session: object, *, model: str = "") -> l
         results.append(vec)
     return results
 
-# split-source: order=1286 original-lines=116389-116403 hash=d46b73a257f35bbd
+# split-source: order=1286 original-lines=116936-116950 hash=d46b73a257f35bbd
 
 
 def _rag_window_for_query(query: str) -> int:
@@ -133,7 +133,7 @@ def _rag_window_for_query(query: str) -> int:
         return 750   # Medium specificity
     return 1200      # Broad query: full chunk
 
-# split-source: order=1287 original-lines=116404-116446 hash=03301040adc4b4ac
+# split-source: order=1287 original-lines=116951-116993 hash=03301040adc4b4ac
 
 
 def _rag_focused_excerpt(text: str, query_tokens: list[str], *, window: int = 800, dense_match: bool = False) -> str:
@@ -178,7 +178,7 @@ def _rag_focused_excerpt(text: str, query_tokens: list[str], *, window: int = 80
     suffix = "…" if end < len(text) else ""
     return prefix + excerpt + suffix
 
-# split-source: order=1288 original-lines=116447-116486 hash=22892faa76b837fd
+# split-source: order=1288 original-lines=116994-117033 hash=22892faa76b837fd
 
 
 def _rag_query_variants(query: str, *, max_variants: int = 4) -> list[str]:
@@ -220,7 +220,7 @@ def _rag_query_variants(query: str, *, max_variants: int = 4) -> list[str]:
         _add(" ".join(path_terms[:8]))
     return variants[: max(1, int(max_variants or 4))]
 
-# split-source: order=1289 original-lines=116487-116549 hash=d925a5af1586c31f
+# split-source: order=1289 original-lines=117034-117096 hash=d925a5af1586c31f
 
 
 def _rag_parse_segments(content: str) -> list[tuple[str, int, str, str]]:
@@ -285,7 +285,7 @@ def _rag_parse_segments(content: str) -> list[tuple[str, int, str, str]]:
             out.append(("text", 0, "", body))
     return out
 
-# split-source: order=1290 original-lines=116550-116607 hash=5f5ab2594fcf7a64
+# split-source: order=1290 original-lines=117097-117154 hash=5f5ab2594fcf7a64
 
 
 def _rag_boundary_split(body: str, *, max_chars: int, overlap: int) -> list[str]:
@@ -345,7 +345,7 @@ def _rag_boundary_split(body: str, *, max_chars: int, overlap: int) -> list[str]
         pos = next_pos if next_pos > pos else cut
     return pieces
 
-# split-source: order=1316 original-lines=122084-122100 hash=fe6f17d3ab1aa923
+# split-source: order=1316 original-lines=122631-122647 hash=fe6f17d3ab1aa923
 
 
 def _rag_parse_file_worker(send_conn, source_path: str, mime: str, text_override: str, include_filename_entities: bool):
@@ -364,7 +364,7 @@ def _rag_parse_file_worker(send_conn, source_path: str, mime: str, text_override
         except Exception:
             pass
 
-# split-source: order=1317 original-lines=122101-122984 hash=1edeb2c975256424
+# split-source: order=1317 original-lines=122648-123531 hash=1edeb2c975256424
 
 
 class RAGIngestionService:
@@ -1250,7 +1250,7 @@ class RAGIngestionService:
                     self._drop_job_payload(task_id)
                 self.queue.task_done()
 
-# split-source: order=1320 original-lines=123765-123852 hash=7f3981e0091c0732
+# split-source: order=1320 original-lines=124312-124399 hash=7f3981e0091c0732
 
 
 class CodeIngestionService(RAGIngestionService):

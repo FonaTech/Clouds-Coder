@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=759 original-lines=7757-7768 hash=6073888fd5937940
+# split-source: order=759 original-lines=7760-7771 hash=6073888fd5937940
 
 
 def admin_language_payload(manager: object) -> dict:
@@ -19,12 +19,12 @@ def admin_language_payload(manager: object) -> dict:
         "supported_languages": supported_ui_languages_payload(),
     }
 
-# split-source: order=884 original-lines=10557-10559 hash=ad30cdd414ee4b37
+# split-source: order=884 original-lines=10560-10562 hash=ad30cdd414ee4b37
 
 
 _UI_TRUNCATION_MARKER = "\n…(truncated for UI)"
 
-# split-source: order=885 original-lines=10560-10568 hash=aba447d2c530d053
+# split-source: order=885 original-lines=10563-10571 hash=aba447d2c530d053
 
 
 def _ui_trim_text(value: object, limit: int) -> tuple[str, bool]:
@@ -35,7 +35,7 @@ def _ui_trim_text(value: object, limit: int) -> tuple[str, bool]:
     keep = max(1, limit - len(_UI_TRUNCATION_MARKER))
     return text[:keep] + _UI_TRUNCATION_MARKER, True
 
-# split-source: order=886 original-lines=10569-10629 hash=7ab38ccadacd41cf
+# split-source: order=886 original-lines=10572-10632 hash=7ab38ccadacd41cf
 
 
 def _bounded_ui_value(
@@ -98,7 +98,7 @@ def _bounded_ui_value(
         return out_list, truncated
     return _ui_trim_text(value, text_limit)
 
-# split-source: order=887 original-lines=10630-10681 hash=9ea54ca7928bbed7
+# split-source: order=887 original-lines=10633-10684 hash=9ea54ca7928bbed7
 
 
 def _bounded_ui_row(
@@ -152,7 +152,7 @@ def _bounded_ui_row(
         projected["ui_truncated"] = True
     return projected
 
-# split-source: order=888 original-lines=10682-10730 hash=6a2ea4d9d7a02580
+# split-source: order=888 original-lines=10685-10733 hash=6a2ea4d9d7a02580
 
 
 def _bounded_ui_rows(
@@ -203,14 +203,14 @@ def _bounded_ui_rows(
         selected.reverse()
     return selected, len(selected) < len(source)
 
-# split-source: order=889 original-lines=10731-10735 hash=ebc57b13f84d697f
+# split-source: order=889 original-lines=10734-10738 hash=ebc57b13f84d697f
 
 
 def _bounded_ui_is_pinned(row: object) -> bool:
     """A message the user wrote; feed windows and byte budgets keep it."""
     return isinstance(row, dict) and bool(row.get("user_input"))
 
-# split-source: order=890 original-lines=10736-10742 hash=86d6216d53ade134
+# split-source: order=890 original-lines=10739-10745 hash=86d6216d53ade134
 
 
 def _bounded_ui_row_identity(row: dict) -> str:
@@ -219,7 +219,7 @@ def _bounded_ui_row_identity(row: dict) -> str:
         return identity
     return f"{row.get('ts', 0)}|{row.get('role', '')}|{str(row.get('text', '') or '')[:80]}"
 
-# split-source: order=891 original-lines=10743-10753 hash=e3d6164ec00d5edc
+# split-source: order=891 original-lines=10746-10756 hash=e3d6164ec00d5edc
 
 
 def _bounded_ui_feed_window(rows: object, window: int, pin_limit: int) -> list[dict]:
@@ -232,7 +232,7 @@ def _bounded_ui_feed_window(rows: object, window: int, pin_limit: int) -> list[d
     older = [row for row in source[:-window] if _bounded_ui_is_pinned(row)]
     return older[-int(pin_limit):] + tail
 
-# split-source: order=892 original-lines=10754-10786 hash=c52d991c9f6fef64
+# split-source: order=892 original-lines=10757-10789 hash=c52d991c9f6fef64
 
 
 def _bounded_ui_feed_rows(
@@ -267,7 +267,7 @@ def _bounded_ui_feed_rows(
     merged = sorted(pinned + bounded, key=lambda row: order.get(_bounded_ui_row_identity(row), len(order)))
     return merged, truncated
 
-# split-source: order=893 original-lines=10787-10797 hash=c0d19911941f2a11
+# split-source: order=893 original-lines=10790-10800 hash=c0d19911941f2a11
 
 
 def _bounded_ui_drop_oldest(rows: list, count: int) -> list:
@@ -280,7 +280,7 @@ def _bounded_ui_drop_oldest(rows: list, count: int) -> list:
         drop.update(pinned[: count - len(drop)])
     return [row for index, row in enumerate(rows) if index not in drop]
 
-# split-source: order=894 original-lines=10798-10845 hash=0ab0cacf8a9894a7
+# split-source: order=894 original-lines=10801-10848 hash=0ab0cacf8a9894a7
 
 
 def _enforce_ui_payload_budget(payload: dict, byte_budget: int) -> dict:
@@ -330,7 +330,7 @@ def _enforce_ui_payload_budget(payload: dict, byte_budget: int) -> dict:
                 payload[f"{key}_truncated"] = True
     return payload
 
-# split-source: order=895 original-lines=10846-10913 hash=a188997ed349b0fe
+# split-source: order=895 original-lines=10849-10916 hash=a188997ed349b0fe
 
 
 def _apply_lite_snapshot_bounds(payload: dict) -> dict:
@@ -400,7 +400,7 @@ def _apply_lite_snapshot_bounds(payload: dict) -> dict:
     payload["ui_payload_limit_bytes"] = int(LITE_SNAPSHOT_MAX_BYTES)
     return _enforce_ui_payload_budget(payload, LITE_SNAPSHOT_MAX_BYTES)
 
-# split-source: order=1365 original-lines=141580-141619 hash=72f9d812840a61ba
+# split-source: order=1365 original-lines=142140-142179 hash=72f9d812840a61ba
 
 # ============================================================================
 # Architecture / 架构 / アーキテクチャ
@@ -442,7 +442,7 @@ class AgentHTTPServer(ThreadingHTTPServer):
                 return
             raise
 
-# split-source: order=1368 original-lines=142821-144834 hash=bb8b79a5127ff902
+# split-source: order=1368 original-lines=143399-145412 hash=bb8b79a5127ff902
 
 
 # Request router: serves chat APIs, admin APIs, SSE streams, asset endpoints,
@@ -2458,7 +2458,7 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             sess.events.unsubscribe(sub)
 
-# split-source: order=1371 original-lines=145643-145756 hash=79a78cd04af97eeb
+# split-source: order=1371 original-lines=146221-146334 hash=79a78cd04af97eeb
 
 
 class SkillsReviewHandler(_RagAdminAuthMixin, BaseHTTPRequestHandler):
@@ -2574,7 +2574,7 @@ class SkillsReviewHandler(_RagAdminAuthMixin, BaseHTTPRequestHandler):
         if not self._handle_admin_auth_post(path):
             return self._send_json({"error": "not found"}, 404)
 
-# split-source: order=1375 original-lines=147814-148285 hash=fbc21d51a78daccb
+# split-source: order=1375 original-lines=148392-148863 hash=fbc21d51a78daccb
 
 class CollaborationHandler(IdeHandler):
     server_version = "CloudsCoderCollaboration/1.0"

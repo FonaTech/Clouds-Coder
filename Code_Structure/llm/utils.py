@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=940 original-lines=13907-13921 hash=b6bc62480e297d33
+# split-source: order=940 original-lines=13910-13924 hash=b6bc62480e297d33
 
 def probe_ollama_environment(base_url: str, timeout: int = 4) -> tuple[bool, list[str], str]:
     url = f"{str(base_url or '').rstrip('/')}/api/tags"
@@ -22,7 +22,7 @@ def probe_ollama_environment(base_url: str, timeout: int = 4) -> tuple[bool, lis
     except Exception as exc:
         return False, [], str(exc)
 
-# split-source: order=942 original-lines=13945-13978 hash=57be9b471851f92b
+# split-source: order=942 original-lines=13948-13981 hash=57be9b471851f92b
 
 
 def probe_ollama_model_records(
@@ -58,21 +58,21 @@ def probe_ollama_model_records(
             continue
     return records
 
-# split-source: order=943 original-lines=13979-13983 hash=a4f53fc70863cd38
+# split-source: order=943 original-lines=13982-13986 hash=a4f53fc70863cd38
 
 
 def list_ollama_models(base_url: str, timeout: int = 4) -> list[str]:
     ok, tags, _ = probe_ollama_environment(base_url, timeout=timeout)
     return tags if ok else []
 
-# split-source: order=944 original-lines=13984-13985 hash=5336afa576b84f38
+# split-source: order=944 original-lines=13987-13988 hash=5336afa576b84f38
 
 _OLLAMA_TAG_CACHE_LOCK = threading.Lock()
 
-# split-source: order=945 original-lines=13986-13986 hash=0e9c32a2e7390246
+# split-source: order=945 original-lines=13989-13989 hash=0e9c32a2e7390246
 _OLLAMA_TAG_CACHE: dict[str, dict] = {}
 
-# split-source: order=948 original-lines=13995-14020 hash=91d4292d35ee6bfb
+# split-source: order=948 original-lines=13998-14023 hash=91d4292d35ee6bfb
 
 def _fetch_ollama_models_cached(key: str, base_url: str, cached_tags: list[str]) -> None:
     """Fetch Ollama tags and publish one cache snapshot.
@@ -100,7 +100,7 @@ def _fetch_ollama_models_cached(key: str, base_url: str, cached_tags: list[str])
                 else:
                     _OLLAMA_TAG_CACHE[key] = {"ts": time.time(), "tags": []}
 
-# split-source: order=949 original-lines=14021-14066 hash=0a5b233c8dd8fde4
+# split-source: order=949 original-lines=14024-14069 hash=0a5b233c8dd8fde4
 
 
 def list_ollama_models_cached(
@@ -148,7 +148,7 @@ def list_ollama_models_cached(
         tags = row.get("tags", []) if isinstance(row, dict) else []
     return list(tags) if isinstance(tags, list) else list(cached_tags)
 
-# split-source: order=950 original-lines=14067-14078 hash=bf4350913a845978
+# split-source: order=950 original-lines=14070-14081 hash=bf4350913a845978
 
 def resolve_ollama_model(base_url: str, preferred: str) -> str:
     models = list_ollama_models(base_url)
@@ -162,13 +162,13 @@ def resolve_ollama_model(base_url: str, preferred: str) -> str:
             return m
     return models[0]
 
-# split-source: order=951 original-lines=14079-14082 hash=fd13dc6907d09805
+# split-source: order=951 original-lines=14082-14085 hash=fd13dc6907d09805
 
 def infer_thinking_model(model: str) -> bool:
     # Thinking control is disabled globally: do not infer or force it by model name.
     return False
 
-# split-source: order=952 original-lines=14083-14127 hash=4ddd5e6f214805f3
+# split-source: order=952 original-lines=14086-14130 hash=4ddd5e6f214805f3
 
 def split_thinking_content(text: str) -> tuple[str, str]:
     if not text:
@@ -215,12 +215,12 @@ def split_thinking_content(text: str) -> tuple[str, str]:
     thinking = "\n\n".join(part for part in thinking_parts if part).strip()
     return body, thinking
 
-# split-source: order=953 original-lines=14128-14130 hash=84300145b305a8f9
+# split-source: order=953 original-lines=14131-14133 hash=84300145b305a8f9
 
 def strip_thinking_content(text: str) -> str:
     return split_thinking_content(text)[0]
 
-# split-source: order=954 original-lines=14131-14156 hash=e845ed59fe308055
+# split-source: order=954 original-lines=14134-14159 hash=e845ed59fe308055
 
 def check_ollama_model_ready(base_url: str, model: str, timeout: int = 10) -> tuple[bool, str]:
     if not model:
@@ -248,7 +248,7 @@ def check_ollama_model_ready(base_url: str, model: str, timeout: int = 10) -> tu
     except Exception as exc:
         return False, str(exc)
 
-# split-source: order=955 original-lines=14157-14171 hash=0e6bd9e34bd84ee7
+# split-source: order=955 original-lines=14160-14174 hash=0e6bd9e34bd84ee7
 
 def list_loaded_ollama_models(base_url: str, timeout: int = 5) -> list[str]:
     url = f"{str(base_url or '').rstrip('/')}/api/ps"
@@ -265,7 +265,7 @@ def list_loaded_ollama_models(base_url: str, timeout: int = 5) -> list[str]:
     except Exception:
         return []
 
-# split-source: order=956 original-lines=14172-14203 hash=7ccf257d507745b6
+# split-source: order=956 original-lines=14175-14206 hash=7ccf257d507745b6
 
 def wake_ollama_model(base_url: str, model: str, timeout: int = 30) -> tuple[bool, str]:
     target = str(model or "").strip()
@@ -299,7 +299,7 @@ def wake_ollama_model(base_url: str, model: str, timeout: int = 30) -> tuple[boo
     except Exception as exc:
         return False, trim(str(exc), 180)
 
-# split-source: order=957 original-lines=14204-14222 hash=593b4b2efdfdfc26
+# split-source: order=957 original-lines=14207-14225 hash=593b4b2efdfdfc26
 
 def try_pull_ollama_model(model: str, timeout: int = 180) -> tuple[bool, str]:
     cli = shutil.which("ollama")
@@ -320,7 +320,7 @@ def try_pull_ollama_model(model: str, timeout: int = 180) -> tuple[bool, str]:
     except Exception as exc:
         return False, f"pull failed for '{model}': {exc}"
 
-# split-source: order=958 original-lines=14223-14242 hash=5e190838582bfe71
+# split-source: order=958 original-lines=14226-14245 hash=5e190838582bfe71
 
 def ordered_model_candidates(base_url: str, preferred: str, exclude: set[str] | None = None) -> list[str]:
     blocked = set(exclude or set())
@@ -342,7 +342,7 @@ def ordered_model_candidates(base_url: str, preferred: str, exclude: set[str] | 
         dedup.append(item)
     return dedup
 
-# split-source: order=959 original-lines=14243-14260 hash=94d20ab520ec1fcb
+# split-source: order=959 original-lines=14246-14263 hash=94d20ab520ec1fcb
 
 def pick_working_ollama_model(
     base_url: str,
@@ -362,7 +362,7 @@ def pick_working_ollama_model(
             errors.append(f"{candidate}: {err}")
     return None, "; ".join(errors)
 
-# split-source: order=966 original-lines=14418-14469 hash=9b954f5f51150a0c
+# split-source: order=966 original-lines=14421-14472 hash=9b954f5f51150a0c
 
 
 def evolution_worker_chat_messages(messages: list[dict]) -> list[dict]:
@@ -416,7 +416,7 @@ def evolution_worker_chat_messages(messages: list[dict]) -> list[dict]:
             out.append({"role": "user", "content": "Retained tool observations: " + str(row.get("content", ""))})
     return compact_successful_write_history(out)
 
-# split-source: order=968 original-lines=14495-14504 hash=9f92f7c16525f0e2
+# split-source: order=968 original-lines=14498-14507 hash=9f92f7c16525f0e2
 
 def extract_base_url(endpoint_or_base: str) -> str:
     s = (endpoint_or_base or "").strip()
@@ -428,7 +428,7 @@ def extract_base_url(endpoint_or_base: str) -> str:
             return s[: -len(suffix)] or s
     return s
 
-# split-source: order=969 original-lines=14505-14515 hash=5cd2e8ebe2b3c672
+# split-source: order=969 original-lines=14508-14518 hash=5cd2e8ebe2b3c672
 
 def complete_chat_endpoint(endpoint_or_base: str) -> str:
     s = (endpoint_or_base or "").strip()
@@ -441,7 +441,7 @@ def complete_chat_endpoint(endpoint_or_base: str) -> str:
         return s.rstrip("/") + "/chat/completions"
     return s.rstrip("/") + "/v1/chat/completions"
 
-# split-source: order=975 original-lines=14581-14597 hash=155ddbecefe13b19
+# split-source: order=975 original-lines=14584-14600 hash=155ddbecefe13b19
 
 def normalize_openai_compat_provider_name(raw: str) -> str:
     value = str(raw or "").strip().lower().replace("-", "_")
@@ -460,17 +460,17 @@ def normalize_openai_compat_provider_name(raw: str) -> str:
     }
     return aliases.get(value, value or "openai_compat")
 
-# split-source: order=978 original-lines=14610-14612 hash=35e7f0d901bff49a
+# split-source: order=978 original-lines=14613-14615 hash=35e7f0d901bff49a
 
 def is_openai_compat_provider(provider: str) -> bool:
     return normalize_openai_compat_provider_name(provider) in OPENAI_COMPAT_PROVIDER_NAMES
 
-# split-source: order=979 original-lines=14613-14615 hash=13cd547ebeda1f0d
+# split-source: order=979 original-lines=14616-14618 hash=13cd547ebeda1f0d
 
 def is_openai_like_provider(provider: str) -> bool:
     return normalize_openai_compat_provider_name(provider) in OPENAI_LIKE_PROVIDER_NAMES
 
-# split-source: order=1000 original-lines=14678-14689 hash=18bd1763e9c788d2
+# split-source: order=1000 original-lines=14681-14692 hash=18bd1763e9c788d2
 
 
 def clamp_effort(effort: str, *, ceiling: str = EFFORT_MAX, floor: str = EFFORT_OFF) -> str:
@@ -484,7 +484,7 @@ def clamp_effort(effort: str, *, ceiling: str = EFFORT_MAX, floor: str = EFFORT_
         hi = lo
     return EFFORT_LEVELS[min(max(EFFORT_ORDER[e], lo), hi)]
 
-# split-source: order=1001 original-lines=14690-14713 hash=05c40c4c12405ca4
+# split-source: order=1001 original-lines=14693-14716 hash=05c40c4c12405ca4
 
 
 def clamp_effort_prefs(raw: object) -> dict:
@@ -510,7 +510,7 @@ def clamp_effort_prefs(raw: object) -> dict:
             levels[str(level)] = choice
     return {"default": default, "levels": levels}
 
-# split-source: order=1002 original-lines=14714-14724 hash=e074932b0b18bbbe
+# split-source: order=1002 original-lines=14717-14727 hash=e074932b0b18bbbe
 
 
 def clamp_effort_for_level(level: object, prefs: object = None) -> str:
@@ -523,7 +523,7 @@ def clamp_effort_for_level(level: object, prefs: object = None) -> str:
     choice = p["levels"].get(str(lvl)) or TASK_LEVEL_EFFORT.get(lvl, EFFORT_USER_DEFAULT)
     return p["default"] if choice == EFFORT_USER_DEFAULT else choice
 
-# split-source: order=1003 original-lines=14725-14736 hash=771077dd2b00e39e
+# split-source: order=1003 original-lines=14728-14739 hash=771077dd2b00e39e
 
 
 def clamp_effort_prefs_payload(prefs: object = None) -> dict:
@@ -537,7 +537,7 @@ def clamp_effort_prefs_payload(prefs: object = None) -> dict:
         "choices": list(EFFORT_LEVELS),
     }
 
-# split-source: order=1004 original-lines=14737-14754 hash=ed973583435118d9
+# split-source: order=1004 original-lines=14740-14757 hash=ed973583435118d9
 
 
 def clamp_effort_to_native(effort: str, native: object) -> str:
@@ -557,7 +557,7 @@ def clamp_effort_to_native(effort: str, native: object) -> str:
     higher = [name for name in usable if EFFORT_ORDER[name] > EFFORT_ORDER[eff]]
     return higher[0] if higher else eff
 
-# split-source: order=1005 original-lines=14755-14797 hash=da8e3c5f5941b610
+# split-source: order=1005 original-lines=14758-14800 hash=da8e3c5f5941b610
 
 
 def model_reasoning_style(
@@ -602,7 +602,7 @@ def model_reasoning_style(
         return "none"
     return "none"
 
-# split-source: order=1006 original-lines=14798-14873 hash=c32e02143ab066a8
+# split-source: order=1006 original-lines=14801-14876 hash=c32e02143ab066a8
 
 
 def resolve_reasoning_payload(
@@ -680,7 +680,7 @@ def resolve_reasoning_payload(
         return {"think": value if isinstance(value, str) and value in ("low", "medium", "high") else True}
     return {}
 
-# split-source: order=1007 original-lines=14874-14899 hash=083ae60e022e3aeb
+# split-source: order=1007 original-lines=14877-14902 hash=083ae60e022e3aeb
 
 
 def model_reasoning_http_post(url: str, payload: dict, headers: dict, timeout: float) -> tuple[int, object, str]:
@@ -708,7 +708,7 @@ def model_reasoning_http_post(url: str, payload: dict, headers: dict, timeout: f
     except Exception as exc:
         return 0, None, trim(f"{type(exc).__name__}: {exc}", 300)
 
-# split-source: order=1008 original-lines=14900-14930 hash=080181b79cd2369c
+# split-source: order=1008 original-lines=14903-14933 hash=080181b79cd2369c
 
 
 def model_reasoning_evidence(dialect: str, body: object) -> str:
@@ -741,7 +741,7 @@ def model_reasoning_evidence(dialect: str, body: object) -> str:
             return "think_tag"
     return ""
 
-# split-source: order=1009 original-lines=14931-14939 hash=570c668b112c0c3c
+# split-source: order=1009 original-lines=14934-14942 hash=570c668b112c0c3c
 
 
 def model_reasoning_probe_key(profile: object, model: str = "") -> str:
@@ -752,7 +752,7 @@ def model_reasoning_probe_key(profile: object, model: str = "") -> str:
     target = str(model or row.get("model", "") or "").strip().lower()
     return "|".join((provider, base, target)) if target else ""
 
-# split-source: order=1010 original-lines=14940-14961 hash=09e6cd11c47846a3
+# split-source: order=1010 original-lines=14943-14964 hash=09e6cd11c47846a3
 
 
 def model_reasoning_probe_config(profile: object, model: str = "", *, default_base_url: str = "") -> dict:
@@ -776,7 +776,7 @@ def model_reasoning_probe_config(profile: object, model: str = "", *, default_ba
         "timeout": max(15.0, min(120.0, timeout)),
     }
 
-# split-source: order=1011 original-lines=14962-15098 hash=71bc47885e753321
+# split-source: order=1011 original-lines=14965-15101 hash=71bc47885e753321
 
 
 def model_reasoning_probe(config: dict, *, post=None) -> dict:
@@ -915,7 +915,7 @@ def model_reasoning_probe(config: dict, *, post=None) -> dict:
         return done("none", {}, plain_evidence, always=bool(plain_evidence))
     return fail(plain_text)
 
-# split-source: order=1012 original-lines=15099-15115 hash=2aa00ae0ca2497f4
+# split-source: order=1012 original-lines=15102-15118 hash=2aa00ae0ca2497f4
 
 
 def model_reasoning_probe_configure(path: object) -> None:
@@ -934,7 +934,7 @@ def model_reasoning_probe_configure(path: object) -> None:
         EFFORT_PROBE_STATE["entries"] = entries
         EFFORT_PROBE_STATE["running"] = {}
 
-# split-source: order=1013 original-lines=15116-15126 hash=819b68c6459830fb
+# split-source: order=1013 original-lines=15119-15129 hash=819b68c6459830fb
 
 
 def model_reasoning_probe_lookup(key: str) -> dict:
@@ -947,7 +947,7 @@ def model_reasoning_probe_lookup(key: str) -> dict:
         out["running"] = True
     return out
 
-# split-source: order=1014 original-lines=15127-15155 hash=a6d0becedf53228c
+# split-source: order=1014 original-lines=15130-15158 hash=a6d0becedf53228c
 
 
 def model_reasoning_probe_record(key: str, result: dict) -> dict:
@@ -978,7 +978,7 @@ def model_reasoning_probe_record(key: str, result: dict) -> dict:
                 pass
     return dict(entry)
 
-# split-source: order=1015 original-lines=15156-15191 hash=7181a257de028d74
+# split-source: order=1015 original-lines=15159-15194 hash=7181a257de028d74
 
 
 def model_reasoning_probe_start(key: str, config: dict, *, force: bool = False, post=None, wait: bool = False) -> dict:
@@ -1016,7 +1016,7 @@ def model_reasoning_probe_start(key: str, config: dict, *, force: bool = False, 
         threading.Thread(target=worker, name="reasoning-probe", daemon=True).start()
     return model_reasoning_probe_lookup(key)
 
-# split-source: order=1016 original-lines=15192-15217 hash=ca0eeb9c2f8f93c8
+# split-source: order=1016 original-lines=15195-15220 hash=ca0eeb9c2f8f93c8
 
 
 def model_reasoning_probe_public(entry: object) -> dict:
@@ -1044,7 +1044,7 @@ def model_reasoning_probe_public(entry: object) -> dict:
     }
     return out
 
-# split-source: order=1017 original-lines=15218-15231 hash=1a7bd952d5b02124
+# split-source: order=1017 original-lines=15221-15234 hash=1a7bd952d5b02124
 
 
 def model_reasoning_probe_capabilities(key: str) -> dict:
@@ -1060,7 +1060,7 @@ def model_reasoning_probe_capabilities(key: str) -> dict:
         "effort_levels": [str(x) for x in (entry.get("levels") or [])],
     }
 
-# split-source: order=1018 original-lines=15232-15250 hash=295e33cfad729bd0
+# split-source: order=1018 original-lines=15235-15253 hash=295e33cfad729bd0
 
 def openai_compat_probe_headers(provider: str, api_key: str = "") -> dict[str, str]:
     raw_provider = str(provider or "").strip().lower().replace("-", "_")
@@ -1081,7 +1081,7 @@ def openai_compat_probe_headers(provider: str, api_key: str = "") -> dict[str, s
         headers.setdefault("X-Title", "Clouds Coder")
     return headers
 
-# split-source: order=1019 original-lines=15251-15284 hash=1abf019732b65984
+# split-source: order=1019 original-lines=15254-15287 hash=1abf019732b65984
 
 def openai_compat_model_list_urls(endpoint_or_base: str, provider: str = "") -> list[str]:
     base = extract_base_url(endpoint_or_base).rstrip("/")
@@ -1117,7 +1117,7 @@ def openai_compat_model_list_urls(endpoint_or_base: str, provider: str = "") -> 
         out.append(url)
     return out
 
-# split-source: order=1020 original-lines=15285-15299 hash=c9c6503140863a55
+# split-source: order=1020 original-lines=15288-15302 hash=c9c6503140863a55
 
 
 def anthropic_model_list_url(endpoint_or_base: str) -> str:
@@ -1134,7 +1134,7 @@ def anthropic_model_list_url(endpoint_or_base: str) -> str:
         return base + "/models"
     return base + "/v1/models"
 
-# split-source: order=1021 original-lines=15300-15334 hash=62d57a511ae77d05
+# split-source: order=1021 original-lines=15303-15337 hash=62d57a511ae77d05
 
 def extract_openai_compat_model_ids(payload: object) -> list[str]:
     out: list[str] = []
@@ -1171,7 +1171,7 @@ def extract_openai_compat_model_ids(payload: object) -> list[str]:
     _walk(payload, 0)
     return out
 
-# split-source: order=1022 original-lines=15335-15431 hash=27ab23fc71142180
+# split-source: order=1022 original-lines=15338-15434 hash=27ab23fc71142180
 
 
 def extract_openai_compat_model_records(payload: object) -> list[dict]:
@@ -1270,15 +1270,15 @@ def extract_openai_compat_model_records(payload: object) -> list[dict]:
     walk(payload)
     return records
 
-# split-source: order=1023 original-lines=15432-15434 hash=f510f7fa62bb9c96
+# split-source: order=1023 original-lines=15435-15437 hash=f510f7fa62bb9c96
 
 
 _PROVIDER_MODEL_CACHE_LOCK = threading.Lock()
 
-# split-source: order=1024 original-lines=15435-15435 hash=fd12c2e776ffc328
+# split-source: order=1024 original-lines=15438-15438 hash=fd12c2e776ffc328
 _PROVIDER_MODEL_CACHE: dict[str, dict] = {}
 
-# split-source: order=1025 original-lines=15436-15509 hash=bd11795609769247
+# split-source: order=1025 original-lines=15439-15512 hash=bd11795609769247
 
 
 def _fetch_provider_models_cached(
@@ -1354,7 +1354,7 @@ def _fetch_provider_models_cached(
                 "models": records or previous.get("models", cached_models),
             }
 
-# split-source: order=1026 original-lines=15510-15577 hash=c7683721fb27e656
+# split-source: order=1026 original-lines=15513-15580 hash=c7683721fb27e656
 
 
 def probe_provider_models(
@@ -1424,7 +1424,7 @@ def probe_provider_models(
         models = row.get("models", []) if isinstance(row, dict) else []
     return [dict(x) for x in models if isinstance(x, dict)]
 
-# split-source: order=1034 original-lines=15763-15776 hash=267da5b275a37edb
+# split-source: order=1034 original-lines=15766-15779 hash=267da5b275a37edb
 
 # ============================================================================
 # Architecture / 架构 / アーキテクチャ
@@ -1440,7 +1440,7 @@ def _is_http_url(text: str) -> bool:
     except Exception:
         return False
 
-# split-source: order=1035 original-lines=15777-15794 hash=cf2e2cc8977a7264
+# split-source: order=1035 original-lines=15780-15797 hash=cf2e2cc8977a7264
 
 def _resolve_local_path(raw: str, base_dir: Path) -> Path:
     src = str(raw or "").strip()

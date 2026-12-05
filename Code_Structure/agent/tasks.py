@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1138 original-lines=25946-26080 hash=c02177d86b64b0a6
+# split-source: order=1138 original-lines=25949-26083 hash=c02177d86b64b0a6
 
 # ============================================================================
 # Architecture / 架构 / アーキテクチャ

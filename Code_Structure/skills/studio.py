@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1348 original-lines=127704-127713 hash=9c0c3a1fff932193
+# split-source: order=1348 original-lines=128264-128273 hash=9c0c3a1fff932193
 
 
 class SkillsStudioError(Exception):
@@ -17,7 +17,7 @@ class SkillsStudioError(Exception):
         self.status = int(status or 400)
         self.details = dict(details or {})
 
-# split-source: order=1349 original-lines=127714-127729 hash=d2fe3603f0912f53
+# split-source: order=1349 original-lines=128274-128289 hash=d2fe3603f0912f53
 
 
 def _studio_slug(value: object, fallback: str = "skill") -> str:
@@ -35,13 +35,13 @@ def _studio_slug(value: object, fallback: str = "skill") -> str:
         )
     return text
 
-# split-source: order=1350 original-lines=127730-127733 hash=0128d9491e800215
+# split-source: order=1350 original-lines=128290-128293 hash=0128d9491e800215
 
 
 def _studio_hash(value: str) -> str:
     return hashlib.sha256(str(value or "").encode("utf-8", errors="ignore")).hexdigest()
 
-# split-source: order=1351 original-lines=127734-127743 hash=9448eda197483a51
+# split-source: order=1351 original-lines=128294-128303 hash=9448eda197483a51
 
 
 def _studio_cookie_value(headers, name: str) -> str:
@@ -53,7 +53,7 @@ def _studio_cookie_value(headers, name: str) -> str:
     except Exception:
         return ""
 
-# split-source: order=1352 original-lines=127744-129601 hash=e2c475d79831c3ea
+# split-source: order=1352 original-lines=128304-130161 hash=e2c475d79831c3ea
 
 
 class SkillsStudioStore:

@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from contextlib import ExitStack
 from pathlib import Path
 from unittest import mock
 
@@ -1283,7 +1284,23 @@ class CollaborationConfigTests(unittest.TestCase):
         private.reset_to_llm_config.assert_not_called()
 
     def test_ordinary_ide_llm_config_and_model_selection_update_ip_main_user(self):
-        with tempfile.TemporaryDirectory() as temp:
+        start_thread = threading.Thread.start
+        index_workers = []
+
+        def track_index_worker(thread):
+            start_thread(thread)
+            if thread.name.startswith("session-index-"):
+                index_workers.append(thread)
+
+        def join_index_workers():
+            # The journal can still be flushed after the API returns. Keep
+            # the temporary workspace alive until those real workers finish.
+            for worker in index_workers:
+                worker.join(timeout=5)
+                self.assertFalse(worker.is_alive(), f"{worker.name} did not finish")
+
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(threading.Thread, "start", track_index_worker), ExitStack() as cleanup:
+            cleanup.callback(join_index_workers)
             root = Path(temp)
             crypto = cc.CryptoBox(root / "crypto")
 

@@ -5,57 +5,57 @@
 
 from __future__ import annotations
 
-# split-source: order=76 original-lines=1478-1479 hash=f6066de408fdcc76
+# split-source: order=76 original-lines=1480-1481 hash=f6066de408fdcc76
 
 LIQUID_KERNEL_PACKAGE_STATUS = _ensure_embedded_liquid_kernel_package()
 
-# split-source: order=80 original-lines=1509-1510 hash=1dade94812514ba7
+# split-source: order=80 original-lines=1511-1512 hash=1dade94812514ba7
 
 _ensure_liquid_kernel_sqlite_lifecycle(_LiquidKernelRegistry)
 
-# split-source: order=81 original-lines=1511-1514 hash=ee5dc1c0a7aac01a
+# split-source: order=81 original-lines=1513-1516 hash=ee5dc1c0a7aac01a
 
 
 # BEGIN EMBEDDED COLLABORATION BACKEND
 COLLAB_DB_FILENAME = "collaboration.sqlite"
 
-# split-source: order=82 original-lines=1515-1515 hash=c56c7cb111836469
+# split-source: order=82 original-lines=1517-1517 hash=c56c7cb111836469
 COLLAB_SESSION_TTL_SECONDS = 24 * 60 * 60
 
-# split-source: order=83 original-lines=1516-1516 hash=8832150c0059657b
+# split-source: order=83 original-lines=1518-1518 hash=8832150c0059657b
 COLLAB_PRESENCE_TTL_SECONDS = 10 * 60
 
-# split-source: order=84 original-lines=1517-1517 hash=de8ed94ab7864cc9
+# split-source: order=84 original-lines=1519-1519 hash=de8ed94ab7864cc9
 COLLAB_PASSWORD_ITERATIONS = 600_000
 
-# split-source: order=85 original-lines=1518-1518 hash=36b49430566c8d18
+# split-source: order=85 original-lines=1520-1520 hash=36b49430566c8d18
 COLLAB_MAX_AVATAR_BYTES = 2 * 1024 * 1024
 
-# split-source: order=86 original-lines=1519-1519 hash=00e70de6f00e2d5b
+# split-source: order=86 original-lines=1521-1521 hash=00e70de6f00e2d5b
 COLLAB_MAX_TEXT_BYTES = 2 * 1024 * 1024
 
-# split-source: order=87 original-lines=1520-1520 hash=01ff3e0cd1c8937d
+# split-source: order=87 original-lines=1522-1522 hash=01ff3e0cd1c8937d
 COLLAB_DELETE_RETENTION_DAYS = 30
 
-# split-source: order=88 original-lines=1521-1521 hash=64b98b9081f195c3
+# split-source: order=88 original-lines=1523-1523 hash=64b98b9081f195c3
 COLLAB_EVENT_RETENTION = 100_000
 
-# split-source: order=89 original-lines=1522-1522 hash=b074247e70bde3e4
+# split-source: order=89 original-lines=1524-1524 hash=b074247e70bde3e4
 COLLAB_AGENT_STALE_SECONDS = 15 * 60
 
-# split-source: order=90 original-lines=1523-1523 hash=1a5f7f9ad8a9f1ed
+# split-source: order=90 original-lines=1525-1525 hash=1a5f7f9ad8a9f1ed
 COLLAB_AGENT_HEARTBEAT_INTERVAL_SECONDS = 5
 
-# split-source: order=91 original-lines=1524-1524 hash=023a10a71eb84937
+# split-source: order=91 original-lines=1526-1526 hash=023a10a71eb84937
 COLLAB_EXTERNAL_WRITE_SETTLE_SECONDS = 0.75
 
-# split-source: order=92 original-lines=1525-1525 hash=f5c7be3867936c6b
+# split-source: order=92 original-lines=1527-1527 hash=f5c7be3867936c6b
 COLLAB_EXTERNAL_WRITE_CONFIRMATIONS = 2
 
-# split-source: order=93 original-lines=1526-1526 hash=a696c4cb0610567f
+# split-source: order=93 original-lines=1528-1528 hash=a696c4cb0610567f
 COLLAB_SCHEMA_VERSION = 3
 
-# split-source: order=117 original-lines=4769-4840 hash=2e2668bbaef4489c
+# split-source: order=117 original-lines=4771-4842 hash=2e2668bbaef4489c
 # END EMBEDDED COLLABORATION BACKEND
 
 # BEGIN EMBEDDED COLLABORATION WEB ASSETS
@@ -129,7 +129,7 @@ COLLAB_INDEX_HTML = r"""<!doctype html>
 </body>
 </html>"""
 
-# split-source: order=118 original-lines=4841-4848 hash=d2c47b37eaa3f9d1
+# split-source: order=118 original-lines=4843-4850 hash=d2c47b37eaa3f9d1
 
 
 COLLAB_CSS = r"""
@@ -139,7 +139,7 @@ COLLAB_CSS = r"""
 .remote-cursor{border-left:2px solid #f778ba}.remote-cursor-1{border-left-color:#d2a8ff}.remote-cursor-2{border-left-color:#ffa657}.remote-cursor-3{border-left-color:#79c0ff}.remote-cursor-4{border-left-color:#7ee787}.mobile-agent-toggle{display:none}@media(max-width:980px){.editor-view.active{grid-template-columns:190px minmax(300px,1fr)}.mobile-agent-toggle{display:block}.agent-pane{display:none;position:fixed;right:0;top:84px;bottom:0;width:min(340px,90vw);z-index:20;box-shadow:-14px 0 32px rgba(0,0,0,.3)}.agent-pane.open{display:flex}.field-grid{grid-template-columns:1fr}}@media(max-width:640px){.editor-view.active{grid-template-columns:132px minmax(260px,1fr)}.topbar{gap:7px}.project-title{max-width:43vw}.tabs{padding-left:0}.tab{padding:0 10px}.lobby-panel{padding:20px}.data-view{padding:14px}.editor-toolbar #revisionState{display:none}}
 """
 
-# split-source: order=119 original-lines=4849-4889 hash=2b5738a3354ee2ee
+# split-source: order=119 original-lines=4851-4891 hash=2b5738a3354ee2ee
 
 
 COLLAB_JS = r"""
@@ -182,31 +182,31 @@ function formatSize(n){const x=Number(n||0);return x<1024?`${x} B`:x<1048576?`${
 window.addEventListener('DOMContentLoaded',bootstrap);
 """
 
-# split-source: order=125 original-lines=4911-4911 hash=03128a27cd7f6781
+# split-source: order=125 original-lines=4913-4913 hash=03128a27cd7f6781
 APP_VERSION = "0.1.1"
 
-# split-source: order=134 original-lines=4920-4920 hash=374dd0959ba27624
+# split-source: order=134 original-lines=4922-4922 hash=374dd0959ba27624
 IDE_AUTH_FILENAME = "ide_auth.sqlite"
 
-# split-source: order=135 original-lines=4921-4921 hash=0b4c17aeb10f1f74
+# split-source: order=135 original-lines=4923-4923 hash=0b4c17aeb10f1f74
 IDE_AUTH_SESSION_TTL_SECONDS = 24 * 60 * 60
 
-# split-source: order=136 original-lines=4922-4922 hash=5aaa76336d790f72
+# split-source: order=136 original-lines=4924-4924 hash=5aaa76336d790f72
 IDE_AUTH_MAX_ACTIVE_SESSIONS = 12
 
-# split-source: order=137 original-lines=4923-4923 hash=98f6060068fa0002
+# split-source: order=137 original-lines=4925-4925 hash=98f6060068fa0002
 IDE_DEVICE_SECRET_MIN_BYTES = 32
 
-# split-source: order=138 original-lines=4924-4924 hash=a404d9ae80b9befe
+# split-source: order=138 original-lines=4926-4926 hash=a404d9ae80b9befe
 IDE_DEVICE_LABEL_MAX_CHARS = 120
 
-# split-source: order=139 original-lines=4925-4925 hash=c617e0b20384cebb
+# split-source: order=139 original-lines=4927-4927 hash=c617e0b20384cebb
 IDE_DEVICE_PAIRING_TTL_SECONDS = 15 * 60
 
-# split-source: order=140 original-lines=4926-4926 hash=aa5a9ec9aa119f83
+# split-source: order=140 original-lines=4928-4928 hash=aa5a9ec9aa119f83
 IDE_WORKBENCH_STATE_FILENAME = "ide_workbench.json"
 
-# split-source: order=141 original-lines=4927-4964 hash=b803f271aab0220a
+# split-source: order=141 original-lines=4929-4966 hash=b803f271aab0220a
 IDE_PROMPT_ENHANCEMENT_BUDGETS = {
     "low": {
         "max_tokens": 1800,
@@ -246,132 +246,132 @@ IDE_PROMPT_ENHANCEMENT_BUDGETS = {
     },
 }
 
-# split-source: order=142 original-lines=4965-4965 hash=1545eb3da1b940f9
+# split-source: order=142 original-lines=4967-4967 hash=1545eb3da1b940f9
 IDE_EXTENSIONS_DIRNAME = "ide_extensions"
 
-# split-source: order=164 original-lines=5268-5268 hash=a997d472618f8d52
+# split-source: order=164 original-lines=5270-5270 hash=a997d472618f8d52
 LONG_OUTPUT_MODEL_PAGE_CHARS = 12_000
 
-# split-source: order=165 original-lines=5269-5269 hash=8c2491abb6e0cc7e
+# split-source: order=165 original-lines=5271-5271 hash=8c2491abb6e0cc7e
 LONG_OUTPUT_UI_PAGE_CHARS = 2_400
 
-# split-source: order=166 original-lines=5270-5270 hash=544872ccd2e85e14
+# split-source: order=166 original-lines=5272-5272 hash=544872ccd2e85e14
 LONG_OUTPUT_UI_PREVIEW_MAX_PAGES = 4
 
-# split-source: order=167 original-lines=5271-5271 hash=534ab4c23d27943f
+# split-source: order=167 original-lines=5273-5273 hash=534ab4c23d27943f
 LONG_OUTPUT_LISTING_OFFLOAD_CHARS = 6_000
 
-# split-source: order=168 original-lines=5272-5272 hash=915131cba81fe455
+# split-source: order=168 original-lines=5274-5274 hash=915131cba81fe455
 LONG_OUTPUT_READ_PAGE_LINES = 240
 
-# split-source: order=169 original-lines=5273-5273 hash=5ba10b04660cf554
+# split-source: order=169 original-lines=5275-5275 hash=5ba10b04660cf554
 LONG_OUTPUT_READ_PAGE_MAX_CHARS = 16_000
 
-# split-source: order=170 original-lines=5274-5274 hash=0f137f7221565dbc
+# split-source: order=170 original-lines=5276-5276 hash=0f137f7221565dbc
 LONG_OUTPUT_TEMP_MAX_FILES = 160
 
-# split-source: order=171 original-lines=5275-5275 hash=6f730f958cee9bf9
+# split-source: order=171 original-lines=5277-5277 hash=6f730f958cee9bf9
 READ_FILE_DEFAULT_MAX_CHARS = 50_000
 
-# split-source: order=172 original-lines=5276-5276 hash=5f1d47ca5e792fcf
+# split-source: order=172 original-lines=5278-5278 hash=5f1d47ca5e792fcf
 READ_FILE_HARD_MAX_CHARS = 120_000
 
-# split-source: order=173 original-lines=5277-5277 hash=458d55e17e7f2069
+# split-source: order=173 original-lines=5279-5279 hash=458d55e17e7f2069
 READ_FILE_OVERVIEW_HEAD_LINES = 80
 
-# split-source: order=174 original-lines=5278-5278 hash=50730e30641f4d18
+# split-source: order=174 original-lines=5280-5280 hash=50730e30641f4d18
 READ_FILE_SEARCH_MAX_MATCHES = 24
 
-# split-source: order=179 original-lines=5283-5283 hash=8b7e1cb77524d088
+# split-source: order=179 original-lines=5285-5285 hash=8b7e1cb77524d088
 CODE_ADMIN_PORT_OFFSET = 3
 
-# split-source: order=181 original-lines=5285-5288 hash=4f1953580ab11aba
+# split-source: order=181 original-lines=5287-5290 hash=4f1953580ab11aba
 # IDE follows the agent port like every other service (skills+1/rag+2/code+3/mcp+4),
 # at +5, instead of squatting on a fixed port that would collide with mcp-service at the
 # default --port. IDE_DEFAULT_PORT is kept only as a pre-config fallback constant.
 IDE_PORT_OFFSET = 5
 
-# split-source: order=182 original-lines=5289-5289 hash=5d58f0c9149c60a8
+# split-source: order=182 original-lines=5291-5291 hash=5d58f0c9149c60a8
 IDE_DEFAULT_PORT = 8084
 
-# split-source: order=183 original-lines=5290-5290 hash=d82339baad5a90c5
+# split-source: order=183 original-lines=5292-5292 hash=d82339baad5a90c5
 COLLAB_PORT_OFFSET = 7
 
-# split-source: order=185 original-lines=5292-5292 hash=5d2ec5bed6df683b
+# split-source: order=185 original-lines=5294-5294 hash=5d2ec5bed6df683b
 DEFAULT_WEB_SEARCH_ENABLED = True
 
-# split-source: order=190 original-lines=5297-5297 hash=b42636ef8fc02ea6
+# split-source: order=190 original-lines=5299-5299 hash=b42636ef8fc02ea6
 DEFAULT_USER_MEMORY_MODE = "weak"
 
-# split-source: order=198 original-lines=5308-5308 hash=cb0ecd939b7207f4
+# split-source: order=198 original-lines=5310-5310 hash=cb0ecd939b7207f4
 AGENT_WEB_SEARCH_USER_AGENT = "CloudsCoderAgentWebSearch/1.0 (+bounded autonomous agent research)"
 
-# split-source: order=199 original-lines=5309-5309 hash=48f97c2fe1dea0f5
+# split-source: order=199 original-lines=5311-5311 hash=48f97c2fe1dea0f5
 AGENT_WEB_SEARCH_DEFAULT_MAX_RESULTS = 8
 
-# split-source: order=200 original-lines=5310-5310 hash=04cbb6f9caed1662
+# split-source: order=200 original-lines=5312-5312 hash=04cbb6f9caed1662
 AGENT_WEB_SEARCH_DEFAULT_MAX_PAGES = 12
 
-# split-source: order=201 original-lines=5311-5311 hash=08da7aca32d704a4
+# split-source: order=201 original-lines=5313-5313 hash=08da7aca32d704a4
 AGENT_WEB_SEARCH_HARD_MAX_PAGES = 60
 
-# split-source: order=202 original-lines=5312-5312 hash=6d9b4580a7f0aca5
+# split-source: order=202 original-lines=5314-5314 hash=6d9b4580a7f0aca5
 AGENT_WEB_SEARCH_DEFAULT_DEPTH = 1
 
-# split-source: order=203 original-lines=5313-5313 hash=8cd74128bb1256e5
+# split-source: order=203 original-lines=5315-5315 hash=8cd74128bb1256e5
 AGENT_WEB_SEARCH_HARD_DEPTH = 2
 
-# split-source: order=204 original-lines=5314-5314 hash=490574a43d92b115
+# split-source: order=204 original-lines=5316-5316 hash=490574a43d92b115
 AGENT_WEB_SEARCH_FETCH_TIMEOUT = 12.0
 
-# split-source: order=205 original-lines=5315-5315 hash=0e696a345340d3e2
+# split-source: order=205 original-lines=5317-5317 hash=0e696a345340d3e2
 AGENT_WEB_SEARCH_TOOL_SOFT_TIMEOUT = 76.0
 
-# split-source: order=206 original-lines=5316-5316 hash=2c9401545c0b495b
+# split-source: order=206 original-lines=5318-5318 hash=2c9401545c0b495b
 AGENT_WEB_SEARCH_MAX_PAGE_BYTES = 1_200_000
 
-# split-source: order=207 original-lines=5317-5317 hash=ca9c9e400a625eed
+# split-source: order=207 original-lines=5319-5319 hash=ca9c9e400a625eed
 AGENT_WEB_SEARCH_MAX_TEXT_CHARS = 80_000
 
-# split-source: order=208 original-lines=5318-5320 hash=3f86128c62290c9e
+# split-source: order=208 original-lines=5320-5322 hash=3f86128c62290c9e
 AGENT_WEB_SEARCH_PUBLIC_DISCOVERY_ENABLED = str(
     os.getenv("AGENT_WEB_SEARCH_PUBLIC_DISCOVERY", "true") or "true"
 ).strip().lower() not in {"0", "false", "no", "off"}
 
-# split-source: order=209 original-lines=5321-5321 hash=4f7bd9752dc1f741
+# split-source: order=209 original-lines=5323-5323 hash=4f7bd9752dc1f741
 AGENT_WEB_SEARCH_PUBLIC_FEED_URL = "https://www.bing.com/search?format=rss&q={query}"
 
-# split-source: order=210 original-lines=5322-5322 hash=03e9d05405290318
+# split-source: order=210 original-lines=5324-5324 hash=03e9d05405290318
 AGENT_WEB_SEARCH_PUBLIC_FEED_MAX_BYTES = 600_000
 
-# split-source: order=211 original-lines=5323-5323 hash=b0b8c24a0933d4f9
+# split-source: order=211 original-lines=5325-5325 hash=b0b8c24a0933d4f9
 AGENT_WEB_SEARCH_LOCAL_GRAPH_MAX_NODES = 300
 
-# split-source: order=212 original-lines=5324-5324 hash=fb9eeff9e5ae0dfc
+# split-source: order=212 original-lines=5326-5326 hash=fb9eeff9e5ae0dfc
 AGENT_WEB_SEARCH_LOCAL_GRAPH_MAX_EDGES = 4_000
 
-# split-source: order=213 original-lines=5325-5325 hash=6af26e24dfda231b
+# split-source: order=213 original-lines=5327-5327 hash=6af26e24dfda231b
 AGENT_WEB_SEARCH_LOCAL_GRAPH_EDGE_SCAN_MULTIPLIER = 3
 
-# split-source: order=214 original-lines=5326-5326 hash=2821e54095c94d31
+# split-source: order=214 original-lines=5328-5328 hash=2821e54095c94d31
 AGENT_WEB_SEARCH_LOCAL_GRAPH_PAGERANK_ITERATIONS = 24
 
-# split-source: order=215 original-lines=5327-5327 hash=169bb0e5c20e8fda
+# split-source: order=215 original-lines=5329-5329 hash=169bb0e5c20e8fda
 AGENT_WEB_SEARCH_LOCAL_GRAPH_PAGERANK_DAMPING = 0.85
 
-# split-source: order=216 original-lines=5328-5328 hash=cd815eb666bcee9e
+# split-source: order=216 original-lines=5330-5330 hash=cd815eb666bcee9e
 AGENT_WEB_SEARCH_LOCAL_GRAPH_AUTHORITY_BONUS_MAX = 1.5
 
-# split-source: order=226 original-lines=5350-5350 hash=6d9c418366a43fc9
+# split-source: order=226 original-lines=5352-5352 hash=6d9c418366a43fc9
 CODE_CHUNK_CHARS = 1800
 
-# split-source: order=227 original-lines=5351-5351 hash=a3d5d3f00ca60280
+# split-source: order=227 original-lines=5353-5353 hash=a3d5d3f00ca60280
 CODE_CHUNK_OVERLAP = 120
 
-# split-source: order=228 original-lines=5352-5352 hash=5fb1eb141b1d74ed
+# split-source: order=228 original-lines=5354-5354 hash=5fb1eb141b1d74ed
 CODE_MAX_CHUNKS_PER_DOC = 260
 
-# split-source: order=229 original-lines=5353-5362 hash=251d7376dd4bb0f9
+# split-source: order=229 original-lines=5355-5364 hash=251d7376dd4bb0f9
 # Code parsing keeps prompt/RAG chunks bounded separately from the structural
 # source index.  The latter is allowed to inspect substantially larger files
 # so symbol lookup remains complete for generated or monolithic codebases.
@@ -383,85 +383,85 @@ CODE_SOURCE_ANALYSIS_MAX_CHARS = max(
     ),
 )
 
-# split-source: order=270 original-lines=5431-5434 hash=3b4caf8923937cc0
+# split-source: order=270 original-lines=5433-5436 hash=3b4caf8923937cc0
 CODE_IMPORT_WORKER_COUNT = max(
     1,
     min(4, int(str(os.getenv("AGENT_CODE_IMPORT_WORKERS", str(RAG_IMPORT_WORKER_COUNT)) or str(RAG_IMPORT_WORKER_COUNT)))),
 )
 
-# split-source: order=272 original-lines=5439-5442 hash=d7f2530a10690848
+# split-source: order=272 original-lines=5441-5444 hash=d7f2530a10690848
 CODE_PARSE_TIMEOUT_SECONDS = max(
     10,
     min(180, int(str(os.getenv("AGENT_CODE_PARSE_TIMEOUT", str(RAG_PARSE_TIMEOUT_SECONDS)) or str(RAG_PARSE_TIMEOUT_SECONDS)))),
 )
 
-# split-source: order=273 original-lines=5443-5443 hash=38461f46593b5137
+# split-source: order=273 original-lines=5445-5445 hash=38461f46593b5137
 DEFAULT_CONTEXT_TOKEN_LIMIT = 200_000
 
-# split-source: order=274 original-lines=5444-5444 hash=ef2e26c29b28b031
+# split-source: order=274 original-lines=5446-5446 hash=ef2e26c29b28b031
 TOKEN_THRESHOLD = 1_000_000
 
-# split-source: order=275 original-lines=5445-5448 hash=c013e04d841477da
+# split-source: order=275 original-lines=5447-5450 hash=c013e04d841477da
 CONTEXT_AUTO_COMPACT_RESERVE_RATIO = max(
     0.01,
     min(0.20, float(str(os.getenv("AGENT_CONTEXT_RESERVE_RATIO", "0.05") or "0.05"))),
 )
 
-# split-source: order=276 original-lines=5449-5452 hash=05d2e021f1dc5f13
+# split-source: order=276 original-lines=5451-5454 hash=05d2e021f1dc5f13
 CONTEXT_ESTIMATE_SAFETY_MULTIPLIER = max(
     1.0,
     min(1.8, float(str(os.getenv("AGENT_CONTEXT_ESTIMATE_SAFETY_MULTIPLIER", "1.18") or "1.18"))),
 )
 
-# split-source: order=277 original-lines=5453-5456 hash=77d61ff3bf4f06da
+# split-source: order=277 original-lines=5455-5458 hash=77d61ff3bf4f06da
 CONTEXT_USAGE_CALIBRATION_MAX = max(
     CONTEXT_ESTIMATE_SAFETY_MULTIPLIER,
     min(2.5, float(str(os.getenv("AGENT_CONTEXT_USAGE_CALIBRATION_MAX", "2.20") or "2.20"))),
 )
 
-# split-source: order=278 original-lines=5457-5460 hash=259b43e78198df07
+# split-source: order=278 original-lines=5459-5462 hash=259b43e78198df07
 CONTEXT_ACTUAL_USAGE_RECENT_SECONDS = max(
     60,
     min(3600, int(str(os.getenv("AGENT_CONTEXT_ACTUAL_USAGE_RECENT_SECONDS", "600") or "600"))),
 )
 
-# split-source: order=279 original-lines=5461-5464 hash=62711c89fc86cd9d
+# split-source: order=279 original-lines=5463-5466 hash=62711c89fc86cd9d
 LARGE_FILE_AUTO_PAGE_BYTES = max(
     8 * 1024,
     int(str(os.getenv("AGENT_LARGE_FILE_AUTO_PAGE_BYTES", str(30 * 1024)) or str(30 * 1024))),
 )
 
-# split-source: order=280 original-lines=5465-5468 hash=3d374abd997d32a5
+# split-source: order=280 original-lines=5467-5470 hash=3d374abd997d32a5
 LARGE_FILE_AUTO_PAGE_LINES = max(
     400,
     int(str(os.getenv("AGENT_LARGE_FILE_AUTO_PAGE_LINES", "1000") or "1000")),
 )
 
-# split-source: order=281 original-lines=5469-5472 hash=e8075bf3af10bf51
+# split-source: order=281 original-lines=5471-5474 hash=e8075bf3af10bf51
 LARGE_SOURCE_UPLOAD_EXCERPT_CHARS = max(
     1200,
     int(str(os.getenv("AGENT_LARGE_SOURCE_UPLOAD_EXCERPT_CHARS", "3200") or "3200")),
 )
 
-# split-source: order=282 original-lines=5473-5476 hash=098812c34988096a
+# split-source: order=282 original-lines=5475-5478 hash=098812c34988096a
 CHAT_UPLOAD_PARSE_QUEUE_MAX = max(
     2,
     min(64, int(str(os.getenv("AGENT_CHAT_UPLOAD_PARSE_QUEUE_MAX", "12") or "12"))),
 )
 
-# split-source: order=283 original-lines=5477-5480 hash=95d56f16eebe147a
+# split-source: order=283 original-lines=5479-5482 hash=95d56f16eebe147a
 CHAT_UPLOAD_PARSE_TIMEOUT_SECONDS = max(
     5,
     min(180, int(str(os.getenv("AGENT_CHAT_UPLOAD_PARSE_TIMEOUT", "45") or "45"))),
 )
 
-# split-source: order=284 original-lines=5481-5484 hash=27076b5c61066281
+# split-source: order=284 original-lines=5483-5486 hash=27076b5c61066281
 CHAT_UPLOAD_INLINE_TEXT_BYTES = max(
     16 * 1024,
     min(512 * 1024, int(str(os.getenv("AGENT_CHAT_UPLOAD_INLINE_TEXT_BYTES", "131072") or "131072"))),
 )
 
-# split-source: order=285 original-lines=5485-5491 hash=dcff8e90c538f8fd
+# split-source: order=285 original-lines=5487-5493 hash=dcff8e90c538f8fd
 CHAT_UPLOAD_PARSE_MAX_BYTES = max(
     256 * 1024,
     min(
@@ -470,7 +470,7 @@ CHAT_UPLOAD_PARSE_MAX_BYTES = max(
     ),
 )
 
-# split-source: order=286 original-lines=5492-5498 hash=0bb9a7b183a0333f
+# split-source: order=286 original-lines=5494-5500 hash=0bb9a7b183a0333f
 CHAT_UPLOAD_ZIP_ENTRY_MAX_BYTES = max(
     64 * 1024,
     min(
@@ -479,98 +479,98 @@ CHAT_UPLOAD_ZIP_ENTRY_MAX_BYTES = max(
     ),
 )
 
-# split-source: order=287 original-lines=5499-5502 hash=bc70a02d8eb365d6
+# split-source: order=287 original-lines=5501-5504 hash=bc70a02d8eb365d6
 CHAT_UPLOAD_TEXT_CONTEXT_CHARS = max(
     1200,
     min(12_000, int(str(os.getenv("AGENT_CHAT_UPLOAD_TEXT_CONTEXT_CHARS", "3200") or "3200"))),
 )
 
-# split-source: order=288 original-lines=5503-5506 hash=e45fad91a055c809
+# split-source: order=288 original-lines=5505-5508 hash=e45fad91a055c809
 CHAT_UPLOAD_PROMPT_MAX_FILES = max(
     2,
     min(12, int(str(os.getenv("AGENT_CHAT_UPLOAD_PROMPT_MAX_FILES", "6") or "6"))),
 )
 
-# split-source: order=289 original-lines=5507-5510 hash=f14bba4ce211c5f2
+# split-source: order=289 original-lines=5509-5512 hash=f14bba4ce211c5f2
 CHAT_UPLOAD_PROMPT_MAX_CHARS = max(
     2400,
     min(16_000, int(str(os.getenv("AGENT_CHAT_UPLOAD_PROMPT_MAX_CHARS", "6000") or "6000"))),
 )
 
-# split-source: order=290 original-lines=5511-5514 hash=31dca3d77d7f4e96
+# split-source: order=290 original-lines=5513-5516 hash=31dca3d77d7f4e96
 CHAT_UPLOAD_PROMPT_PER_FILE_CHARS = max(
     240,
     min(2000, int(str(os.getenv("AGENT_CHAT_UPLOAD_PROMPT_PER_FILE_CHARS", "700") or "700"))),
 )
 
-# split-source: order=291 original-lines=5515-5517 hash=e5d4f7c827c3e3ec
+# split-source: order=291 original-lines=5517-5519 hash=e5d4f7c827c3e3ec
 # Largest single file the agent web UI accepts through /api/sessions/<id>/uploads.
 # The browser sends base64, so the request body is about 4/3 of this size.
 CHAT_UPLOAD_MAX_BYTES = 50 * 1024 * 1024
 
-# split-source: order=292 original-lines=5518-5521 hash=cab80bd9623e4f2b
+# split-source: order=292 original-lines=5520-5523 hash=cab80bd9623e4f2b
 CHAT_UPLOAD_FRONTEND_WAIT_MS = max(
     0,
     min(5_000, int(str(os.getenv("AGENT_CHAT_UPLOAD_FRONTEND_WAIT_MS", "250") or "250"))),
 )
 
-# split-source: order=293 original-lines=5522-5525 hash=c1850ba4c94e4833
+# split-source: order=293 original-lines=5524-5527 hash=c1850ba4c94e4833
 CHAT_UPLOAD_AUTO_LIBRARY_INGEST = (
     str(os.getenv("AGENT_CHAT_UPLOAD_AUTO_LIBRARY_INGEST", "false") or "false").strip().lower()
     in {"1", "true", "yes", "on"}
 )
 
-# split-source: order=294 original-lines=5526-5529 hash=c62a654ce3cb2808
+# split-source: order=294 original-lines=5528-5531 hash=c62a654ce3cb2808
 CHAT_UPLOAD_INGEST_QUEUE_MAX = max(
     2,
     min(64, int(str(os.getenv("AGENT_CHAT_UPLOAD_INGEST_QUEUE_MAX", "8") or "8"))),
 )
 
-# split-source: order=295 original-lines=5530-5533 hash=4cda7027fbfb62f9
+# split-source: order=295 original-lines=5532-5535 hash=4cda7027fbfb62f9
 SESSION_SUBMIT_LOCK_TIMEOUT_SECONDS = max(
     0.05,
     min(2.0, float(str(os.getenv("AGENT_SESSION_SUBMIT_LOCK_TIMEOUT", "0.08") or "0.08"))),
 )
 
-# split-source: order=296 original-lines=5534-5537 hash=638d813154db7b08
+# split-source: order=296 original-lines=5536-5539 hash=638d813154db7b08
 SESSION_DEFERRED_START_QUEUE_MAX = max(
     4,
     min(80, int(str(os.getenv("AGENT_SESSION_DEFERRED_START_QUEUE_MAX", "24") or "24"))),
 )
 
-# split-source: order=297 original-lines=5538-5538 hash=c7cb84eaad8a11f6
+# split-source: order=297 original-lines=5540-5540 hash=c7cb84eaad8a11f6
 SESSION_SUBMISSION_DEDUPE_MAX = 32
 
-# split-source: order=298 original-lines=5539-5539 hash=73851971d2d87af3
+# split-source: order=298 original-lines=5541-5541 hash=73851971d2d87af3
 SESSION_SUBMISSION_DEDUPE_SECONDS = 0.75
 
-# split-source: order=299 original-lines=5540-5540 hash=85b1f9cd3e16f9a3
+# split-source: order=299 original-lines=5542-5542 hash=85b1f9cd3e16f9a3
 SCHEDULER_SUBMISSION_DEDUPE_MAX = 256
 
-# split-source: order=300 original-lines=5541-5545 hash=0ef037ee9c3afda6
+# split-source: order=300 original-lines=5543-5547 hash=0ef037ee9c3afda6
 # This selects only the inexpensive complexity pre-screen. The task-level
 # router always asks for a semantic decision unless the user pinned a level.
 FAST_START_LOCAL_CLASSIFICATION = str(
     os.getenv("AGENT_FAST_START_LOCAL_CLASSIFICATION", "true") or "true"
 ).strip().lower() in {"1", "true", "yes", "on"}
 
-# split-source: order=301 original-lines=5546-5548 hash=0cdee1b632665aee
+# split-source: order=301 original-lines=5548-5550 hash=0cdee1b632665aee
 FAST_START_LOCAL_TITLE = str(
     os.getenv("AGENT_FAST_START_LOCAL_TITLE", "true") or "true"
 ).strip().lower() in {"1", "true", "yes", "on"}
 
-# split-source: order=302 original-lines=5549-5551 hash=c29fa289df7f7bfe
+# split-source: order=302 original-lines=5551-5553 hash=c29fa289df7f7bfe
 AUTO_TITLE_MODEL_REFINE = str(
     os.getenv("AGENT_AUTO_TITLE_MODEL_REFINE", "true") or "true"
 ).strip().lower() in {"1", "true", "yes", "on"}
 
-# split-source: order=303 original-lines=5552-5555 hash=1feec3140eb86669
+# split-source: order=303 original-lines=5554-5557 hash=1feec3140eb86669
 AUTO_TITLE_MODEL_TIMEOUT_SECONDS = max(
     2.0,
     min(15.0, float(str(os.getenv("AGENT_AUTO_TITLE_MODEL_TIMEOUT", "12") or "12"))),
 )
 
-# split-source: order=304 original-lines=5556-5562 hash=bdfe721649955dcf
+# split-source: order=304 original-lines=5558-5564 hash=bdfe721649955dcf
 AUTO_TITLE_MODEL_RETRY_COOLDOWN_SECONDS = max(
     15.0,
     min(
@@ -579,179 +579,179 @@ AUTO_TITLE_MODEL_RETRY_COOLDOWN_SECONDS = max(
     ),
 )
 
-# split-source: order=305 original-lines=5563-5565 hash=2af4129c0cfe2c8b
+# split-source: order=305 original-lines=5565-5567 hash=2af4129c0cfe2c8b
 FAST_START_DEFER_CAPABILITY_PROBE = str(
     os.getenv("AGENT_FAST_START_DEFER_CAPABILITY_PROBE", "true") or "true"
 ).strip().lower() in {"1", "true", "yes", "on"}
 
-# split-source: order=306 original-lines=5566-5566 hash=b4c2dff3ac711444
+# split-source: order=306 original-lines=5568-5568 hash=b4c2dff3ac711444
 SESSION_RUNTIME_MESSAGE_WINDOW = 400
 
-# split-source: order=307 original-lines=5567-5567 hash=ac9d024fe939a4a5
+# split-source: order=307 original-lines=5569-5569 hash=ac9d024fe939a4a5
 SESSION_RUNTIME_ACTIVITY_WINDOW = 300
 
-# split-source: order=308 original-lines=5568-5568 hash=caf892958d9de110
+# split-source: order=308 original-lines=5570-5570 hash=caf892958d9de110
 SESSION_RUNTIME_OPERATION_WINDOW = 500
 
-# split-source: order=309 original-lines=5569-5569 hash=518abd9435cad61e
+# split-source: order=309 original-lines=5571-5571 hash=518abd9435cad61e
 SESSION_RUNTIME_UPLOAD_WINDOW = 80
 
-# split-source: order=310 original-lines=5570-5573 hash=84495b3758240480
+# split-source: order=310 original-lines=5572-5575 hash=84495b3758240480
 LITE_SNAPSHOT_MAX_BYTES = max(
     256 * 1024,
     min(1024 * 1024, int(str(os.getenv("AGENT_LITE_SNAPSHOT_MAX_BYTES", str(512 * 1024)) or str(512 * 1024)))),
 )
 
-# split-source: order=311 original-lines=5574-5574 hash=df8858f679e1c7ee
+# split-source: order=311 original-lines=5576-5576 hash=df8858f679e1c7ee
 LITE_SNAPSHOT_MESSAGES_BYTES = 48 * 1024
 
-# split-source: order=312 original-lines=5575-5575 hash=30d74054d259e25c
+# split-source: order=312 original-lines=5577-5577 hash=30d74054d259e25c
 LITE_SNAPSHOT_FEED_BYTES = 160 * 1024
 
-# split-source: order=313 original-lines=5576-5576 hash=c9187c2dd8407f3a
+# split-source: order=313 original-lines=5578-5578 hash=c9187c2dd8407f3a
 LITE_SNAPSHOT_OPERATIONS_BYTES = 48 * 1024
 
-# split-source: order=314 original-lines=5577-5580 hash=1dfcc3955160d361
+# split-source: order=314 original-lines=5579-5582 hash=1dfcc3955160d361
 IDE_AGENT_STATE_MAX_BYTES = max(
     192 * 1024,
     min(768 * 1024, int(str(os.getenv("AGENT_IDE_STATE_MAX_BYTES", str(384 * 1024)) or str(384 * 1024)))),
 )
 
-# split-source: order=315 original-lines=5581-5581 hash=18d386b79c0ae336
+# split-source: order=315 original-lines=5583-5583 hash=18d386b79c0ae336
 IDE_AGENT_FEED_BYTES = 176 * 1024
 
-# split-source: order=316 original-lines=5582-5582 hash=3cad95bcb225023d
+# split-source: order=316 original-lines=5584-5584 hash=3cad95bcb225023d
 IDE_AGENT_OPERATIONS_BYTES = 112 * 1024
 
-# split-source: order=317 original-lines=5583-5586 hash=f0f770fff8f1760d
+# split-source: order=317 original-lines=5585-5588 hash=f0f770fff8f1760d
 SESSION_WATCHDOG_INTERVAL_SECONDS = max(
     10,
     min(300, int(str(os.getenv("AGENT_SESSION_WATCHDOG_INTERVAL_SECONDS", "30") or "30"))),
 )
 
-# split-source: order=318 original-lines=5587-5590 hash=2f0af45aae578f5e
+# split-source: order=318 original-lines=5589-5592 hash=2f0af45aae578f5e
 SESSION_HEARTBEAT_STALE_SECONDS = max(
     60,
     min(7200, int(str(os.getenv("AGENT_SESSION_HEARTBEAT_STALE_SECONDS", "900") or "900"))),
 )
 
-# split-source: order=319 original-lines=5591-5594 hash=29714ac4f4b31c3e
+# split-source: order=319 original-lines=5593-5596 hash=29714ac4f4b31c3e
 SESSION_LIST_DEFAULT_LIMIT = max(
     50,
     min(1000, int(str(os.getenv("AGENT_SESSION_LIST_DEFAULT_LIMIT", "120") or "120"))),
 )
 
-# split-source: order=320 original-lines=5595-5598 hash=3fedde7256972fe2
+# split-source: order=320 original-lines=5597-5600 hash=3fedde7256972fe2
 SESSION_INDEX_SYNC_SNAPSHOT_MAX = max(
     16,
     min(2000, int(str(os.getenv("AGENT_SESSION_INDEX_SYNC_SNAPSHOT_MAX", "256") or "256"))),
 )
 
-# split-source: order=321 original-lines=5599-5602 hash=5b857cc8aef0b551
+# split-source: order=321 original-lines=5601-5604 hash=5b857cc8aef0b551
 SESSION_INDEX_JOURNAL_COMPACT_RECORDS = max(
     32,
     min(4096, int(str(os.getenv("AGENT_SESSION_INDEX_JOURNAL_COMPACT_RECORDS", "512") or "512"))),
 )
 
-# split-source: order=322 original-lines=5603-5606 hash=647decba1d7ddde3
+# split-source: order=322 original-lines=5605-5608 hash=647decba1d7ddde3
 SESSION_INDEX_JOURNAL_COMPACT_BYTES = max(
     64 * 1024,
     min(16 * 1024 * 1024, int(str(os.getenv("AGENT_SESSION_INDEX_JOURNAL_COMPACT_BYTES", str(1024 * 1024)) or str(1024 * 1024)))),
 )
 
-# split-source: order=323 original-lines=5607-5610 hash=6fe2a559713952ce
+# split-source: order=323 original-lines=5609-5612 hash=6fe2a559713952ce
 SESSION_CATALOG_RECENT_MAX = max(
     64,
     min(2048, int(str(os.getenv("AGENT_SESSION_CATALOG_RECENT_MAX", "384") or "384"))),
 )
 
-# split-source: order=324 original-lines=5611-5614 hash=eb199293806adbc6
+# split-source: order=324 original-lines=5613-5616 hash=eb199293806adbc6
 IDE_SESSION_LIST_DEFAULT_LIMIT = max(
     20,
     min(200, int(str(os.getenv("AGENT_IDE_SESSION_LIST_DEFAULT_LIMIT", "80") or "80"))),
 )
 
-# split-source: order=325 original-lines=5615-5615 hash=21e8078826b7ba9b
+# split-source: order=325 original-lines=5617-5617 hash=21e8078826b7ba9b
 IDLE_TIMEOUT = 60
 
-# split-source: order=326 original-lines=5616-5616 hash=1a34e5cff4506d8a
+# split-source: order=326 original-lines=5618-5618 hash=1a34e5cff4506d8a
 POLL_INTERVAL = 5
 
-# split-source: order=327 original-lines=5617-5617 hash=ecc63ca91f81dbaf
+# split-source: order=327 original-lines=5619-5619 hash=ecc63ca91f81dbaf
 SSE_HEARTBEAT_SECONDS = 15
 
-# split-source: order=328 original-lines=5618-5618 hash=a30d873cdb336db5
+# split-source: order=328 original-lines=5620-5620 hash=a30d873cdb336db5
 MODEL_CALL_PROGRESS_DELAY = 8.0
 
-# split-source: order=329 original-lines=5619-5619 hash=ee18cc3fa25431b0
+# split-source: order=329 original-lines=5621-5621 hash=ee18cc3fa25431b0
 MODEL_CALL_PROGRESS_INTERVAL = 12.0
 
-# split-source: order=330 original-lines=5620-5623 hash=fc51caddf4da1aba
+# split-source: order=330 original-lines=5622-5625 hash=fc51caddf4da1aba
 RUN_COMPLETION_SUMMARY_ENABLED = (
     str(os.getenv("AGENT_RUN_COMPLETION_SUMMARY", "false") or "false").strip().lower()
     in {"1", "true", "yes", "on"}
 )
 
-# split-source: order=331 original-lines=5624-5627 hash=c24b4663de1ae03b
+# split-source: order=331 original-lines=5626-5629 hash=c24b4663de1ae03b
 LLM_HTTP_RETRY_MAX_ATTEMPTS = max(
     0,
     min(10, int(str(os.getenv("AGENT_LLM_HTTP_RETRY_MAX_ATTEMPTS", "5") or "5"))),
 )
 
-# split-source: order=332 original-lines=5628-5631 hash=b687fffa93fa8803
+# split-source: order=332 original-lines=5630-5633 hash=b687fffa93fa8803
 LLM_HTTP_RETRY_DELAY_SECONDS = max(
     1.0,
     min(600.0, float(str(os.getenv("AGENT_LLM_HTTP_RETRY_DELAY_SECONDS", "60") or "60"))),
 )
 
-# split-source: order=333 original-lines=5632-5635 hash=49cd4f3ffd00005a
+# split-source: order=333 original-lines=5634-5637 hash=49cd4f3ffd00005a
 LLM_HTTP_RETRY_MAX_SECONDS = max(
     LLM_HTTP_RETRY_DELAY_SECONDS,
     min(1800.0, float(str(os.getenv("AGENT_LLM_HTTP_RETRY_MAX_SECONDS", "600") or "600"))),
 )
 
-# split-source: order=334 original-lines=5636-5639 hash=3788f6c3fe156cbd
+# split-source: order=334 original-lines=5638-5641 hash=3788f6c3fe156cbd
 LLM_HTTP_RETRY_404_ON_VLLM = (
     str(os.getenv("AGENT_LLM_HTTP_RETRY_404_ON_VLLM", "true") or "true").strip().lower()
     in {"1", "true", "yes", "on"}
 )
 
-# split-source: order=335 original-lines=5640-5640 hash=f5bc75cb9e79f51e
+# split-source: order=335 original-lines=5642-5642 hash=f5bc75cb9e79f51e
 LLM_HTTP_RETRY_STATUSES = {408, 409, 425, 429, 500, 502, 503, 504}
 
-# split-source: order=336 original-lines=5641-5641 hash=a1dfeb4d99dabe31
+# split-source: order=336 original-lines=5643-5643 hash=a1dfeb4d99dabe31
 MAX_AGENT_ROUNDS = 200
 
-# split-source: order=337 original-lines=5642-5642 hash=404af4c5baeb3ff0
+# split-source: order=337 original-lines=5644-5644 hash=404af4c5baeb3ff0
 MIN_AGENT_ROUNDS = 8
 
-# split-source: order=338 original-lines=5643-5643 hash=dfd65611d9d4d2e7
+# split-source: order=338 original-lines=5645-5645 hash=dfd65611d9d4d2e7
 MAX_AGENT_ROUNDS_CAP = 8_000
 
-# split-source: order=339 original-lines=5644-5644 hash=f26c1e0b40321513
+# split-source: order=339 original-lines=5646-5646 hash=f26c1e0b40321513
 REPEATED_TOOL_LOOP_THRESHOLD = 2
 
-# split-source: order=340 original-lines=5645-5645 hash=43de54d0295b2c50
+# split-source: order=340 original-lines=5647-5647 hash=43de54d0295b2c50
 BASH_READ_LOOP_THRESHOLD = 10
 
-# split-source: order=341 original-lines=5646-5646 hash=ba920330b8bf4e94
+# split-source: order=341 original-lines=5648-5648 hash=ba920330b8bf4e94
 READ_FILE_LOOP_THRESHOLD = 6
 
-# split-source: order=342 original-lines=5647-5647 hash=f291a7324309ff27
+# split-source: order=342 original-lines=5649-5649 hash=f291a7324309ff27
 READ_FILE_LOOP_DISTINCT_SOFT_LIMIT = 5
 
-# split-source: order=343 original-lines=5648-5648 hash=2318ec75e6ee9dad
+# split-source: order=343 original-lines=5650-5650 hash=2318ec75e6ee9dad
 READ_FILE_COMPACT_PIN_DISTINCT = 8
 
-# split-source: order=344 original-lines=5649-5649 hash=5dd256960ee032f1
+# split-source: order=344 original-lines=5651-5651 hash=5dd256960ee032f1
 READ_FILE_COMPACT_PIN_MAX_CHARS = 12_000
 
-# split-source: order=345 original-lines=5650-5652 hash=1966827086f63430
+# split-source: order=345 original-lines=5652-5654 hash=1966827086f63430
 # Total characters of recent distinct read_file results kept intact by
 # microcompact, per context tier (0 = no pressure ... 3 = heavy pressure).
 READ_FILE_PIN_TOTAL_CHARS = (60_000, 30_000, 12_000, 4_000)
 
-# split-source: order=347 original-lines=5657-5666 hash=c8221d3798cf043f
+# split-source: order=347 original-lines=5659-5668 hash=c8221d3798cf043f
 # Content that replaced a tool result during compaction. A message that starts
 # with one of these no longer carries the original body.
 READ_RESULT_PLACEHOLDER_PREFIXES = (
@@ -763,28 +763,28 @@ READ_RESULT_PLACEHOLDER_PREFIXES = (
     "[tool output",
 )
 
-# split-source: order=348 original-lines=5667-5667 hash=15395f4ada0504ad
+# split-source: order=348 original-lines=5669-5669 hash=15395f4ada0504ad
 READ_CONTEXT_REGISTRY_MAX = 80
 
-# split-source: order=349 original-lines=5668-5668 hash=3003f5ea1ba7c71d
+# split-source: order=349 original-lines=5670-5670 hash=3003f5ea1ba7c71d
 READ_CONTEXT_PROMPT_MAX_ITEMS = 14
 
-# split-source: order=350 original-lines=5669-5669 hash=b8522d387d0a4bd4
+# split-source: order=350 original-lines=5671-5671 hash=b8522d387d0a4bd4
 READ_CONTEXT_PROMPT_MAX_CHARS = 5_000
 
-# split-source: order=351 original-lines=5670-5670 hash=e9fba2dd33cbb897
+# split-source: order=351 original-lines=5672-5672 hash=e9fba2dd33cbb897
 READ_CONTEXT_SUMMARY_MAX_CHARS = 520
 
-# split-source: order=352 original-lines=5671-5671 hash=c6d03b12abba5754
+# split-source: order=352 original-lines=5673-5673 hash=c6d03b12abba5754
 READ_CONTEXT_SHARED_MAX_ITEMS = 4
 
-# split-source: order=353 original-lines=5672-5672 hash=f8a73cef7b17a635
+# split-source: order=353 original-lines=5674-5674 hash=f8a73cef7b17a635
 READ_CONTEXT_POLICY_CHOICES = {"auto", "conservative", "balanced", "wide"}
 
-# split-source: order=354 original-lines=5673-5673 hash=b98c5d6d9f81664e
+# split-source: order=354 original-lines=5675-5675 hash=b98c5d6d9f81664e
 DEFAULT_READ_CONTEXT_POLICY = "auto"
 
-# split-source: order=355 original-lines=5674-5680 hash=1c91b7e1ff48c3c1
+# split-source: order=355 original-lines=5676-5682 hash=1c91b7e1ff48c3c1
 # Cached read evidence is searchable on demand. Keep the scan bounded so a
 # book-length buffer never blocks a model turn, while still making exact facts
 # recoverable after micro/full compaction.
@@ -793,16 +793,16 @@ READ_CONTEXT_CACHE_SEARCH_MAX_BYTES = max(
     min(64 * 1024 * 1024, int(str(os.getenv("AGENT_READ_CACHE_SEARCH_MAX_BYTES", str(16 * 1024 * 1024)) or str(16 * 1024 * 1024)))),
 )
 
-# split-source: order=356 original-lines=5681-5681 hash=457448f88a6f6e5a
+# split-source: order=356 original-lines=5683-5683 hash=457448f88a6f6e5a
 READ_CONTEXT_CACHE_SEARCH_MAX_MATCHES = 8
 
-# split-source: order=357 original-lines=5682-5682 hash=026abae0aa7ac4ef
+# split-source: order=357 original-lines=5684-5684 hash=026abae0aa7ac4ef
 READ_CONTEXT_CACHE_SNIPPET_CHARS = 2_400
 
-# split-source: order=358 original-lines=5683-5683 hash=395b78de1f083740
+# split-source: order=358 original-lines=5685-5685 hash=395b78de1f083740
 READ_CONTEXT_CACHE_LINE_CONTEXT = 2
 
-# split-source: order=359 original-lines=5684-5690 hash=9f9777e2d3b09936
+# split-source: order=359 original-lines=5686-5692 hash=9f9777e2d3b09936
 # Source decode cache is process-local only (never persisted into prompts or
 # session state). It avoids rereading/decoding multi-megabyte sources for every
 # focused lookup while remaining bounded for IDE workspaces.
@@ -811,46 +811,46 @@ LONG_CONTENT_SOURCE_CACHE_MAX_BYTES = max(
     min(256 * 1024 * 1024, int(str(os.getenv("AGENT_LONG_CONTENT_SOURCE_CACHE_MAX_BYTES", str(64 * 1024 * 1024)) or str(64 * 1024 * 1024)))),
 )
 
-# split-source: order=360 original-lines=5691-5694 hash=e4fec3b1b9ed5eb2
+# split-source: order=360 original-lines=5693-5696 hash=e4fec3b1b9ed5eb2
 LONG_CONTENT_SOURCE_CACHE_MAX_FILES = max(
     1,
     min(16, int(str(os.getenv("AGENT_LONG_CONTENT_SOURCE_CACHE_MAX_FILES", "4") or "4"))),
 )
 
-# split-source: order=361 original-lines=5695-5698 hash=9250a70c40ab794a
+# split-source: order=361 original-lines=5697-5700 hash=9250a70c40ab794a
 LONG_CONTENT_SYMBOL_MEMORY_MAX = max(
     256,
     min(100_000, int(str(os.getenv("AGENT_LONG_CONTENT_SYMBOL_MEMORY_MAX", "20000") or "20000"))),
 )
 
-# split-source: order=362 original-lines=5699-5699 hash=31649ba71abc9e9f
+# split-source: order=362 original-lines=5701-5701 hash=31649ba71abc9e9f
 TOOL_MEMORY_REGISTRY_MAX = 120
 
-# split-source: order=363 original-lines=5700-5700 hash=6ef3d4b6a84c12d0
+# split-source: order=363 original-lines=5702-5702 hash=6ef3d4b6a84c12d0
 TOOL_MEMORY_PROMPT_MAX_ITEMS = 18
 
-# split-source: order=364 original-lines=5701-5701 hash=56eaa4f69ae1742d
+# split-source: order=364 original-lines=5703-5703 hash=56eaa4f69ae1742d
 TOOL_MEMORY_PROMPT_MAX_CHARS = 5_500
 
-# split-source: order=365 original-lines=5702-5702 hash=961ee07c161f8002
+# split-source: order=365 original-lines=5704-5704 hash=961ee07c161f8002
 TOOL_MEMORY_SUMMARY_MAX_CHARS = 620
 
-# split-source: order=366 original-lines=5703-5703 hash=79a8f04ee22720f5
+# split-source: order=366 original-lines=5705-5705 hash=79a8f04ee22720f5
 TOOL_MEMORY_SHARED_MAX_ITEMS = 5
 
-# split-source: order=367 original-lines=5704-5704 hash=a6527a720f218397
+# split-source: order=367 original-lines=5706-5706 hash=a6527a720f218397
 TOOL_MEMORY_COMPACT_PIN_DISTINCT = 10
 
-# split-source: order=368 original-lines=5705-5705 hash=785140d321ff1585
+# split-source: order=368 original-lines=5707-5707 hash=785140d321ff1585
 TOOL_MEMORY_COMPACT_PIN_MAX_CHARS = 10_000
 
-# split-source: order=369 original-lines=5706-5706 hash=2390055a2536f16f
+# split-source: order=369 original-lines=5708-5708 hash=2390055a2536f16f
 TOOL_MEMORY_POLICY_CHOICES = READ_CONTEXT_POLICY_CHOICES
 
-# split-source: order=370 original-lines=5707-5707 hash=76b8b510959d7cea
+# split-source: order=370 original-lines=5709-5709 hash=76b8b510959d7cea
 DEFAULT_TOOL_MEMORY_POLICY = DEFAULT_READ_CONTEXT_POLICY
 
-# split-source: order=371 original-lines=5708-5720 hash=9312c7e376c51152
+# split-source: order=371 original-lines=5710-5722 hash=9312c7e376c51152
 # Unified long-content reading memory.  This is deliberately separate from the
 # conversation/tool registries: those retain evidence, while this index retains
 # the durable understanding of a long text/file/code source.  Cards are small
@@ -865,43 +865,43 @@ DEFAULT_TOOL_MEMORY_POLICY = DEFAULT_READ_CONTEXT_POLICY
 # migration step.
 LONG_CONTENT_MEMORY_VERSION = 5
 
-# split-source: order=372 original-lines=5721-5724 hash=aab11e76d9d3039f
+# split-source: order=372 original-lines=5723-5726 hash=aab11e76d9d3039f
 LONG_CONTENT_MEMORY_MAX_ITEMS = max(
     8,
     min(160, int(str(os.getenv("AGENT_LONG_CONTENT_MEMORY_MAX_ITEMS", "80") or "80"))),
 )
 
-# split-source: order=373 original-lines=5725-5728 hash=f58103eac073e318
+# split-source: order=373 original-lines=5727-5730 hash=f58103eac073e318
 LONG_CONTENT_MEMORY_MAX_SEGMENTS = max(
     8,
     min(16384, int(str(os.getenv("AGENT_LONG_CONTENT_MEMORY_MAX_SEGMENTS", "4096") or "4096"))),
 )
 
-# split-source: order=374 original-lines=5729-5732 hash=8dda207dc05c593c
+# split-source: order=374 original-lines=5731-5734 hash=8dda207dc05c593c
 LONG_CONTENT_TEXT_SEGMENT_LINES = max(
     40,
     min(600, int(str(os.getenv("AGENT_LONG_CONTENT_TEXT_SEGMENT_LINES", "180") or "180"))),
 )
 
-# split-source: order=375 original-lines=5733-5736 hash=b8c2c10786d876a7
+# split-source: order=375 original-lines=5735-5738 hash=b8c2c10786d876a7
 LONG_CONTENT_CODE_SEGMENT_LINES = max(
     80,
     min(1200, int(str(os.getenv("AGENT_LONG_CONTENT_CODE_SEGMENT_LINES", "360") or "360"))),
 )
 
-# split-source: order=376 original-lines=5737-5740 hash=15be6caa114ca764
+# split-source: order=376 original-lines=5739-5742 hash=15be6caa114ca764
 LONG_CONTENT_CARD_CHARS = max(
     180,
     min(1800, int(str(os.getenv("AGENT_LONG_CONTENT_CARD_CHARS", "720") or "720"))),
 )
 
-# split-source: order=377 original-lines=5741-5744 hash=82148a33411034a8
+# split-source: order=377 original-lines=5743-5746 hash=82148a33411034a8
 LONG_CONTENT_STRUCTURE_MAX_CHARS = max(
     1800,
     min(12000, int(str(os.getenv("AGENT_LONG_CONTENT_STRUCTURE_MAX_CHARS", "6000") or "6000"))),
 )
 
-# split-source: order=378 original-lines=5745-5752 hash=760e5756eb9b7259
+# split-source: order=378 original-lines=5747-5754 hash=760e5756eb9b7259
 # Semantic enrichment is intentionally bounded and best-effort.  It runs at
 # most once per source version after a real focused read; structure/overview
 # reads remain local and immediate.  This keeps long-file navigation cheap
@@ -911,147 +911,147 @@ LONG_CONTENT_SEMANTIC_ENABLED = (
     in {"1", "true", "yes", "on"}
 )
 
-# split-source: order=379 original-lines=5753-5756 hash=f333d2ab347a2d39
+# split-source: order=379 original-lines=5755-5758 hash=f333d2ab347a2d39
 LONG_CONTENT_SEMANTIC_TIMEOUT_SECONDS = max(
     0.5,
     min(20.0, float(str(os.getenv("AGENT_LONG_CONTENT_SEMANTIC_TIMEOUT_SECONDS", "4") or "4"))),
 )
 
-# split-source: order=380 original-lines=5757-5760 hash=440494edd7eeb5df
+# split-source: order=380 original-lines=5759-5762 hash=440494edd7eeb5df
 LONG_CONTENT_SEMANTIC_MAX_INPUT_CHARS = max(
     2400,
     min(24000, int(str(os.getenv("AGENT_LONG_CONTENT_SEMANTIC_MAX_INPUT_CHARS", "12000") or "12000"))),
 )
 
-# split-source: order=381 original-lines=5761-5764 hash=b8c235a021555a02
+# split-source: order=381 original-lines=5763-5766 hash=b8c235a021555a02
 LONG_CONTENT_SEMANTIC_MAX_OUTPUT_TOKENS = max(
     160,
     min(1200, int(str(os.getenv("AGENT_LONG_CONTENT_SEMANTIC_MAX_OUTPUT_TOKENS", "520") or "520"))),
 )
 
-# split-source: order=382 original-lines=5765-5765 hash=7d1e2bf64049ce32
+# split-source: order=382 original-lines=5767-5767 hash=7d1e2bf64049ce32
 LONG_CONTENT_SEMANTIC_MAX_KEY_POINTS = 8
 
-# split-source: order=383 original-lines=5766-5766 hash=97374bb5ee479f79
+# split-source: order=383 original-lines=5768-5768 hash=97374bb5ee479f79
 LONG_CONTENT_SEMANTIC_MAX_DEFINITIONS = 8
 
-# split-source: order=384 original-lines=5767-5767 hash=5a56514c278b1899
+# split-source: order=384 original-lines=5769-5769 hash=5a56514c278b1899
 LONG_CONTENT_SEMANTIC_MAX_RELATIONS = 8
 
-# split-source: order=385 original-lines=5768-5768 hash=286172623c76b74b
+# split-source: order=385 original-lines=5770-5770 hash=286172623c76b74b
 LONG_CONTENT_SEMANTIC_MAX_UNCERTAINTIES = 6
 
-# split-source: order=386 original-lines=5769-5769 hash=3c79a06f06ae8043
+# split-source: order=386 original-lines=5771-5771 hash=3c79a06f06ae8043
 LONG_CONTENT_SEMANTIC_MAX_EVIDENCE = 12
 
-# split-source: order=387 original-lines=5770-5770 hash=5cb9c86361421cc3
+# split-source: order=387 original-lines=5772-5772 hash=5cb9c86361421cc3
 LONG_CONTENT_SEMANTIC_MAX_NEXT_SEGMENTS = 8
 
-# split-source: order=388 original-lines=5771-5771 hash=6fd952a8f6cae4cd
+# split-source: order=388 original-lines=5773-5773 hash=6fd952a8f6cae4cd
 LONG_CONTENT_SEMANTIC_MAX_COVERED = 12
 
-# split-source: order=389 original-lines=5772-5772 hash=5d172817d91fc62b
+# split-source: order=389 original-lines=5774-5774 hash=5d172817d91fc62b
 LONG_CONTENT_SEMANTIC_MAX_OPEN_QUESTIONS = 10
 
-# split-source: order=390 original-lines=5773-5776 hash=74328bf20956b60a
+# split-source: order=390 original-lines=5775-5778 hash=74328bf20956b60a
 LONG_CONTENT_SEMANTIC_MAX_REFRESHES = max(
     3,
     min(24, int(str(os.getenv("AGENT_LONG_CONTENT_SEMANTIC_MAX_REFRESHES", "12") or "12"))),
 )
 
-# split-source: order=391 original-lines=5777-5780 hash=a1474078911c9ff9
+# split-source: order=391 original-lines=5779-5782 hash=a1474078911c9ff9
 LONG_CONTENT_OBSERVATION_MAX = max(
     8,
     min(128, int(str(os.getenv("AGENT_LONG_CONTENT_OBSERVATION_MAX", "32") or "32"))),
 )
 
-# split-source: order=392 original-lines=5781-5781 hash=5aac9a689e173b84
+# split-source: order=392 original-lines=5783-5783 hash=5aac9a689e173b84
 LONG_CONTENT_OBSERVATION_MAX_RANGES = 64
 
-# split-source: order=393 original-lines=5782-5782 hash=7078578771167159
+# split-source: order=393 original-lines=5784-5784 hash=7078578771167159
 LONG_CONTENT_OBSERVATION_MAX_EXCERPTS = 8
 
-# split-source: order=394 original-lines=5783-5783 hash=5353840ac409b53c
+# split-source: order=394 original-lines=5785-5785 hash=5353840ac409b53c
 LONG_CONTENT_OBSERVATION_EXCERPT_CHARS = 900
 
-# split-source: order=395 original-lines=5784-5784 hash=e6ac0a24e82e8450
+# split-source: order=395 original-lines=5786-5786 hash=e6ac0a24e82e8450
 LONG_CONTENT_RELATED_SOURCE_MAX = 4
 
-# split-source: order=396 original-lines=5785-5785 hash=4a9c4e03140ec73f
+# split-source: order=396 original-lines=5787-5787 hash=4a9c4e03140ec73f
 SHELL_SOURCE_CANDIDATE_MAX = 24
 
-# split-source: order=397 original-lines=5786-5788 hash=bc48d657116c38d0
+# split-source: order=397 original-lines=5788-5790 hash=bc48d657116c38d0
 LONG_CONTENT_TEXT_EXTS = {
     ".txt", ".md", ".mdx", ".rst", ".org", ".adoc", ".tex", ".bib",
 }
 
-# split-source: order=398 original-lines=5789-5793 hash=59fc73b56275e4d9
+# split-source: order=398 original-lines=5791-5795 hash=59fc73b56275e4d9
 LONG_CONTENT_DATA_EXTS = {
     ".json", ".jsonl", ".jsonc", ".yaml", ".yml", ".toml", ".ini",
     ".cfg", ".conf", ".env", ".properties", ".csv", ".tsv", ".xml",
     ".xsd", ".xsl",
 }
 
-# split-source: order=399 original-lines=5794-5794 hash=96b4ed206fb6cfbd
+# split-source: order=399 original-lines=5796-5796 hash=96b4ed206fb6cfbd
 DEFAULT_AUTO_TASK_LEVEL_CEILING = 2  # Applies only to automatic L1-L5 classification; 0 = no cap.
 
-# split-source: order=405 original-lines=5814-5814 hash=5dd2d6b152df4a77
+# split-source: order=405 original-lines=5816-5816 hash=5dd2d6b152df4a77
 HARD_BREAK_TOOL_ERROR_THRESHOLD = 20
 
-# split-source: order=406 original-lines=5815-5817 hash=4d0f227de7535157
+# split-source: order=406 original-lines=5817-5819 hash=4d0f227de7535157
 # Normal debugging often needs several corrected tool attempts before any
 # observable state changes. Keep this separate from the fused fault/error caps.
 HARD_BREAK_RECOVERY_ROUND_THRESHOLD = 10
 
-# split-source: order=407 original-lines=5818-5818 hash=ac753bf664ede6c7
+# split-source: order=407 original-lines=5820-5820 hash=ac753bf664ede6c7
 FUSED_FAULT_BREAK_THRESHOLD = 15
 
-# split-source: order=408 original-lines=5819-5819 hash=6e4792252b33bf60
+# split-source: order=408 original-lines=5821-5821 hash=6e4792252b33bf60
 STALL_SEVERITY_ESCALATION_THRESHOLD = 5
 
-# split-source: order=409 original-lines=5820-5820 hash=501dcba997fc15a6
+# split-source: order=409 original-lines=5822-5822 hash=501dcba997fc15a6
 STALL_SEVERITY_WEIGHT_BASH_READ_LOOP = 2
 
-# split-source: order=410 original-lines=5821-5821 hash=66e205b0f4cd29ff
+# split-source: order=410 original-lines=5823-5823 hash=66e205b0f4cd29ff
 STALL_SEVERITY_WEIGHT_REPEATED_TOOL = 3
 
-# split-source: order=411 original-lines=5822-5822 hash=7bad5632e14a7510
+# split-source: order=411 original-lines=5824-5824 hash=7bad5632e14a7510
 STALL_SEVERITY_WEIGHT_FAULT = 2
 
-# split-source: order=412 original-lines=5823-5823 hash=80af46bba23c9932
+# split-source: order=412 original-lines=5825-5825 hash=80af46bba23c9932
 STALL_SEVERITY_WEIGHT_RECOVERY_RETRY = 2
 
-# split-source: order=413 original-lines=5824-5824 hash=fa31813899fef561
+# split-source: order=413 original-lines=5826-5826 hash=fa31813899fef561
 STALL_SEVERITY_WEIGHT_WATCHDOG = 2
 
-# split-source: order=414 original-lines=5825-5825 hash=3bc653efe5386a7f
+# split-source: order=414 original-lines=5827-5827 hash=3bc653efe5386a7f
 STALL_SEVERITY_DECAY_ON_SUCCESS = 2
 
-# split-source: order=415 original-lines=5826-5826 hash=df0968fab8fcb27a
+# split-source: order=415 original-lines=5828-5828 hash=df0968fab8fcb27a
 STALL_ESCALATION_MIN_LEVEL = 2
 
-# split-source: order=416 original-lines=5827-5827 hash=e78e512be493c7ca
+# split-source: order=416 original-lines=5829-5829 hash=e78e512be493c7ca
 STALL_PLAN_SYNTHESIS_MAX_TOKENS = 3000
 
-# split-source: order=417 original-lines=5828-5828 hash=68fc0aa846eee84e
+# split-source: order=417 original-lines=5830-5830 hash=68fc0aa846eee84e
 STALL_ESCALATION_CONTEXT_MAX_CHARS = 3000
 
-# split-source: order=418 original-lines=5829-5829 hash=5fb0a99df98dca19
+# split-source: order=418 original-lines=5831-5831 hash=5fb0a99df98dca19
 MAX_RUN_SECONDS = 3000
 
-# split-source: order=419 original-lines=5830-5830 hash=ce790d7e327a4eae
+# split-source: order=419 original-lines=5832-5832 hash=ce790d7e327a4eae
 MIN_RUN_TIMEOUT_SECONDS = 600
 
-# split-source: order=420 original-lines=5831-5831 hash=9557368f9b6b2e89
+# split-source: order=420 original-lines=5833-5833 hash=9557368f9b6b2e89
 MAX_RUN_TIMEOUT_SECONDS = 864_000
 
-# split-source: order=421 original-lines=5832-5832 hash=9e0f737dcb072927
+# split-source: order=421 original-lines=5834-5834 hash=9e0f737dcb072927
 MIN_TIMEOUT_SECONDS = 600
 
-# split-source: order=422 original-lines=5833-5833 hash=001cc4628c24174c
+# split-source: order=422 original-lines=5835-5835 hash=001cc4628c24174c
 MAX_TIMEOUT_SECONDS = 86_400
 
-# split-source: order=423 original-lines=5834-5840 hash=a82f960fa474f532
+# split-source: order=423 original-lines=5836-5842 hash=a82f960fa474f532
 DEFAULT_TIMEOUT_SECONDS = max(
     MIN_TIMEOUT_SECONDS,
     min(
@@ -1060,10 +1060,10 @@ DEFAULT_TIMEOUT_SECONDS = max(
     ),
 )
 
-# split-source: order=424 original-lines=5841-5841 hash=e394d84014850541
+# split-source: order=424 original-lines=5843-5843 hash=e394d84014850541
 DEFAULT_REQUEST_TIMEOUT = DEFAULT_TIMEOUT_SECONDS
 
-# split-source: order=425 original-lines=5842-5857 hash=b6c694afe08a4d60
+# split-source: order=425 original-lines=5844-5859 hash=b6c694afe08a4d60
 # Patterns that indicate the shell process is waiting for interactive confirmation.
 # Checked against the tail of combined stdout+stderr (lowercased bytes).
 _SHELL_AUTO_CONFIRM_PATTERNS: tuple[bytes, ...] = (
@@ -1081,40 +1081,40 @@ _SHELL_AUTO_CONFIRM_PATTERNS: tuple[bytes, ...] = (
     b"enter to continue",
 )
 
-# split-source: order=426 original-lines=5858-5858 hash=eda5090ff7c057bc
+# split-source: order=426 original-lines=5860-5860 hash=eda5090ff7c057bc
 MIN_SHELL_COMMAND_TIMEOUT_SECONDS = 10
 
-# split-source: order=427 original-lines=5859-5859 hash=f8a21676c2aada41
+# split-source: order=427 original-lines=5861-5861 hash=f8a21676c2aada41
 MAX_SHELL_COMMAND_TIMEOUT_SECONDS = 86_400
 
-# split-source: order=428 original-lines=5860-5860 hash=7936d48d534fff21
+# split-source: order=428 original-lines=5862-5862 hash=7936d48d534fff21
 SHELL_TIMEOUT_MODES = ("fixed", "auto", "async")
 
-# split-source: order=429 original-lines=5861-5864 hash=4e4b48f16677f0e5
+# split-source: order=429 original-lines=5863-5866 hash=4e4b48f16677f0e5
 _DEFAULT_SHELL_TIMEOUT_MODE_RAW = str(
     os.getenv("AGENT_SHELL_TIMEOUT_MODE", os.getenv("AGENT_BASH_TIMEOUT_MODE", "auto"))
     or "auto"
 ).strip().lower()
 
-# split-source: order=430 original-lines=5865-5869 hash=9a4146aac345203f
+# split-source: order=430 original-lines=5867-5871 hash=9a4146aac345203f
 DEFAULT_SHELL_TIMEOUT_MODE = (
     _DEFAULT_SHELL_TIMEOUT_MODE_RAW
     if _DEFAULT_SHELL_TIMEOUT_MODE_RAW in SHELL_TIMEOUT_MODES
     else "auto"
 )
 
-# split-source: order=431 original-lines=5870-5870 hash=280b05b2444f1545
+# split-source: order=431 original-lines=5872-5872 hash=280b05b2444f1545
 MIN_SHELL_ASYNC_HANDOFF_SECONDS = 10
 
-# split-source: order=432 original-lines=5871-5871 hash=cad01336d59f25e9
+# split-source: order=432 original-lines=5873-5873 hash=cad01336d59f25e9
 MAX_SHELL_ASYNC_HANDOFF_SECONDS = 86_400
 
-# split-source: order=433 original-lines=5872-5874 hash=47ed8d8a65266f46
+# split-source: order=433 original-lines=5874-5876 hash=47ed8d8a65266f46
 # Shell recovery guidance is event-driven. It is absent from normal prompts
 # and appears briefly after a failed or truncated shell result.
 SHELL_FAILURE_GUIDANCE_SECONDS = 900
 
-# split-source: order=434 original-lines=5875-5889 hash=cfd1f525cbdd6c02
+# split-source: order=434 original-lines=5877-5891 hash=cfd1f525cbdd6c02
 DEFAULT_SHELL_ASYNC_HANDOFF_SECONDS = max(
     MIN_SHELL_ASYNC_HANDOFF_SECONDS,
     min(
@@ -1131,7 +1131,7 @@ DEFAULT_SHELL_ASYNC_HANDOFF_SECONDS = max(
     ),
 )
 
-# split-source: order=435 original-lines=5890-5904 hash=872cc6e0309141ea
+# split-source: order=435 original-lines=5892-5906 hash=872cc6e0309141ea
 DEFAULT_SHELL_COMMAND_TIMEOUT_SECONDS = max(
     MIN_SHELL_COMMAND_TIMEOUT_SECONDS,
     min(
@@ -1148,7 +1148,7 @@ DEFAULT_SHELL_COMMAND_TIMEOUT_SECONDS = max(
     ),
 )
 
-# split-source: order=436 original-lines=5905-5922 hash=313a744ae9078497
+# split-source: order=436 original-lines=5907-5924 hash=313a744ae9078497
 # Optional single-agent/no-plan bootstrap for lightweight (L1) sessions.  It is
 # deliberately disabled by default so existing L1 sessions keep their current
 # execution posture.  L2 uses the independent ``l2_todo_policy`` setting,
@@ -1168,87 +1168,88 @@ DEFAULT_SINGLE_NO_PLAN_TODO_PROMPT = (
     "invent unrelated work or switch to plan mode."
 )
 
-# split-source: order=437 original-lines=5923-5927 hash=a991c725e36946b7
+# split-source: order=437 original-lines=5925-5929 hash=a991c725e36946b7
 TODO_PREPARATION_ARGUMENT_EXAMPLE = (
     '{"goal":"brief understood objective","state":"relevant observed or user-provided state",'
     '"skills":"selection or reason no skill is relevant","basis":"observed_context",'
     '"ready":true,"missing":[]}'
 )
 
-# split-source: order=438 original-lines=5928-5935 hash=216b453ac1d9215f
+# split-source: order=438 original-lines=5930-5938 hash=dacaedf4b19ef3de
 SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION = (
     "Include the top-level preparation object alongside the Todo items in the same tool call: "
     + TODO_PREPARATION_ARGUMENT_EXAMPLE
     + ". Replace the example values with your actual assessment. "
-    "Use user_context, observed_context, or continuation for basis. "
+    "Use user_context, observed_context, or continuation for basis, or leave basis for the runtime to infer from the available evidence. "
+    "Skills may be a brief string or a list of names; use [] if none were selected. "
     "If the provider cannot emit a tool call, return the same structured call as JSON "
     'with name="TodoWrite" and an arguments object containing preparation and items.'
 )
 
-# split-source: order=439 original-lines=5936-5942 hash=4aaa066034753333
+# split-source: order=439 original-lines=5939-5945 hash=499e91b05d2eeb3f
 SINGLE_NO_PLAN_TODO_OBSERVATION_RETRY = (
     "Preparation is still open. Change the read-only probe based on the tool error. "
     'For files or libraries, prefer read_file with mode="directory" and a virtual path '
-    'such as "/workspace" or "/js_lib"; for skills, use list_skills. '
+    'such as "/workspace" or "/js_lib"; for tools, use command -v; for skills, use list_skills. '
     "If the remaining check belongs to execution and the goal is understood, make that check "
     "the first in_progress Todo and submit the preparation assessment."
 )
 
-# split-source: order=440 original-lines=5943-5943 hash=304627c8157a045e
+# split-source: order=440 original-lines=5946-5946 hash=304627c8157a045e
 SINGLE_NO_PLAN_TODO_BOOTSTRAP_MAX_ATTEMPTS = 2
 
-# split-source: order=441 original-lines=5944-5947 hash=d8ff67cf7aff2f89
+# split-source: order=441 original-lines=5947-5950 hash=d8ff67cf7aff2f89
 # A first Todo list whose preparation still names gaps is sent back this many
 # times. The next submission is accepted with the gaps kept on record, so a
 # gap the model can only close during execution cannot stall the run.
 TODO_PREPARATION_GAP_MAX_REJECTIONS = 2
 
-# split-source: order=442 original-lines=5948-5948 hash=6589c7e3e6120908
+# split-source: order=442 original-lines=5951-5951 hash=6589c7e3e6120908
 AUTO_CONTINUE_BUDGET_DEFAULT = 30
 
-# split-source: order=443 original-lines=5949-5949 hash=81f1cdc998a51ca8
-AGENT_MAX_OUTPUT_TOKENS = 16384
+# split-source: order=443 original-lines=5952-5952 hash=3ce6f61bf67da318
+AGENT_MAX_OUTPUT_TOKENS = 65536
 
-# split-source: order=444 original-lines=5950-5950 hash=43d24a40fc50177b
+# split-source: order=444 original-lines=5953-5953 hash=43d24a40fc50177b
 OLLAMA_THINKING_TOOL_BUFFER = 4096
 
-# split-source: order=445 original-lines=5951-5951 hash=6cbb417436244bf5
+# split-source: order=445 original-lines=5954-5954 hash=6cbb417436244bf5
 WATCHDOG_INTENT_NO_TOOL_THRESHOLD = 2
 
-# split-source: order=446 original-lines=5952-5952 hash=4dcd997cebfcb00d
+# split-source: order=446 original-lines=5955-5955 hash=4dcd997cebfcb00d
 WATCHDOG_REPEAT_NO_TOOL_THRESHOLD = 2
 
-# split-source: order=447 original-lines=5953-5953 hash=0c4cc160a4eecc90
+# split-source: order=447 original-lines=5956-5956 hash=0c4cc160a4eecc90
 WATCHDOG_INTENT_NO_TOOL_THRESHOLD_SINGLE = 4
 
-# split-source: order=448 original-lines=5954-5954 hash=168b15b5d5192ecf
+# split-source: order=448 original-lines=5957-5957 hash=168b15b5d5192ecf
 WATCHDOG_REPEAT_NO_TOOL_THRESHOLD_SINGLE = 4
 
-# split-source: order=449 original-lines=5955-5955 hash=973603744a777214
+# split-source: order=449 original-lines=5958-5958 hash=973603744a777214
 WATCHDOG_STATE_STALL_THRESHOLD = 6
 
-# split-source: order=450 original-lines=5956-5956 hash=62020ffe53ec86ac
+# split-source: order=450 original-lines=5959-5959 hash=62020ffe53ec86ac
 WATCHDOG_CONTEXT_STALL_THRESHOLD = 2
 
-# split-source: order=451 original-lines=5957-5957 hash=a3c5037219c95cc5
+# split-source: order=451 original-lines=5960-5960 hash=a3c5037219c95cc5
 WATCHDOG_REPEAT_SIMILARITY_THRESHOLD = 0.85
 
-# split-source: order=452 original-lines=5958-5958 hash=bb6983fb5e4969db
+# split-source: order=452 original-lines=5961-5961 hash=bb6983fb5e4969db
 WATCHDOG_CONTEXT_NEAR_RATIO = 0.92
 
-# split-source: order=453 original-lines=5959-5959 hash=b2242f8e4c6b496d
+# split-source: order=453 original-lines=5962-5962 hash=b2242f8e4c6b496d
 WATCHDOG_MAX_DECOMPOSE_STEPS = 12
 
-# split-source: order=454 original-lines=5960-5960 hash=304c3e4c88ea8137
+# split-source: order=454 original-lines=5963-5963 hash=304c3e4c88ea8137
 WATCHDOG_STEP_MAX_ATTEMPTS = 2
 
-# split-source: order=455 original-lines=5961-5961 hash=349f50c558c90724
+# split-source: order=455 original-lines=5964-5964 hash=349f50c558c90724
 EMPTY_ACTION_MIN_CONTENT_CHARS = 5
 
-# split-source: order=456 original-lines=5962-5962 hash=d302097293b09c7b
+# split-source: order=456 original-lines=5965-5965 hash=d302097293b09c7b
 EMPTY_ACTION_WAKEUP_RETRY_LIMIT = 5
 
-# split-source: order=457 original-lines=5963-5969 hash=c7576eb88a806b3f
+# split-source: order=457 original-lines=5966-5972 hash=c7576eb88a806b3f
 # A completed response that contains reasoning but neither public content nor a
 # tool call is not itself a model failure.  Some reasoning models need several
 # turns to cross the reasoning/final boundary, especially behind compatibility
@@ -1257,20 +1258,20 @@ EMPTY_ACTION_WAKEUP_RETRY_LIMIT = 5
 # provider-aware recovery ladder instead of accumulating near-identical hints.
 EMPTY_ACTION_INTERVENTION_THRESHOLD = 20
 
-# split-source: order=458 original-lines=5970-5974 hash=f7681b13745c7194
+# split-source: order=458 original-lines=5973-5977 hash=f7681b13745c7194
 # Todo bootstrap still needs a tool call, but reasoning models may require a
 # several completed thinking turns before they emit it.  Keep this grace
 # window separate from the generic empty-action threshold and do not synthesize
 # a Todo during it.
 EMPTY_ACTION_BOOTSTRAP_THINKING_GRACE_ROUNDS = 10
 
-# split-source: order=459 original-lines=5975-5975 hash=a22dc4c1e36ce0e4
+# split-source: order=459 original-lines=5978-5978 hash=a22dc4c1e36ce0e4
 EMPTY_ACTION_RECOVERY_MAX_TOKENS = 1600
 
-# split-source: order=460 original-lines=5976-5976 hash=3fdbe7ffc78f5c1f
+# split-source: order=460 original-lines=5979-5979 hash=3fdbe7ffc78f5c1f
 THINKING_BUDGET_FORCE_RATIO = 0.85
 
-# split-source: order=461 original-lines=5977-5998 hash=64ddcb605937b8ec
+# split-source: order=461 original-lines=5980-6001 hash=64ddcb605937b8ec
 # --- Tool timeout configuration ---
 _TOOL_TIMEOUT_MAP = {
     "read_file": 30,
@@ -1294,10 +1295,10 @@ _TOOL_TIMEOUT_MAP = {
     "compress": 30,
 }
 
-# split-source: order=462 original-lines=5999-5999 hash=3badf74b8d23a332
+# split-source: order=462 original-lines=6002-6002 hash=3badf74b8d23a332
 _DEFAULT_TOOL_TIMEOUT = 90
 
-# split-source: order=465 original-lines=6005-6017 hash=7b78f97cc7d886b1
+# split-source: order=465 original-lines=6008-6020 hash=7b78f97cc7d886b1
 CONVERSATION_VISIBLE_TOOL_EVENTS = {
     "agent_web_search",
     "query_code_library",
@@ -1312,7 +1313,7 @@ CONVERSATION_VISIBLE_TOOL_EVENTS = {
     "list_skill_protocols",
 }
 
-# split-source: order=466 original-lines=6018-6036 hash=b898c65e3a6197d1
+# split-source: order=466 original-lines=6021-6039 hash=b898c65e3a6197d1
 PERSIST_ON_EVENT_TYPES = {
     "command",
     "file_patch",
@@ -1333,51 +1334,51 @@ PERSIST_ON_EVENT_TYPES = {
     "todo_focus",
 }
 
-# split-source: order=467 original-lines=6037-6037 hash=dab464f4a6681b57
+# split-source: order=467 original-lines=6040-6040 hash=dab464f4a6681b57
 PERSIST_EVENT_MIN_INTERVAL_SECONDS = 1.5
 
-# split-source: order=468 original-lines=6038-6038 hash=d145e7696f8b6e7c
+# split-source: order=468 original-lines=6041-6041 hash=d145e7696f8b6e7c
 TRUNCATION_CONTINUATION_MAX_PASSES = 3
 
-# split-source: order=469 original-lines=6039-6039 hash=aeea6cb9a5a7802c
+# split-source: order=469 original-lines=6042-6042 hash=aeea6cb9a5a7802c
 TRUNCATION_CONTINUATION_MAX_TOKENS = 1800
 
-# split-source: order=470 original-lines=6040-6040 hash=b362b9a430f230bd
+# split-source: order=470 original-lines=6043-6043 hash=b362b9a430f230bd
 TRUNCATION_CONTINUATION_TAIL_CHARS = 2800
 
-# split-source: order=471 original-lines=6041-6041 hash=5a8c5a582672e139
+# split-source: order=471 original-lines=6044-6044 hash=5a8c5a582672e139
 TRUNCATION_CONTINUATION_ECHO_CHARS = 12000
 
-# split-source: order=472 original-lines=6042-6042 hash=13f883e0c500f236
+# split-source: order=472 original-lines=6045-6045 hash=13f883e0c500f236
 TRUNCATION_OVERLAP_SCAN_CHARS = 420
 
-# split-source: order=473 original-lines=6043-6043 hash=eae89e10ef4369ba
+# split-source: order=473 original-lines=6046-6046 hash=eae89e10ef4369ba
 TRUNCATION_PAIR_SCAN_CHARS = 120_000
 
-# split-source: order=474 original-lines=6044-6044 hash=206735da9ca74d98
+# split-source: order=474 original-lines=6047-6047 hash=206735da9ca74d98
 TRUNCATION_LIVE_BUFFER_MAX_CHARS = 32000
 
-# split-source: order=475 original-lines=6045-6045 hash=a19e06f68a32154b
+# split-source: order=475 original-lines=6048-6048 hash=a19e06f68a32154b
 MIN_CONTEXT_TOKEN_LIMIT = 4_000
 
-# split-source: order=476 original-lines=6046-6047 hash=82a8ec62579dfe9b
+# split-source: order=476 original-lines=6049-6050 hash=82a8ec62579dfe9b
 # Tiered compression thresholds (fraction of ctx_left / limit)
 COMPACT_TIER1_PCT = 0.40   # >40% left: normal; 20-40%: tier 1 light
 
-# split-source: order=477 original-lines=6048-6048 hash=fe1728c0fb47f223
+# split-source: order=477 original-lines=6051-6051 hash=fe1728c0fb47f223
 COMPACT_TIER2_PCT = 0.20   # 10-20%: tier 2 medium
 
-# split-source: order=478 original-lines=6049-6049 hash=8c7720b52f128bc4
+# split-source: order=478 original-lines=6052-6052 hash=8c7720b52f128bc4
 COMPACT_TIER3_PCT = 0.10   # <10%: tier 3 heavy
 
-# split-source: order=479 original-lines=6050-6051 hash=3908beb20becfd3e
+# split-source: order=479 original-lines=6053-6054 hash=3908beb20becfd3e
 # Absolute minimums — prevent percentage instability at low ctx_left
 COMPACT_TIER1_ABS = 3000
 
-# split-source: order=480 original-lines=6052-6052 hash=fe0db1a0ee5e0db6
+# split-source: order=480 original-lines=6055-6055 hash=fe0db1a0ee5e0db6
 COMPACT_TIER2_ABS = 1500
 
-# split-source: order=481 original-lines=6053-6059 hash=ec17bd79d731f50e
+# split-source: order=481 original-lines=6056-6062 hash=ec17bd79d731f50e
 CONTEXT_COMPACT_INEFFECTIVE_COOLDOWN_SECONDS = max(
     5.0,
     min(
@@ -1386,116 +1387,116 @@ CONTEXT_COMPACT_INEFFECTIVE_COOLDOWN_SECONDS = max(
     ),
 )
 
-# split-source: order=482 original-lines=6060-6061 hash=5e1874fbf1922a2e
+# split-source: order=482 original-lines=6063-6064 hash=5e1874fbf1922a2e
 # File buffer
 FILE_BUFFER_CONTENT_THRESHOLD = 2000  # chars: content larger than this gets offloaded
 
-# split-source: order=483 original-lines=6062-6062 hash=7c12351ee7dca714
+# split-source: order=483 original-lines=6065-6065 hash=7c12351ee7dca714
 FILE_BUFFER_MAX_FILES = 500
 
-# split-source: order=484 original-lines=6063-6063 hash=315b97aa3c361b8a
+# split-source: order=484 original-lines=6066-6066 hash=315b97aa3c361b8a
 AUTHORITATIVE_USER_GOAL_OPEN = "<authoritative-current-user-request>"
 
-# split-source: order=485 original-lines=6064-6064 hash=971c4cb5f712d084
+# split-source: order=485 original-lines=6067-6067 hash=971c4cb5f712d084
 AUTHORITATIVE_USER_GOAL_CLOSE = "</authoritative-current-user-request>"
 
-# split-source: order=486 original-lines=6065-6066 hash=86fadc5f8add80ca
+# split-source: order=486 original-lines=6068-6069 hash=86fadc5f8add80ca
 # Agent context limits per tier (messages count)
 AGENT_MSG_LIMIT_TIER0 = 800
 
-# split-source: order=487 original-lines=6067-6067 hash=4c34cb82b15562b1
+# split-source: order=487 original-lines=6070-6070 hash=4c34cb82b15562b1
 AGENT_MSG_LIMIT_TIER1 = 400
 
-# split-source: order=488 original-lines=6068-6068 hash=b344554068b7e437
+# split-source: order=488 original-lines=6071-6071 hash=b344554068b7e437
 AGENT_MSG_LIMIT_TIER2 = 200
 
-# split-source: order=489 original-lines=6069-6069 hash=00bba42734ec94ac
+# split-source: order=489 original-lines=6072-6072 hash=00bba42734ec94ac
 AGENT_MSG_LIMIT_TIER3 = 80
 
-# split-source: order=490 original-lines=6070-6070 hash=d02e0d81ccfae1f5
+# split-source: order=490 original-lines=6073-6073 hash=d02e0d81ccfae1f5
 AGENT_CTX_LIMIT_TIER0 = 400
 
-# split-source: order=491 original-lines=6071-6071 hash=3a49a78abe275b32
+# split-source: order=491 original-lines=6074-6074 hash=3a49a78abe275b32
 AGENT_CTX_LIMIT_TIER1 = 200
 
-# split-source: order=492 original-lines=6072-6072 hash=55dd310bb3da8ec8
+# split-source: order=492 original-lines=6075-6075 hash=55dd310bb3da8ec8
 AGENT_CTX_LIMIT_TIER2 = 100
 
-# split-source: order=493 original-lines=6073-6073 hash=06c16c04e024bf56
+# split-source: order=493 original-lines=6076-6076 hash=06c16c04e024bf56
 AGENT_CTX_LIMIT_TIER3 = 40
 
-# split-source: order=494 original-lines=6074-6074 hash=7b07d8695b2e312e
+# split-source: order=494 original-lines=6077-6077 hash=7b07d8695b2e312e
 MANAGER_CTX_LIMIT_TIER0 = 400
 
-# split-source: order=495 original-lines=6075-6075 hash=c5c2437f8ad9faca
+# split-source: order=495 original-lines=6078-6078 hash=c5c2437f8ad9faca
 MANAGER_CTX_LIMIT_TIER1 = 200
 
-# split-source: order=496 original-lines=6076-6076 hash=fcab4bf761597d8a
+# split-source: order=496 original-lines=6079-6079 hash=fcab4bf761597d8a
 MANAGER_CTX_LIMIT_TIER2 = 100
 
-# split-source: order=497 original-lines=6077-6077 hash=ba60f8163108104e
+# split-source: order=497 original-lines=6080-6080 hash=ba60f8163108104e
 MANAGER_CTX_LIMIT_TIER3 = 40
 
-# split-source: order=498 original-lines=6078-6078 hash=8415954b9ca23ca7
+# split-source: order=498 original-lines=6081-6081 hash=8415954b9ca23ca7
 MAX_CONTEXT_ARCHIVE_SEGMENTS = 1200
 
-# split-source: order=499 original-lines=6079-6080 hash=b80324a903ed6017
+# split-source: order=499 original-lines=6082-6083 hash=b80324a903ed6017
 # Display-only retained user bubbles (frontend persistence; not LLM context).
 MAX_USER_BUBBLE_LOG = 600
 
-# split-source: order=500 original-lines=6081-6084 hash=eae131cf3bc95fcf
+# split-source: order=500 original-lines=6084-6087 hash=eae131cf3bc95fcf
 # The user's own messages stay in every feed window. Tool, status and model
 # rows fill the rest; user messages outside the tail window are added back,
 # newest first, within these counts and byte budgets.
 UI_PINNED_USER_ROWS_LITE = 100
 
-# split-source: order=501 original-lines=6085-6085 hash=7d1da0344ceccd81
+# split-source: order=501 original-lines=6088-6088 hash=7d1da0344ceccd81
 UI_PINNED_USER_ROWS_FULL = 400
 
-# split-source: order=502 original-lines=6086-6086 hash=cb2ae0c2936e8f5d
+# split-source: order=502 original-lines=6089-6089 hash=cb2ae0c2936e8f5d
 UI_PINNED_USER_ROWS_BYTES = 128 * 1024
 
-# split-source: order=503 original-lines=6087-6087 hash=108af04b3fd519bc
+# split-source: order=503 original-lines=6090-6090 hash=108af04b3fd519bc
 UI_PINNED_USER_ROWS_IDE = 80
 
-# split-source: order=504 original-lines=6088-6088 hash=a67e5c1c97a0f2d5
+# split-source: order=504 original-lines=6091-6091 hash=a67e5c1c97a0f2d5
 UI_PINNED_USER_ROWS_IDE_BYTES = 96 * 1024
 
-# split-source: order=505 original-lines=6089-6090 hash=038791f68149a844
+# split-source: order=505 original-lines=6092-6093 hash=038791f68149a844
 # Compaction leaves this user-role marker where an earlier resume note was.
 UI_COMPACT_RESUME_ARCHIVED_MARKER = "[previous compact-resume archived"
 
-# split-source: order=506 original-lines=6091-6094 hash=bb4ea7b2bd08fe48
+# split-source: order=506 original-lines=6094-6097 hash=bb4ea7b2bd08fe48
 # Goal mode: one completion condition per session. After every run a separate
 # evaluator call judges the condition from the run's evidence; while it is not
 # met the session starts the next turn itself, within these budgets.
 GOAL_OBJECTIVE_MAX_CHARS = 4000
 
-# split-source: order=507 original-lines=6095-6097 hash=48e1439e98ad9cb8
+# split-source: order=507 original-lines=6098-6100 hash=48e1439e98ad9cb8
 # A goal turn is one whole run (each run may use up to max_rounds model rounds),
 # so its budget is a separate admin setting (--goal_turns) rather than max_rounds.
 GOAL_DEFAULT_MAX_TURNS = 30
 
-# split-source: order=508 original-lines=6098-6098 hash=6ef0b10ef7bd2cca
+# split-source: order=508 original-lines=6101-6101 hash=6ef0b10ef7bd2cca
 GOAL_MAX_TURNS_LIMIT = 500
 
-# split-source: order=509 original-lines=6099-6099 hash=90c34aaeb165a63b
+# split-source: order=509 original-lines=6102-6102 hash=90c34aaeb165a63b
 GOAL_TOKEN_BUDGET_LIMIT = 10_000_000_000
 
-# split-source: order=510 original-lines=6100-6100 hash=bcf408d8b867dfde
+# split-source: order=510 original-lines=6103-6103 hash=bcf408d8b867dfde
 GOAL_TIME_BUDGET_LIMIT_SECONDS = 30 * 24 * 3600
 
-# split-source: order=511 original-lines=6101-6101 hash=56b5e045e88e4256
+# split-source: order=511 original-lines=6104-6104 hash=56b5e045e88e4256
 GOAL_PREFERENCE_KEYS = ("max_turns", "token_budget", "time_budget_seconds", "allow_model_proposals")
 
-# split-source: order=512 original-lines=6102-6103 hash=e1f4eb65bb766738
+# split-source: order=512 original-lines=6105-6106 hash=e1f4eb65bb766738
 # Answer values of an ask_user goal proposal; the labels are localized.
 GOAL_PROPOSAL_ACCEPT = "Yes, set this as the goal"
 
-# split-source: order=513 original-lines=6104-6104 hash=38f807e5e32c7e82
+# split-source: order=513 original-lines=6107-6107 hash=38f807e5e32c7e82
 GOAL_PROPOSAL_DECLINE = "No, continue without a goal"
 
-# split-source: order=514 original-lines=6105-6110 hash=0fce082cfa71d216
+# split-source: order=514 original-lines=6108-6113 hash=0fce082cfa71d216
 GOAL_PROPOSAL_LABELS = {
     "zh-CN": ("设为目标", "不设目标，继续"),
     "zh-TW": ("設為目標", "不設目標，繼續"),
@@ -1503,49 +1504,49 @@ GOAL_PROPOSAL_LABELS = {
     "en": ("Set as goal", "Continue without a goal"),
 }
 
-# split-source: order=515 original-lines=6111-6111 hash=99ac6c88982e2523
+# split-source: order=515 original-lines=6114-6114 hash=99ac6c88982e2523
 GOAL_STATUSES = ("active", "paused", "complete", "impossible", "budget_limited")
 
-# split-source: order=516 original-lines=6112-6112 hash=d3d30b2457c170bf
+# split-source: order=516 original-lines=6115-6115 hash=d3d30b2457c170bf
 GOAL_TERMINAL_STATUSES = ("complete", "impossible", "budget_limited")
 
-# split-source: order=517 original-lines=6113-6113 hash=6eaae01b2c143586
+# split-source: order=517 original-lines=6116-6116 hash=6eaae01b2c143586
 GOAL_EVALUATOR_TIMEOUT_SECONDS = 120.0
 
-# split-source: order=518 original-lines=6114-6114 hash=fc30c45cf7baa27e
+# split-source: order=518 original-lines=6117-6117 hash=fc30c45cf7baa27e
 GOAL_EVALUATOR_MAX_TOKENS = 900
 
-# split-source: order=519 original-lines=6115-6115 hash=6d81b66fc2c66a3c
+# split-source: order=519 original-lines=6118-6118 hash=6d81b66fc2c66a3c
 GOAL_EVALUATOR_ATTEMPTS = 2
 
-# split-source: order=520 original-lines=6116-6116 hash=775cdae205720f4a
+# split-source: order=520 original-lines=6119-6119 hash=775cdae205720f4a
 GOAL_EVIDENCE_MAX_CHARS = 28000
 
-# split-source: order=521 original-lines=6117-6117 hash=80bd10defb2fa1a8
+# split-source: order=521 original-lines=6120-6120 hash=80bd10defb2fa1a8
 GOAL_VERDICT_HISTORY_MAX = 24
 
-# split-source: order=522 original-lines=6118-6120 hash=77483d37663d0c41
+# split-source: order=522 original-lines=6121-6123 hash=77483d37663d0c41
 # Consecutive turns without a tool call, failed runs or failed evaluations
 # after which the goal pauses for the user instead of continuing.
 GOAL_NO_PROGRESS_PAUSE_TURNS = 3
 
-# split-source: order=523 original-lines=6121-6121 hash=56a12042008d4ca2
+# split-source: order=523 original-lines=6124-6124 hash=56a12042008d4ca2
 GOAL_ERROR_PAUSE_TURNS = 3
 
-# split-source: order=524 original-lines=6122-6122 hash=c2ea7018db58a924
+# split-source: order=524 original-lines=6125-6125 hash=c2ea7018db58a924
 GOAL_EVALUATION_FAILURE_PAUSE = 3
 
-# split-source: order=525 original-lines=6123-6123 hash=3205f803ff19f6c9
+# split-source: order=525 original-lines=6126-6126 hash=3205f803ff19f6c9
 GOAL_CONTINUATION_TAG = "goal-continuation"
 
-# split-source: order=526 original-lines=6124-6128 hash=49ecc62e2717c14d
+# split-source: order=526 original-lines=6127-6131 hash=49ecc62e2717c14d
 # Manager->worker instruction budget. The old 1200/1400 cap forced the manager to
 # paraphrase the full goal + current step + failure context + concrete action into
 # ~200 tokens, dropping error traces and constraints — a major cause of poor
 # multi-agent worker output. Widened so handoffs keep enough intent.
 MANAGER_INSTRUCTION_MAX_CHARS = 3000
 
-# split-source: order=527 original-lines=6129-6134 hash=6e4a1b666867914f
+# split-source: order=527 original-lines=6132-6137 hash=6e4a1b666867914f
 # Manager-routing momentum: when a worker made real progress last round and the
 # active plan step is still in_progress, the manager would just re-route to the
 # same worker — a wasted HIGH/full LLM call. Instead reuse the prior route for up
@@ -1553,56 +1554,56 @@ MANAGER_INSTRUCTION_MAX_CHARS = 3000
 # so the manager always regains control to re-plan / switch agents / finish.
 MANAGER_MOMENTUM_MAX_SKIPS = 3
 
-# split-source: order=528 original-lines=6135-6139 hash=0a4664c23e741dee
+# split-source: order=528 original-lines=6138-6142 hash=0a4664c23e741dee
 # How many times the explorer may be routed within the recent window on a
 # coding-type task before the anti-stall logic forces a switch to developer.
 # Was a hard-coded 2 (too aggressive — starved genuine research); raise so the
 # explorer can actually do its job. Tune down if exploration loops appear.
 MODEL_OUTPUT_RETRY_TIMES = 3
 
-# split-source: order=529 original-lines=6140-6140 hash=464727f244ad79e1
+# split-source: order=529 original-lines=6143-6143 hash=464727f244ad79e1
 ARBITER_TRIGGER_MIN_CONTENT_CHARS = 50
 
-# split-source: order=530 original-lines=6141-6141 hash=56a8b3fe8fe5417d
+# split-source: order=530 original-lines=6144-6144 hash=56a8b3fe8fe5417d
 ARBITER_VALID_PLANNING_STREAK_LIMIT = 4
 
-# split-source: order=531 original-lines=6142-6142 hash=75d9242b5cfeae50
+# split-source: order=531 original-lines=6145-6145 hash=75d9242b5cfeae50
 ARBITER_DEFAULT_TIMEOUT_SECONDS = 1.5
 
-# split-source: order=532 original-lines=6143-6143 hash=aeca2ffc3ad973e4
+# split-source: order=532 original-lines=6146-6146 hash=aeca2ffc3ad973e4
 ARBITER_DEFAULT_MAX_TOKENS = 64
 
-# split-source: order=533 original-lines=6144-6144 hash=321024700293cce7
+# split-source: order=533 original-lines=6147-6147 hash=321024700293cce7
 ARBITER_DEFAULT_TEMPERATURE = 0.0
 
-# split-source: order=534 original-lines=6145-6145 hash=1403699b26993ef1
+# split-source: order=534 original-lines=6148-6148 hash=1403699b26993ef1
 LIVE_INPUT_DELAY_WRITE_ROUNDS = 2
 
-# split-source: order=535 original-lines=6146-6146 hash=64b6c16b75158887
+# split-source: order=535 original-lines=6149-6149 hash=64b6c16b75158887
 LIVE_INPUT_DELAY_TOOL_ROUNDS = 1
 
-# split-source: order=536 original-lines=6147-6147 hash=10dcd5edc664444f
+# split-source: order=536 original-lines=6150-6150 hash=10dcd5edc664444f
 LIVE_INPUT_DELAY_NORMAL_ROUNDS = 0
 
-# split-source: order=537 original-lines=6148-6148 hash=b5619c6c7b833fce
+# split-source: order=537 original-lines=6151-6151 hash=b5619c6c7b833fce
 LIVE_INPUT_MAX_INJECTIONS = 3
 
-# split-source: order=538 original-lines=6149-6149 hash=b36d3ae9bd950bd2
+# split-source: order=538 original-lines=6152-6152 hash=b36d3ae9bd950bd2
 LIVE_INPUT_REINJECT_INTERVAL = 1
 
-# split-source: order=539 original-lines=6150-6150 hash=706384ac48596ed1
+# split-source: order=539 original-lines=6153-6153 hash=706384ac48596ed1
 LIVE_INPUT_WEIGHT_BASE_DELAYED = 0.35
 
-# split-source: order=540 original-lines=6151-6151 hash=433de4a3e5c97613
+# split-source: order=540 original-lines=6154-6154 hash=433de4a3e5c97613
 LIVE_INPUT_WEIGHT_BASE_NORMAL = 0.65
 
-# split-source: order=541 original-lines=6152-6152 hash=797c3add85932c2f
+# split-source: order=541 original-lines=6155-6155 hash=797c3add85932c2f
 LIVE_INPUT_WEIGHT_STEP_DELAYED = 0.30
 
-# split-source: order=542 original-lines=6153-6153 hash=5a2e0d6ac80c04ac
+# split-source: order=542 original-lines=6156-6156 hash=5a2e0d6ac80c04ac
 LIVE_INPUT_WEIGHT_STEP_NORMAL = 0.20
 
-# split-source: order=544 original-lines=6160-6166 hash=deb510a842140857
+# split-source: order=544 original-lines=6163-6169 hash=deb510a842140857
 BENIGN_SOCKET_DEBUG_LOG_ENABLED = str(os.getenv("AGENT_DEBUG_SOCKET_LOG", "") or "").strip().lower() in {
     "1",
     "true",
@@ -1611,16 +1612,16 @@ BENIGN_SOCKET_DEBUG_LOG_ENABLED = str(os.getenv("AGENT_DEBUG_SOCKET_LOG", "") or
     "debug",
 }
 
-# split-source: order=545 original-lines=6167-6167 hash=95f173277a2b3041
+# split-source: order=545 original-lines=6170-6170 hash=95f173277a2b3041
 BENIGN_SOCKET_LOG_INTERVAL_SECONDS = 30.0
 
-# split-source: order=546 original-lines=6168-6168 hash=16bd723272a6a04e
+# split-source: order=546 original-lines=6171-6171 hash=16bd723272a6a04e
 FINAL_SUMMARY_MIN_CHARS = 80
 
-# split-source: order=547 original-lines=6169-6169 hash=2349aee5b109dfa2
+# split-source: order=547 original-lines=6172-6172 hash=2349aee5b109dfa2
 FINAL_SUMMARY_STRICT_MIN_CHARS = 120
 
-# split-source: order=548 original-lines=6170-6192 hash=02bfa062eabafe2c
+# split-source: order=548 original-lines=6173-6195 hash=02bfa062eabafe2c
 RUNTIME_CONTROL_HINT_PREFIXES = (
     "<reminder>",
     "<todo-rescue>",
@@ -1645,7 +1646,7 @@ RUNTIME_CONTROL_HINT_PREFIXES = (
     "<read-context-strategy>",
 )
 
-# split-source: order=549 original-lines=6193-6222 hash=f8af78655147a0fe
+# split-source: order=549 original-lines=6196-6225 hash=f8af78655147a0fe
 # These blocks are runtime plumbing rather than user-visible conversation.  Keep
 # user-facing structured controls such as live-user-adjustment and
 # plan-approved-handoff available to the UI; only blocks that can leak model
@@ -1677,7 +1678,7 @@ UI_HIDDEN_RUNTIME_CONTROL_PREFIXES = (
     "<finish-blocked>",
 )
 
-# split-source: order=550 original-lines=6223-6246 hash=c829eff8e1bfa2ae
+# split-source: order=550 original-lines=6226-6249 hash=c829eff8e1bfa2ae
 # Runtime controls are model-facing protocol messages.  A selected subset is
 # also useful to the user as an observable, structured event.  This list only
 # controls the UI projection of legacy rows that predate explicit metadata; it
@@ -1703,14 +1704,14 @@ UI_PROJECTED_RUNTIME_CONTROL_TAGS = frozenset(
     }
 )
 
-# split-source: order=551 original-lines=6247-6251 hash=d883a1a713bf9e21
+# split-source: order=551 original-lines=6250-6254 hash=d883a1a713bf9e21
 # Legacy persisted controls that are useful as UI events.  New runtime rows do
 # not depend on this set: they carry an explicit ``_ui_project`` decision.
 # Rows saved before the dropped-call notice used the runtime envelope are
 # projected too, so old sessions show a card instead of the raw tag.
 UI_LEGACY_PROJECTED_RUNTIME_CONTROL_TAGS = frozenset({"auto-context-recall", "single-no-plan-todo-bootstrap-dropped"})
 
-# split-source: order=552 original-lines=6252-6266 hash=83a5bcb924ac3de8
+# split-source: order=552 original-lines=6255-6269 hash=83a5bcb924ac3de8
 RETRY_RUNTIME_HINT_PREFIXES = (
     "<todo-rescue>",
     "<tool-retry>",
@@ -1727,29 +1728,29 @@ RETRY_RUNTIME_HINT_PREFIXES = (
     "<continuation-briefing>",
 )
 
-# split-source: order=553 original-lines=6267-6267 hash=81f0463f9441f2a3
+# split-source: order=553 original-lines=6270-6270 hash=81f0463f9441f2a3
 EXECUTION_MODE_SINGLE = "single"
 
-# split-source: order=554 original-lines=6268-6268 hash=47ab04fefe7471d7
+# split-source: order=554 original-lines=6271-6271 hash=47ab04fefe7471d7
 EXECUTION_MODE_SEQUENTIAL = "sequential"
 
-# split-source: order=555 original-lines=6269-6269 hash=f4e504aefed6b301
+# split-source: order=555 original-lines=6272-6272 hash=f4e504aefed6b301
 EXECUTION_MODE_SYNC = "sync"
 
-# split-source: order=556 original-lines=6270-6274 hash=1b8183f51b9a4b20
+# split-source: order=556 original-lines=6273-6277 hash=1b8183f51b9a4b20
 EXECUTION_MODE_CHOICES = (
     EXECUTION_MODE_SINGLE,
     EXECUTION_MODE_SEQUENTIAL,
     EXECUTION_MODE_SYNC,
 )
 
-# split-source: order=557 original-lines=6275-6275 hash=cf12fa88884cec55
+# split-source: order=557 original-lines=6278-6278 hash=cf12fa88884cec55
 AGENT_ROLES = ("explorer", "developer", "reviewer")
 
-# split-source: order=558 original-lines=6276-6276 hash=09a14a28a40a39c0
+# split-source: order=558 original-lines=6279-6279 hash=09a14a28a40a39c0
 AGENT_BUBBLE_ROLES = AGENT_ROLES + ("manager", "planner")
 
-# split-source: order=559 original-lines=6277-6283 hash=5de25e5d5ff03185
+# split-source: order=559 original-lines=6280-6286 hash=5de25e5d5ff03185
 AGENT_ROLE_LABELS = {
     "explorer": "Explorer",
     "developer": "Developer",
@@ -1758,7 +1759,7 @@ AGENT_ROLE_LABELS = {
     "planner": "Planner",
 }
 
-# split-source: order=560 original-lines=6284-6290 hash=639a54aac430eb2d
+# split-source: order=560 original-lines=6287-6293 hash=639a54aac430eb2d
 AGENT_ROLE_BUBBLE_COLORS = {
     "explorer": "#ff5fa2",
     "developer": "#22b455",
@@ -1767,7 +1768,7 @@ AGENT_ROLE_BUBBLE_COLORS = {
     "planner": "#e8533f",
 }
 
-# split-source: order=561 original-lines=6291-6301 hash=70bfeb361c290c25
+# split-source: order=561 original-lines=6294-6304 hash=70bfeb361c290c25
 BLACKBOARD_STATUSES = (
     "INITIALIZING",
     "PLANNING",
@@ -1780,10 +1781,10 @@ BLACKBOARD_STATUSES = (
     "PAUSED",
 )
 
-# split-source: order=562 original-lines=6302-6302 hash=d09e2635d60b5bfb
+# split-source: order=562 original-lines=6305-6305 hash=d09e2635d60b5bfb
 TASK_COMPLEXITY_LEVELS = ("simple", "moderate", "complex", "expert")
 
-# split-source: order=563 original-lines=6303-6308 hash=21ce85ef1f9b4296
+# split-source: order=563 original-lines=6306-6311 hash=21ce85ef1f9b4296
 TASK_COMPLEXITY_RANKS = {
     "simple": 1,
     "moderate": 2,
@@ -1791,7 +1792,7 @@ TASK_COMPLEXITY_RANKS = {
     "expert": 4,
 }
 
-# split-source: order=564 original-lines=6309-6315 hash=ad6961dda434ec1e
+# split-source: order=564 original-lines=6312-6318 hash=ad6961dda434ec1e
 TASK_PROFILE_TYPES = (
     "simple_qa",
     "simple_code",
@@ -1800,26 +1801,26 @@ TASK_PROFILE_TYPES = (
     "general",
 )
 
-# split-source: order=565 original-lines=6316-6316 hash=cf80af3ffe4a0251
+# split-source: order=565 original-lines=6319-6319 hash=cf80af3ffe4a0251
 TASK_LEVEL_CHOICES = (1, 2, 3, 4, 5)
 
-# split-source: order=566 original-lines=6317-6317 hash=c41281b649e13f1a
+# split-source: order=566 original-lines=6320-6320 hash=c41281b649e13f1a
 TASK_SCALE_PREFERENCES = ("fast", "balanced", "thorough")
 
-# split-source: order=567 original-lines=6318-6318 hash=6cb1db74570d1828
+# split-source: order=567 original-lines=6321-6321 hash=6cb1db74570d1828
 SEMANTIC_CONFIDENCE_CHOICES = ("high", "medium", "low")
 
-# split-source: order=568 original-lines=6319-6323 hash=9b217b4393ecb501
+# split-source: order=568 original-lines=6322-6326 hash=9b217b4393ecb501
 # Level-2 Todo behavior is configurable at startup.  ``force`` preserves the
 # default safety contract, ``auto`` lets the semantic classifier decide for the
 # current request, and ``off`` is an explicit escape hatch for callers that do
 # not want Todo scaffolding at this tier.
 L2_TODO_POLICY_CHOICES = ("force", "auto", "off")
 
-# split-source: order=569 original-lines=6324-6324 hash=9739b1717a08be36
+# split-source: order=569 original-lines=6327-6327 hash=9739b1717a08be36
 DEFAULT_L2_TODO_POLICY = "force"
 
-# split-source: order=570 original-lines=6325-6378 hash=c28cf0cbf3c45a97
+# split-source: order=570 original-lines=6328-6381 hash=c28cf0cbf3c45a97
 TASK_LEVEL_POLICIES: dict[int, dict] = {
     1: {
         "name": "simple_direct_answer",
@@ -1875,40 +1876,40 @@ TASK_LEVEL_POLICIES: dict[int, dict] = {
     },
 }
 
-# split-source: order=571 original-lines=6379-6379 hash=09f2fafb2cb29f14
+# split-source: order=571 original-lines=6382-6382 hash=09f2fafb2cb29f14
 MANAGER_ROUTE_TARGETS = ("explorer", "developer", "reviewer", "finish")
 
-# split-source: order=572 original-lines=6380-6380 hash=1ff71e4b76361d2d
+# split-source: order=572 original-lines=6383-6383 hash=1ff71e4b76361d2d
 BLACKBOARD_MAX_LOG_ENTRIES = 240
 
-# split-source: order=573 original-lines=6381-6381 hash=8a65b1055243dcb4
+# split-source: order=573 original-lines=6384-6384 hash=8a65b1055243dcb4
 BLACKBOARD_MAX_TEXT = 8000
 
-# split-source: order=574 original-lines=6382-6382 hash=cc41debd5b485726
+# split-source: order=574 original-lines=6385-6385 hash=cc41debd5b485726
 BLACKBOARD_MEMORY_SHORT_MAX = 72
 
-# split-source: order=575 original-lines=6383-6383 hash=4767abb9fa90c1da
+# split-source: order=575 original-lines=6386-6386 hash=4767abb9fa90c1da
 BLACKBOARD_MEMORY_MID_MAX_STEPS = 48
 
-# split-source: order=576 original-lines=6384-6384 hash=1bc619a7d1231b11
+# split-source: order=576 original-lines=6387-6387 hash=1bc619a7d1231b11
 BLACKBOARD_MEMORY_MID_ITEMS_PER_STEP = 20
 
-# split-source: order=577 original-lines=6385-6385 hash=db5aa3610914669f
+# split-source: order=577 original-lines=6388-6388 hash=db5aa3610914669f
 BLACKBOARD_MEMORY_LONG_MAX = 96
 
-# split-source: order=578 original-lines=6386-6386 hash=5d4e18baf68db4d8
+# split-source: order=578 original-lines=6389-6389 hash=5d4e18baf68db4d8
 BLACKBOARD_MEMORY_INDEX_MAX = 260
 
-# split-source: order=579 original-lines=6387-6387 hash=a7d5ae902370d370
+# split-source: order=579 original-lines=6390-6390 hash=a7d5ae902370d370
 SKILL_REFRESH_MIN_INTERVAL_SECONDS = 1.5
 
-# split-source: order=584 original-lines=6398-6398 hash=765ddae32bd0b794
+# split-source: order=584 original-lines=6401-6401 hash=765ddae32bd0b794
 SKILL_RECALL_CACHE_TTL_SECONDS = 2.0
 
-# split-source: order=585 original-lines=6399-6399 hash=bd823f5badb700a6
+# split-source: order=585 original-lines=6402-6402 hash=bd823f5badb700a6
 SKILL_RECALL_CACHE_MAX_ENTRIES = 256
 
-# split-source: order=586 original-lines=6400-6406 hash=59d489d398f20865
+# split-source: order=586 original-lines=6403-6409 hash=59d489d398f20865
 SKILL_RECALL_GENERIC_TOKENS = frozenset(
     {
         "the", "and", "for", "with", "from", "this", "that", "use", "build", "create", "analyze",
@@ -1917,40 +1918,40 @@ SKILL_RECALL_GENERIC_TOKENS = frozenset(
     }
 )
 
-# split-source: order=588 original-lines=6428-6431 hash=29df4b1cf8e0e0fe
+# split-source: order=588 original-lines=6431-6434 hash=29df4b1cf8e0e0fe
 SKILL_CATALOG_FULL_REFRESH_SECONDS = max(
     5.0,
     min(300.0, float(str(os.getenv("AGENT_SKILL_CATALOG_FULL_REFRESH_SECONDS", "30") or "30"))),
 )
 
-# split-source: order=589 original-lines=6432-6432 hash=01431f69a39c76d0
+# split-source: order=589 original-lines=6435-6435 hash=01431f69a39c76d0
 SKILL_PROMPT_MAX_ITEMS = 40
 
-# split-source: order=590 original-lines=6433-6433 hash=f7ba6381bd98323e
+# split-source: order=590 original-lines=6436-6436 hash=f7ba6381bd98323e
 SKILL_PROMPT_MAX_CHARS = 2600
 
-# split-source: order=591 original-lines=6434-6434 hash=44a866e208737d1e
+# split-source: order=591 original-lines=6437-6437 hash=44a866e208737d1e
 SKILL_RUNTIME_CACHE_MAX_ENTRIES = 48
 
-# split-source: order=592 original-lines=6435-6435 hash=b6ed00eb7f2d7d09
+# split-source: order=592 original-lines=6438-6438 hash=b6ed00eb7f2d7d09
 SKILL_RUNTIME_CACHE_MAX_BYTES = 2_000_000
 
-# split-source: order=593 original-lines=6436-6439 hash=ac39a2a50ecdfb88
+# split-source: order=593 original-lines=6439-6442 hash=ac39a2a50ecdfb88
 # Automatic loading is deliberately conservative: only a strong local match
 # (or an explicit, high-confidence semantic selection) is loaded implicitly.
 # Medium-confidence matches remain discoverable to the model via list_skills.
 SKILL_AUTOLOAD_SCORE_THRESHOLD = 8.0
 
-# split-source: order=594 original-lines=6440-6440 hash=f5f7739a4c77eaee
+# split-source: order=594 original-lines=6443-6443 hash=f5f7739a4c77eaee
 SKILL_AUTOLOAD_CONFIDENCE_THRESHOLD = 0.72
 
-# split-source: order=595 original-lines=6441-6441 hash=8c5306aaa0b9ac9a
+# split-source: order=595 original-lines=6444-6444 hash=8c5306aaa0b9ac9a
 SKILL_RUNTIME_EVALUATION_TTL_SECONDS = max(1.0, float(os.getenv("AGENT_SKILL_EVALUATION_TTL_SECONDS", "600")))
 
-# split-source: order=596 original-lines=6442-6442 hash=89ca4d3e8449c63f
+# split-source: order=596 original-lines=6445-6445 hash=89ca4d3e8449c63f
 SKILL_RUNTIME_EVALUATION_TIMEOUT_SECONDS = max(0.1, float(os.getenv("AGENT_SKILL_EVALUATION_TIMEOUT_SECONDS", "8")))
 
-# split-source: order=597 original-lines=6443-6448 hash=a1feba76bd540c91
+# split-source: order=597 original-lines=6446-6451 hash=a1feba76bd540c91
 # Socket timeout for the advisory completed-subtask acceptance check.  It runs
 # synchronously on the agent thread, so the socket timeout is its only bound.
 ACCEPTANCE_VERIFY_TIMEOUT_SECONDS = max(
@@ -1958,25 +1959,25 @@ ACCEPTANCE_VERIFY_TIMEOUT_SECONDS = max(
     min(60.0, float(str(os.getenv("AGENT_ACCEPTANCE_VERIFY_TIMEOUT_SECONDS", "15") or "15"))),
 )
 
-# split-source: order=598 original-lines=6449-6449 hash=1554536fde151208
+# split-source: order=598 original-lines=6452-6452 hash=1554536fde151208
 SKILL_RUNTIME_UNLOAD_CONFIDENCE_THRESHOLD = max(0.0, min(1.0, float(os.getenv("AGENT_SKILL_UNLOAD_CONFIDENCE", "0.80"))))
 
-# split-source: order=599 original-lines=6450-6450 hash=d292180a1205db82
+# split-source: order=599 original-lines=6453-6453 hash=d292180a1205db82
 SKILL_RUNTIME_KEY_TOOL_INTERVAL = 12
 
-# split-source: order=600 original-lines=6451-6451 hash=b53c94603b92a3c3
+# split-source: order=600 original-lines=6454-6454 hash=b53c94603b92a3c3
 SKILL_RUNTIME_EVENTS_MAX = 160
 
-# split-source: order=601 original-lines=6452-6452 hash=e88601dcb19367b5
+# split-source: order=601 original-lines=6455-6455 hash=e88601dcb19367b5
 SKILL_METADATA_CAPSULE_MAX_CHARS = 5200
 
-# split-source: order=602 original-lines=6453-6453 hash=b58c263fb2f3c792
+# split-source: order=602 original-lines=6456-6456 hash=b58c263fb2f3c792
 SKILL_DEPENDENCY_MAX_DEPTH = 8
 
-# split-source: order=603 original-lines=6454-6454 hash=4953acb4cdc06413
+# split-source: order=603 original-lines=6457-6457 hash=4953acb4cdc06413
 AUTO_SKILLS_ROOT_CANDIDATES = ("skills", "Skills")
 
-# split-source: order=604 original-lines=6455-6485 hash=752822efd33875ac
+# split-source: order=604 original-lines=6458-6488 hash=752822efd33875ac
 SKILL_DEFAULT_ATTACHMENT_GLOBS = (
     "references/**/*.md",
     "routes/**/*.md",
@@ -2009,41 +2010,41 @@ SKILL_DEFAULT_ATTACHMENT_GLOBS = (
     "LICENSE*",
 )
 
-# split-source: order=605 original-lines=6486-6486 hash=a990f15e73e3e278
+# split-source: order=605 original-lines=6489-6489 hash=a990f15e73e3e278
 SKILL_INLINE_ATTACHMENT_MAX_FILES = 6
 
-# split-source: order=606 original-lines=6487-6487 hash=da384e686762c1ec
+# split-source: order=606 original-lines=6490-6490 hash=da384e686762c1ec
 SKILL_INLINE_ATTACHMENT_MAX_CHARS = 24_000
 
-# split-source: order=607 original-lines=6488-6488 hash=d9e3e9b939ec89a0
+# split-source: order=607 original-lines=6491-6491 hash=d9e3e9b939ec89a0
 SKILL_RESOURCE_MANIFEST_MAX_ITEMS = 120
 
-# split-source: order=608 original-lines=6489-6489 hash=edf32a28a3e7b667
+# split-source: order=608 original-lines=6492-6492 hash=edf32a28a3e7b667
 SKILL_BODY_COMPACT_THRESHOLD_CHARS = 12_000
 
-# split-source: order=609 original-lines=6490-6490 hash=4b6d387e27e06be8
+# split-source: order=609 original-lines=6493-6493 hash=4b6d387e27e06be8
 SKILL_BODY_PREVIEW_CHARS = 4_000
 
-# split-source: order=610 original-lines=6491-6491 hash=2e4c84b8d68db0d0
+# split-source: order=610 original-lines=6494-6494 hash=2e4c84b8d68db0d0
 SKILLS_VIRTUAL_PREFIX = "/skills"
 
-# split-source: order=611 original-lines=6492-6492 hash=efd27c0f1e41da97
+# split-source: order=611 original-lines=6495-6495 hash=efd27c0f1e41da97
 SKILLS_EXTERNAL_MOUNT = "__external__"
 
-# split-source: order=612 original-lines=6493-6493 hash=b83328d12be05209
+# split-source: order=612 original-lines=6496-6496 hash=b83328d12be05209
 PLAN_MODE_ENABLED_LEVELS = {3, 4, 5}
 
-# split-source: order=613 original-lines=6494-6494 hash=8dff7c27280b2ea0
+# split-source: order=613 original-lines=6497-6497 hash=8dff7c27280b2ea0
 PLAN_MODE_FORCED_LEVELS: set[int] = set()
 
-# split-source: order=614 original-lines=6495-6495 hash=47e96e03e05e112f
+# split-source: order=614 original-lines=6498-6498 hash=47e96e03e05e112f
 PLAN_MODE_USER_CHOICES = ("auto", "on", "off")
 
-# split-source: order=615 original-lines=6496-6497 hash=c6c5d068a132fa56
+# split-source: order=615 original-lines=6499-6500 hash=c6c5d068a132fa56
 # Task phase definitions for stage-aware delegation
 TASK_PHASES = ("research", "design", "implement", "test", "review", "deploy")
 
-# split-source: order=616 original-lines=6498-6505 hash=d6ec81ef240e795e
+# split-source: order=616 original-lines=6501-6508 hash=d6ec81ef240e795e
 TASK_PHASE_ROUTING = {
     "research": "explorer",
     "design": "developer",
@@ -2053,7 +2054,7 @@ TASK_PHASE_ROUTING = {
     "deploy": "developer",
 }
 
-# split-source: order=617 original-lines=6506-6512 hash=b807b0f79e98e9ee
+# split-source: order=617 original-lines=6509-6515 hash=b807b0f79e98e9ee
 # Complexity keywords for semantic detection
 COMPLEXITY_KEYWORDS = (
     "简单", "复杂", "难", "容易", "快速", "详细", "深入",
@@ -2062,54 +2063,54 @@ COMPLEXITY_KEYWORDS = (
     "thorough", "quick", "fast", "lightweight", "heavy",
 )
 
-# split-source: order=618 original-lines=6513-6517 hash=220d684aef14dca6
+# split-source: order=618 original-lines=6516-6520 hash=220d684aef14dca6
 USER_COMPLEXITY_SIMPLE_TOKENS = (
     "简单", "简易", "轻量", "低复杂度", "低难度", "快速", "低配",
     "low", "simple", "easy", "quick", "fast", "lightweight", "basic", "minimal",
     "l1", "l2",
 )
 
-# split-source: order=619 original-lines=6518-6522 hash=0ab4090c0bd441af
+# split-source: order=619 original-lines=6521-6525 hash=0ab4090c0bd441af
 USER_COMPLEXITY_MODERATE_TOKENS = (
     "中等复杂度", "中等难度", "适中", "平衡", "标准", "普通", "常规",
     "medium", "mid", "moderate", "balanced", "standard", "normal",
     "l3",
 )
 
-# split-source: order=620 original-lines=6523-6527 hash=e0ac5bacc7882dd1
+# split-source: order=620 original-lines=6526-6530 hash=e0ac5bacc7882dd1
 USER_COMPLEXITY_COMPLEX_TOKENS = (
     "复杂", "深入", "详细", "高复杂度", "高难度", "中高复杂度",
     "high", "complex", "hard", "difficult", "thorough", "detailed", "deep", "heavy",
     "l4",
 )
 
-# split-source: order=621 original-lines=6528-6532 hash=8fef30670baf9787
+# split-source: order=621 original-lines=6531-6535 hash=8fef30670baf9787
 USER_COMPLEXITY_EXPERT_TOKENS = (
     "专家级", "系統級", "系统级", "生产级", "企業級", "企业级", "高风险", "超高复杂度",
     "expert", "advanced", "system-level", "production-ready", "enterprise", "mission-critical",
     "l5",
 )
 
-# split-source: order=622 original-lines=6533-6536 hash=c075136d501b5338
+# split-source: order=622 original-lines=6536-6539 hash=c075136d501b5338
 # Planning research is a bounded evidence pass, not a second implementation
 # phase. Three productive rounds are enough to inspect local constraints and
 # hand concrete findings to synthesis; stalled/duplicate rounds stop earlier.
 PLAN_MODE_EXPLORER_MAX_ROUNDS = 4
 
-# split-source: order=623 original-lines=6537-6537 hash=2517e27e66b827a8
+# split-source: order=623 original-lines=6540-6540 hash=2517e27e66b827a8
 PLAN_MODE_EXPLORER_PRODUCTIVE_ROUNDS = 3
 
-# split-source: order=624 original-lines=6538-6538 hash=c3524b9db7d5f865
+# split-source: order=624 original-lines=6541-6541 hash=c3524b9db7d5f865
 PLAN_MODE_EXPLORER_STALE_ROUNDS = 2
 
-# split-source: order=625 original-lines=6539-6539 hash=ccf340fe4d6f8b34
+# split-source: order=625 original-lines=6542-6542 hash=ccf340fe4d6f8b34
 PLAN_MODE_SYNTHESIS_MAX_ATTEMPTS = 3
 
-# split-source: order=626 original-lines=6540-6541 hash=28021267334ad9ee
+# split-source: order=626 original-lines=6543-6544 hash=28021267334ad9ee
 # Reviewer debug mode
 REVIEWER_DEBUG_MODE_MAX_ROUNDS = 6
 
-# split-source: order=627 original-lines=6542-6547 hash=d42ef8ab065e43bd
+# split-source: order=627 original-lines=6545-6550 hash=d42ef8ab065e43bd
 REVIEWER_DEBUG_TOOL_ALLOWLIST = {
     "bash", "read_file", "write_file", "edit_file",
     "stop_background_process",
@@ -2117,49 +2118,49 @@ REVIEWER_DEBUG_TOOL_ALLOWLIST = {
     "finish_task", "finish_current_task",
 }
 
-# split-source: order=628 original-lines=6548-6548 hash=81086e04747acc95
+# split-source: order=628 original-lines=6551-6551 hash=81086e04747acc95
 EXPLORER_STALL_THRESHOLD = 3  # consecutive same-target delegations before forced switch
 
-# split-source: order=629 original-lines=6549-6549 hash=9d7178fa44c84402
+# split-source: order=629 original-lines=6552-6552 hash=9d7178fa44c84402
 DEVELOPER_EDIT_STALL_THRESHOLD = 3  # consecutive edit_file failures on same file before forced strategy change
 
-# split-source: order=630 original-lines=6550-6553 hash=ae16b6a66fe09d23
+# split-source: order=630 original-lines=6553-6556 hash=ae16b6a66fe09d23
 # Acceptance-gate repair loop: once a step fails the heuristic gate this many
 # times, escalate from a plain rework hint to the active diagnose→repair→re-verify
 # driver (semantic judge + reviewer-debug + root-cause repair directives).
 ACCEPTANCE_GATE_STALL_THRESHOLD = 10
 
-# split-source: order=631 original-lines=6554-6557 hash=ba75a871b8cd6e93
+# split-source: order=631 original-lines=6557-6560 hash=ba75a871b8cd6e93
 # Deadlock guards: repeated no-progress rounds and an absolute repair-round cap.
 # The absolute cap prevents cosmetic evidence changes from resetting the
 # no-progress signature forever while the same acceptance decision remains stuck.
 ACCEPTANCE_GATE_HARD_CEILING = 10  # consecutive no-progress rounds before escalating to the user
 
-# split-source: order=632 original-lines=6558-6558 hash=4d18bf71288da19c
+# split-source: order=632 original-lines=6561-6561 hash=4d18bf71288da19c
 ACCEPTANCE_GATE_TOTAL_ROUND_CEILING = 10
 
-# split-source: order=633 original-lines=6559-6559 hash=a3919e0ace6358f9
+# split-source: order=633 original-lines=6562-6562 hash=a3919e0ace6358f9
 PLAN_MODE_MANAGER_SYNTHESIS_MAX_TOKENS = 8192
 
-# split-source: order=634 original-lines=6560-6560 hash=4caef42f3feddae1
+# split-source: order=634 original-lines=6563-6563 hash=4caef42f3feddae1
 PLAN_MODE_MAX_OPTIONS = 3
 
-# split-source: order=635 original-lines=6561-6561 hash=655c38e3a3568269
+# split-source: order=635 original-lines=6564-6564 hash=655c38e3a3568269
 PLAN_FILE_RELATIVE_PATH = ".clouds_coder/plan.md"
 
-# split-source: order=636 original-lines=6562-6562 hash=3e14150d669f2159
+# split-source: order=636 original-lines=6565-6565 hash=3e14150d669f2159
 PLAN_BUBBLE_MAX_CHARS = 12_000
 
-# split-source: order=637 original-lines=6563-6563 hash=790aa5759c5de751
+# split-source: order=637 original-lines=6566-6566 hash=790aa5759c5de751
 PLAN_NOTICE_BODY_MAX_CHARS = 10_000
 
-# split-source: order=638 original-lines=6564-6564 hash=f31621b9c74ebc02
+# split-source: order=638 original-lines=6567-6567 hash=f31621b9c74ebc02
 PLAN_MESSAGE_EVENT_MAX_CHARS = 12_000
 
-# split-source: order=639 original-lines=6565-6565 hash=232a43c53229de24
+# split-source: order=639 original-lines=6568-6568 hash=232a43c53229de24
 PLAN_STEP_FULL_CONTENT_MAX_CHARS = 24_000
 
-# split-source: order=640 original-lines=6566-6573 hash=ec9348fcde8ff815
+# split-source: order=640 original-lines=6569-6576 hash=ec9348fcde8ff815
 PLAN_MODE_RESEARCH_TOOL_ALLOWLIST = {
     "bash", "read_file", "context_recall", "task_get", "task_list",
     "check_background", "list_background_processes", "read_from_blackboard", "write_to_blackboard",
@@ -2169,25 +2170,25 @@ PLAN_MODE_RESEARCH_TOOL_ALLOWLIST = {
     "rag_remember",
 }
 
-# split-source: order=641 original-lines=6574-6574 hash=31894e2fb777af15
+# split-source: order=641 original-lines=6577-6577 hash=31894e2fb777af15
 FAILURE_LEDGER_MAX_FIXES = 20
 
-# split-source: order=642 original-lines=6575-6575 hash=9c5a97d6c98bb447
+# split-source: order=642 original-lines=6578-6578 hash=9c5a97d6c98bb447
 FAILURE_LEDGER_MAX_COMPILE_ERRORS = 15
 
-# split-source: order=643 original-lines=6576-6576 hash=fcc70c42273cb020
+# split-source: order=643 original-lines=6579-6579 hash=fcc70c42273cb020
 FAILURE_LEDGER_MAX_DELEGATIONS = 10
 
-# split-source: order=644 original-lines=6577-6577 hash=645687fd2c3004f0
+# split-source: order=644 original-lines=6580-6580 hash=645687fd2c3004f0
 FAILURE_LEDGER_MAX_STALLS = 8
 
-# split-source: order=645 original-lines=6578-6578 hash=084849a2703a6ff5
+# split-source: order=645 original-lines=6581-6581 hash=084849a2703a6ff5
 FAILURE_LEDGER_MAX_TOOL_FPS = 30
 
-# split-source: order=646 original-lines=6579-6579 hash=27b6e640f3fa209c
+# split-source: order=646 original-lines=6582-6582 hash=27b6e640f3fa209c
 FAILURE_LEDGER_MAX_ERRORS = 25
 
-# split-source: order=647 original-lines=6580-6619 hash=76c254c6d4cf5739
+# split-source: order=647 original-lines=6583-6622 hash=76c254c6d4cf5739
 # Error category definitions: (name, {cmd_keywords, output_patterns, success_negatives, label})
 # Priority order matters — first match wins. test before runtime because pytest cmd contains 'python'.
 ERROR_CATEGORY_DEFS: list[tuple[str, dict]] = [
@@ -2229,16 +2230,16 @@ ERROR_CATEGORY_DEFS: list[tuple[str, dict]] = [
     }),
 ]
 
-# split-source: order=648 original-lines=6620-6620 hash=99072701637b946e
+# split-source: order=648 original-lines=6623-6623 hash=99072701637b946e
 CHECKPOINT_MAX_COUNT = 3
 
-# split-source: order=649 original-lines=6621-6621 hash=3b93d76b1a0091f2
+# split-source: order=649 original-lines=6624-6624 hash=3b93d76b1a0091f2
 CHECKPOINT_INTERVAL_ROUNDS = 6
 
-# split-source: order=650 original-lines=6622-6622 hash=0174f7244bd5c1e3
+# split-source: order=650 original-lines=6625-6625 hash=0174f7244bd5c1e3
 PERSISTED_ROUTES_MAX = 8
 
-# split-source: order=651 original-lines=6623-6662 hash=8936e895ba2d7fe8
+# split-source: order=651 original-lines=6626-6665 hash=8936e895ba2d7fe8
 HTML_FRONTEND_REQUEST_KEYWORDS = (
     "html",
     "web page",
@@ -2280,7 +2281,7 @@ HTML_FRONTEND_REQUEST_KEYWORDS = (
     "可視化",
 )
 
-# split-source: order=652 original-lines=6663-6685 hash=7ca137017e6dd7de
+# split-source: order=652 original-lines=6666-6688 hash=7ca137017e6dd7de
 DEEP_RESEARCH_REQUEST_KEYWORDS = (
     "deep research",
     "deep-research",
@@ -2305,7 +2306,7 @@ DEEP_RESEARCH_REQUEST_KEYWORDS = (
     "研究報告",
 )
 
-# split-source: order=653 original-lines=6686-6705 hash=cb2e500a49279d7a
+# split-source: order=653 original-lines=6689-6708 hash=cb2e500a49279d7a
 DEEP_RESEARCH_RETRIEVAL_KEYWORDS = (
     "search",
     "web search",
@@ -2327,7 +2328,7 @@ DEEP_RESEARCH_RETRIEVAL_KEYWORDS = (
     "參考文獻",
 )
 
-# split-source: order=654 original-lines=6706-6723 hash=fe2b69b23ffda282
+# split-source: order=654 original-lines=6709-6726 hash=fe2b69b23ffda282
 DEEP_RESEARCH_TEXT_ONLY_HINT_KEYWORDS = (
     "based on this text",
     "only this text",
@@ -2347,11 +2348,11 @@ DEEP_RESEARCH_TEXT_ONLY_HINT_KEYWORDS = (
     "無需檢索",
 )
 
-# split-source: order=655 original-lines=6724-6725 hash=2ad4cdd83195a323
+# split-source: order=655 original-lines=6727-6728 hash=2ad4cdd83195a323
 
 DANGEROUS_PATTERNS = ["rm -rf /", "sudo ", "shutdown", "reboot", "> /dev/"]
 
-# split-source: order=656 original-lines=6726-6732 hash=5e51c4347665cdca
+# split-source: order=656 original-lines=6729-6735 hash=5e51c4347665cdca
 VALID_MSG_TYPES = {
     "message",
     "broadcast",
@@ -2360,7 +2361,7 @@ VALID_MSG_TYPES = {
     "plan_approval_response",
 }
 
-# split-source: order=657 original-lines=6733-6739 hash=95864fa1b2c02420
+# split-source: order=657 original-lines=6736-6742 hash=95864fa1b2c02420
 
 SUPPORTED_UI_LANGUAGES = [
     {"code": "zh-CN", "label": "简体中文"},
@@ -2369,29 +2370,29 @@ SUPPORTED_UI_LANGUAGES = [
     {"code": "en", "label": "English"},
 ]
 
-# split-source: order=658 original-lines=6740-6740 hash=6c4b45d9b447348b
+# split-source: order=658 original-lines=6743-6743 hash=6c4b45d9b447348b
 UI_LANGUAGE_LABELS = {x["code"]: x["label"] for x in SUPPORTED_UI_LANGUAGES}
 
-# split-source: order=659 original-lines=6741-6743 hash=e6ae004016b3a9b3
+# split-source: order=659 original-lines=6744-6746 hash=e6ae004016b3a9b3
 # Final fallback when neither the admin, the launch flag nor the host OS gives a
 # supported language. Builds before 2026-11-28 used zh-CN here.
 DEFAULT_UI_LANGUAGE = "en"
 
-# split-source: order=660 original-lines=6744-6744 hash=b0d0d65bbc92f50b
+# split-source: order=660 original-lines=6747-6747 hash=b0d0d65bbc92f50b
 LEGACY_DEFAULT_UI_LANGUAGE = "zh-CN"
 
-# split-source: order=661 original-lines=6745-6745 hash=9dc1fbf40d87060a
+# split-source: order=661 original-lines=6748-6748 hash=9dc1fbf40d87060a
 UI_LANGUAGE_AUTO = "auto"
 
-# split-source: order=662 original-lines=6746-6746 hash=15048921bd818981
+# split-source: order=662 original-lines=6749-6749 hash=15048921bd818981
 SYSTEM_LANGUAGE_FILENAME = "system_language.json"
 
-# split-source: order=663 original-lines=6747-6749 hash=f61b1553d4fcd571
+# split-source: order=663 original-lines=6750-6752 hash=f61b1553d4fcd571
 # Temporarily disabled: structured tool cards already expose tool activity, while
 # synthesized progress prose can anchor the next model turn to stale Todo text.
 PUBLIC_TOOL_PROGRESS_SUMMARY_ENABLED = False
 
-# split-source: order=664 original-lines=6750-6791 hash=1504f7d9a728e357
+# split-source: order=664 original-lines=6753-6794 hash=1504f7d9a728e357
 AGENT_LANGUAGE_PREFERENCES = {
     "zh-CN": {
         "id": "zh-cn-concise-milestones",
@@ -2435,22 +2436,22 @@ AGENT_LANGUAGE_PREFERENCES = {
     },
 }
 
-# split-source: order=665 original-lines=6792-6792 hash=dc9ede9e7307d1af
+# split-source: order=665 original-lines=6795-6795 hash=dc9ede9e7307d1af
 UI_STYLE_CHOICES = ("trad", "neo")
 
-# split-source: order=666 original-lines=6793-6793 hash=dbd27ce417571ffc
+# split-source: order=666 original-lines=6796-6796 hash=dbd27ce417571ffc
 UI_STYLE_LABELS = {"trad": "Trad", "neo": "Neo"}
 
-# split-source: order=667 original-lines=6794-6794 hash=cb93c5950fa7210f
+# split-source: order=667 original-lines=6797-6797 hash=cb93c5950fa7210f
 DEFAULT_UI_STYLE = "neo"
 
-# split-source: order=668 original-lines=6795-6795 hash=b1030d04dc08f944
+# split-source: order=668 original-lines=6798-6798 hash=b1030d04dc08f944
 DEFAULT_WEB_UI_DIR = "./web_UI"
 
-# split-source: order=669 original-lines=6796-6796 hash=4a3fba045723e573
+# split-source: order=669 original-lines=6799-6799 hash=4a3fba045723e573
 DEFAULT_WEB_UI_CONFIG = "web_ui.config.json"
 
-# split-source: order=670 original-lines=6797-6804 hash=fb9aef9aca2379fb
+# split-source: order=670 original-lines=6800-6807 hash=fb9aef9aca2379fb
 WEB_UI_REQUIRED_FILES = (
     "index.html",
     "style.css",
@@ -2460,30 +2461,30 @@ WEB_UI_REQUIRED_FILES = (
     "skills-extra.css",
 )
 
-# split-source: order=671 original-lines=6805-6807 hash=6fc94026b1ee9b57
+# split-source: order=671 original-lines=6808-6810 hash=6fc94026b1ee9b57
 # The IDE page is exported under ide/ and, when present in an external
 # WebUI folder, overrides the built-in IDE assets file by file.
 WEB_UI_IDE_FILES = ("ide/index.html", "ide/ide.css", "ide/ide.js")
 
-# split-source: order=672 original-lines=6808-6808 hash=90b161fb0955ac48
+# split-source: order=672 original-lines=6811-6811 hash=90b161fb0955ac48
 WEB_UI_OPTIONAL_FILES = ("app.ts",) + WEB_UI_IDE_FILES
 
-# split-source: order=673 original-lines=6809-6809 hash=befed59b02d78cf5
+# split-source: order=673 original-lines=6812-6812 hash=befed59b02d78cf5
 WEB_UI_SHELL_VERSION = "agent-v2"
 
-# split-source: order=674 original-lines=6810-6810 hash=61c7d5e64bd83e40
+# split-source: order=674 original-lines=6813-6813 hash=61c7d5e64bd83e40
 WEB_UI_EXPORT_FORMAT_VERSION = 2
 
-# split-source: order=675 original-lines=6811-6811 hash=6ee4b94357784747
+# split-source: order=675 original-lines=6814-6814 hash=6ee4b94357784747
 WEB_UI_EXPORT_MANIFEST = "web_ui.manifest.json"
 
-# split-source: order=676 original-lines=6812-6812 hash=9f2d26b72f0c9346
+# split-source: order=676 original-lines=6815-6815 hash=9f2d26b72f0c9346
 WEB_UI_EXPORT_BACKUP_DIR = ".export_backups"
 
-# split-source: order=677 original-lines=6813-6813 hash=cf6ccd8ac620590e
+# split-source: order=677 original-lines=6816-6816 hash=cf6ccd8ac620590e
 WEB_UI_APPLICATION_CONTRACT_VERSION = "clouds-coder-app-store-v1"
 
-# split-source: order=678 original-lines=6814-6833 hash=a3b947a92b4eb2c3
+# split-source: order=678 original-lines=6817-6836 hash=a3b947a92b4eb2c3
 WEB_UI_APPLICATION_FEATURE_MARKERS = {
     "index.html": (
         WEB_UI_APPLICATION_CONTRACT_VERSION,
@@ -2505,7 +2506,7 @@ WEB_UI_APPLICATION_FEATURE_MARKERS = {
     ),
 }
 
-# split-source: order=679 original-lines=6834-6848 hash=dab39255895e6b68
+# split-source: order=679 original-lines=6837-6851 hash=dab39255895e6b68
 
 IMAGE_EXTS = {
     ".png",
@@ -2522,13 +2523,13 @@ IMAGE_EXTS = {
     ".heif",
 }
 
-# split-source: order=680 original-lines=6849-6849 hash=50f97bb2cb31f385
+# split-source: order=680 original-lines=6852-6852 hash=50f97bb2cb31f385
 IMAGE_FORMATS_NEED_CONVERSION = {".svg", ".heic", ".heif", ".tiff", ".tif", ".bmp", ".avif"}
 
-# split-source: order=681 original-lines=6850-6850 hash=0199bc7436bec2a9
+# split-source: order=681 original-lines=6853-6853 hash=0199bc7436bec2a9
 IMAGE_SAFE_FORMATS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 
-# split-source: order=682 original-lines=6851-6861 hash=d67da696eb22f8c0
+# split-source: order=682 original-lines=6854-6864 hash=d67da696eb22f8c0
 AUDIO_EXTS = {
     ".mp3",
     ".wav",
@@ -2541,7 +2542,7 @@ AUDIO_EXTS = {
     ".webm",
 }
 
-# split-source: order=683 original-lines=6862-6872 hash=490ac44f36c5e1a4
+# split-source: order=683 original-lines=6865-6875 hash=490ac44f36c5e1a4
 VIDEO_EXTS = {
     ".mp4",
     ".mov",
@@ -2554,37 +2555,37 @@ VIDEO_EXTS = {
     ".3gp",
 }
 
-# split-source: order=684 original-lines=6873-6873 hash=292b975e52f43a3a
+# split-source: order=684 original-lines=6876-6876 hash=292b975e52f43a3a
 CODE_PREVIEW_STAGE_MAX_BYTES = 8_000_000
 
-# split-source: order=685 original-lines=6874-6874 hash=074cfa8accb5b674
+# split-source: order=685 original-lines=6877-6877 hash=074cfa8accb5b674
 CODE_PREVIEW_STAGE_MAX_ROWS = 25_000
 
-# split-source: order=686 original-lines=6875-6875 hash=fa3aa35b382a2e68
+# split-source: order=686 original-lines=6878-6878 hash=fa3aa35b382a2e68
 CODE_PREVIEW_STAGE_MAX_PER_FILE = 120
 
-# split-source: order=687 original-lines=6876-6876 hash=8fdb6a62a5acf119
+# split-source: order=687 original-lines=6879-6879 hash=8fdb6a62a5acf119
 CODE_PREVIEW_STAGE_MAX_TOTAL = 1200
 
-# split-source: order=688 original-lines=6877-6877 hash=88c38ed6f5c90f64
+# split-source: order=688 original-lines=6880-6880 hash=88c38ed6f5c90f64
 CODE_PREVIEW_DIFF_CONTEXT_LINES = 4
 
-# split-source: order=689 original-lines=6878-6878 hash=11a25a1863472126
+# split-source: order=689 original-lines=6881-6881 hash=11a25a1863472126
 CODE_PREVIEW_DIFF_MERGE_GAP = 10
 
-# split-source: order=690 original-lines=6879-6879 hash=a7169db36c59569e
+# split-source: order=690 original-lines=6882-6882 hash=a7169db36c59569e
 PREVIEW_DOWNLOAD_MAX_FILES = 500
 
-# split-source: order=691 original-lines=6880-6880 hash=d982e61e9945f820
+# split-source: order=691 original-lines=6883-6883 hash=d982e61e9945f820
 PREVIEW_DOWNLOAD_MAX_BYTES = 80_000_000
 
-# split-source: order=692 original-lines=6881-6881 hash=e1dafc3de8604e1a
+# split-source: order=692 original-lines=6884-6884 hash=e1dafc3de8604e1a
 FILES_TREE_DEFAULT_MAX_NODES = 420
 
-# split-source: order=693 original-lines=6882-6882 hash=240c54367061637b
+# split-source: order=693 original-lines=6885-6885 hash=240c54367061637b
 FILES_TREE_DEFAULT_MAX_DEPTH = 5
 
-# split-source: order=694 original-lines=6883-6891 hash=24ed387fdafed007
+# split-source: order=694 original-lines=6886-6894 hash=24ed387fdafed007
 FILES_TREE_SKIP_DIRS = {
     ".git", ".hg", ".svn", ".idea", ".vscode", ".vs",
     ".next", ".nuxt", ".svelte-kit", ".angular", ".expo",
@@ -2595,105 +2596,105 @@ FILES_TREE_SKIP_DIRS = {
     "dist", "build", "target", "coverage", "out", "bin", "obj",
 }
 
-# split-source: order=695 original-lines=6892-6894 hash=db0ff16d8c3fe7f4
+# split-source: order=695 original-lines=6895-6897 hash=db0ff16d8c3fe7f4
 FILES_TREE_SKIP_REL_DIRS = {
     ".clouds_coder/long_output",
 }
 
-# split-source: order=696 original-lines=6895-6895 hash=0700ed49990e5f14
+# split-source: order=696 original-lines=6898-6898 hash=0700ed49990e5f14
 IDE_FILE_MAX_BYTES = 12 * 1024 * 1024
 
-# split-source: order=697 original-lines=6896-6896 hash=feb3a86ec351163b
+# split-source: order=697 original-lines=6899-6899 hash=feb3a86ec351163b
 IDE_UPLOAD_MAX_BYTES = 32 * 1024 * 1024
 
-# split-source: order=698 original-lines=6897-6897 hash=35098ebc5b9c1a6a
+# split-source: order=698 original-lines=6900-6900 hash=35098ebc5b9c1a6a
 IDE_UPLOAD_TOTAL_MAX_BYTES = 220 * 1024 * 1024
 
-# split-source: order=699 original-lines=6898-6898 hash=b0e6f665c4ca5b4f
+# split-source: order=699 original-lines=6901-6901 hash=b0e6f665c4ca5b4f
 IDE_UPLOAD_MAX_ITEMS = 1200
 
-# split-source: order=700 original-lines=6899-6899 hash=167cd0b104b6d2bf
+# split-source: order=700 original-lines=6902-6902 hash=167cd0b104b6d2bf
 IDE_UPLOAD_CHUNK_MAX_BYTES = 768 * 1024
 
-# split-source: order=701 original-lines=6900-6900 hash=b51f1fa8d4eff024
+# split-source: order=701 original-lines=6903-6903 hash=b51f1fa8d4eff024
 IDE_UPLOAD_STREAM_MAX_BYTES = 4 * 1024 * 1024 * 1024
 
-# split-source: order=702 original-lines=6901-6901 hash=57b6079d828d62a1
+# split-source: order=702 original-lines=6904-6904 hash=57b6079d828d62a1
 IDE_TEXT_PREVIEW_MAX_BYTES = 2 * 1024 * 1024
 
-# split-source: order=703 original-lines=6902-6902 hash=186a5492c9d405bc
+# split-source: order=703 original-lines=6905-6905 hash=186a5492c9d405bc
 IDE_MARKDOWN_PREVIEW_MAX_LINES = 4000
 
-# split-source: order=704 original-lines=6903-6903 hash=2a2bf9e6ad207b04
+# split-source: order=704 original-lines=6906-6906 hash=2a2bf9e6ad207b04
 IDE_IMAGE_PREVIEW_MAX_EDGE = 4096
 
-# split-source: order=705 original-lines=6904-6904 hash=15bc6662a2934101
+# split-source: order=705 original-lines=6907-6907 hash=15bc6662a2934101
 IDE_IMAGE_PREVIEW_MAX_PIXELS = 24_000_000
 
-# split-source: order=706 original-lines=6905-6905 hash=494e4f64c5d7f123
+# split-source: order=706 original-lines=6908-6908 hash=494e4f64c5d7f123
 IDE_IMAGE_PREVIEW_SOURCE_MAX_PIXELS = 180_000_000
 
-# split-source: order=707 original-lines=6906-6906 hash=4601fe8fb92c28f2
+# split-source: order=707 original-lines=6909-6909 hash=4601fe8fb92c28f2
 IDE_VECTOR_PREVIEW_MAX_BYTES = 16 * 1024 * 1024
 
-# split-source: order=708 original-lines=6907-6907 hash=51496ca73db8c1c8
+# split-source: order=708 original-lines=6910-6910 hash=51496ca73db8c1c8
 IDE_TABLE_PREVIEW_SOURCE_MAX_BYTES = 4 * 1024 * 1024
 
-# split-source: order=709 original-lines=6908-6908 hash=927ce2ce0bf37764
+# split-source: order=709 original-lines=6911-6911 hash=927ce2ce0bf37764
 IDE_TABLE_PREVIEW_CELL_MAX_CHARS = 2000
 
-# split-source: order=710 original-lines=6909-6909 hash=9d884ddf5da82c31
+# split-source: order=710 original-lines=6912-6912 hash=9d884ddf5da82c31
 IDE_TABLE_PREVIEW_TOTAL_CHARS = 2_000_000
 
-# split-source: order=711 original-lines=6910-6910 hash=1e5be5a8419a8bef
+# split-source: order=711 original-lines=6913-6913 hash=1e5be5a8419a8bef
 IDE_OFFICE_PREVIEW_MAX_ENTRIES = 20_000
 
-# split-source: order=712 original-lines=6911-6911 hash=104a2545fc3fbc6b
+# split-source: order=712 original-lines=6914-6914 hash=104a2545fc3fbc6b
 IDE_OFFICE_PREVIEW_MAX_EXPANDED_BYTES = 256 * 1024 * 1024
 
-# split-source: order=713 original-lines=6912-6912 hash=98b123e3ef709833
+# split-source: order=713 original-lines=6915-6915 hash=98b123e3ef709833
 IDE_OFFICE_PREVIEW_MAX_ENTRY_BYTES = 96 * 1024 * 1024
 
-# split-source: order=714 original-lines=6913-6913 hash=93d43f8be3af0f7c
+# split-source: order=714 original-lines=6916-6916 hash=93d43f8be3af0f7c
 IDE_COMMAND_TIMEOUT_DEFAULT = 120
 
-# split-source: order=715 original-lines=6914-6914 hash=cd7cfb66322e77a9
+# split-source: order=715 original-lines=6917-6917 hash=cd7cfb66322e77a9
 IDE_TREE_DEFAULT_MAX_NODES = 800
 
-# split-source: order=716 original-lines=6915-6915 hash=2673293f7c17f5ad
+# split-source: order=716 original-lines=6918-6918 hash=2673293f7c17f5ad
 IDE_TREE_MAX_NODES = 5000
 
-# split-source: order=717 original-lines=6916-6916 hash=77d6ca3fd55aa434
+# split-source: order=717 original-lines=6919-6919 hash=77d6ca3fd55aa434
 IDE_SEARCH_MAX_RESULTS = 2000
 
-# split-source: order=718 original-lines=6917-6917 hash=2019e5b5354d60a8
+# split-source: order=718 original-lines=6920-6920 hash=2019e5b5354d60a8
 IDE_SEARCH_MAX_FILE_BYTES = 2 * 1024 * 1024
 
-# split-source: order=719 original-lines=6918-6918 hash=266197634cbc6bc7
+# split-source: order=719 original-lines=6921-6921 hash=266197634cbc6bc7
 IDE_TERMINAL_SCROLLBACK_BYTES = 2 * 1024 * 1024
 
-# split-source: order=720 original-lines=6919-6919 hash=4aec6d90d3f20384
+# split-source: order=720 original-lines=6922-6922 hash=4aec6d90d3f20384
 IDE_TERMINAL_IDLE_SECONDS = 4 * 60 * 60
 
-# split-source: order=721 original-lines=6920-6920 hash=3cf2f0b1f88350d4
+# split-source: order=721 original-lines=6923-6923 hash=3cf2f0b1f88350d4
 IDE_DEBUG_ADAPTER_START_ATTEMPTS = 3
 
-# split-source: order=722 original-lines=6921-6921 hash=dda1bcf5808752a3
+# split-source: order=722 original-lines=6924-6924 hash=dda1bcf5808752a3
 IDE_DEBUG_ADAPTER_START_TIMEOUT_SECONDS = 5.0
 
-# split-source: order=723 original-lines=6922-6922 hash=4055141fc7b1ff78
+# split-source: order=723 original-lines=6925-6925 hash=4055141fc7b1ff78
 IDE_VSIX_MAX_BYTES = 80 * 1024 * 1024
 
-# split-source: order=724 original-lines=6923-6923 hash=90e489fcef1bc95b
+# split-source: order=724 original-lines=6926-6926 hash=90e489fcef1bc95b
 IDE_VSIX_MAX_EXPANDED_BYTES = 240 * 1024 * 1024
 
-# split-source: order=725 original-lines=6924-6924 hash=f9ece5d8e20013f8
+# split-source: order=725 original-lines=6927-6927 hash=f9ece5d8e20013f8
 IDE_VSIX_MAX_FILES = 8000
 
-# split-source: order=726 original-lines=6925-6925 hash=ee1aebde989533a7
+# split-source: order=726 original-lines=6928-6928 hash=ee1aebde989533a7
 IDE_VSIX_MAX_FILE_BYTES = 40 * 1024 * 1024
 
-# split-source: order=727 original-lines=6926-6934 hash=f30ba8c32f49cc03
+# split-source: order=727 original-lines=6929-6937 hash=f30ba8c32f49cc03
 IDE_TREE_SKIP_DIRS = {
     ".git", ".hg", ".svn",
     ".next", ".nuxt", ".svelte-kit", ".angular", ".expo",
@@ -2704,31 +2705,31 @@ IDE_TREE_SKIP_DIRS = {
     "dist", "build", "target", "coverage", "out", "bin", "obj",
 }
 
-# split-source: order=728 original-lines=6935-6935 hash=1765acbe875af029
+# split-source: order=728 original-lines=6938-6938 hash=1765acbe875af029
 RENDER_FRAME_MAX_B64_CHARS = 2_200_000
 
-# split-source: order=729 original-lines=6936-6936 hash=da616551c4bfaa9d
+# split-source: order=729 original-lines=6939-6939 hash=da616551c4bfaa9d
 RENDER_FRAME_MAX_POINTS = 12_000
 
-# split-source: order=730 original-lines=6937-6937 hash=38f30b78946cc962
+# split-source: order=730 original-lines=6940-6940 hash=38f30b78946cc962
 RENDER_FRAME_MAX_LINES = 2_000
 
-# split-source: order=731 original-lines=6938-6938 hash=5f06bf5a6364bc86
+# split-source: order=731 original-lines=6941-6941 hash=5f06bf5a6364bc86
 RENDER_FRAME_MAX_LINE_POINTS = 800
 
-# split-source: order=732 original-lines=6939-6939 hash=932378e266444a69
+# split-source: order=732 original-lines=6942-6942 hash=932378e266444a69
 RENDER_FRAME_ACTIVITY_INTERVAL_SECONDS = 1.2
 
-# split-source: order=733 original-lines=6940-6940 hash=12037c5b5f37f61a
+# split-source: order=733 original-lines=6943-6943 hash=12037c5b5f37f61a
 RAW_TOOLCALL_TEXT_FILTER_THRESHOLD = 3_500
 
-# split-source: order=734 original-lines=6941-6941 hash=e7670e694a0ccbbe
+# split-source: order=734 original-lines=6944-6944 hash=e7670e694a0ccbbe
 ASSISTANT_TEXT_PERSIST_MAX_CHARS = 14_000
 
-# split-source: order=735 original-lines=6942-6942 hash=e36da78fa99dafef
+# split-source: order=735 original-lines=6945-6945 hash=e36da78fa99dafef
 ASSISTANT_MESSAGE_EVENT_MAX_CHARS = 4_000
 
-# split-source: order=736 original-lines=6943-7070 hash=ed2fa4ba6cc2c1fe
+# split-source: order=736 original-lines=6946-7073 hash=ed2fa4ba6cc2c1fe
 CODE_PREVIEW_EXTS = {
     ".html",
     ".htm",
@@ -2858,7 +2859,7 @@ CODE_PREVIEW_EXTS = {
     ".awk", ".sed", ".sparql", ".rq", ".ddl", ".dml", ".psql", ".pgsql",
 }
 
-# split-source: order=737 original-lines=7071-7122 hash=92f5041428cb9858
+# split-source: order=737 original-lines=7074-7125 hash=92f5041428cb9858
 CODE_PREVIEW_FILENAMES = {
     "dockerfile",
     "containerfile",
@@ -2912,7 +2913,7 @@ CODE_PREVIEW_FILENAMES = {
     "changelog",
 }
 
-# split-source: order=738 original-lines=7123-7130 hash=79e3361553eb2e89
+# split-source: order=738 original-lines=7126-7133 hash=79e3361553eb2e89
 MEDIA_CAPABILITY_KEYS = {
     "input_image",
     "input_audio",
@@ -2922,7 +2923,7 @@ MEDIA_CAPABILITY_KEYS = {
     "output_video",
 }
 
-# split-source: order=742 original-lines=7183-7509 hash=aafa6e4f2233e391
+# split-source: order=742 original-lines=7186-7512 hash=aafa6e4f2233e391
 
 OFFLINE_JS_LIB_CATALOG: list[dict[str, object]] = [
     {
@@ -3251,16 +3252,16 @@ OFFLINE_JS_LIB_CATALOG: list[dict[str, object]] = [
     },
 ]
 
-# split-source: order=743 original-lines=7510-7510 hash=a3dde32b74501c9b
+# split-source: order=743 original-lines=7513-7513 hash=a3dde32b74501c9b
 OFFLINE_JS_ASSET_LOCK = threading.RLock()
 
-# split-source: order=744 original-lines=7511-7511 hash=12eae3e20bb41a04
+# split-source: order=744 original-lines=7514-7514 hash=12eae3e20bb41a04
 OFFLINE_JS_LIB_INDEX_FILE = "index.json"
 
-# split-source: order=745 original-lines=7512-7512 hash=48655aedbd13d83e
+# split-source: order=745 original-lines=7515-7515 hash=48655aedbd13d83e
 OFFLINE_JS_LIB_README_FILE = "README.md"
 
-# split-source: order=763 original-lines=7832-7903 hash=6efa3f69661023a6
+# split-source: order=763 original-lines=7835-7906 hash=6efa3f69661023a6
 
 
 BACKEND_I18N = {
@@ -3334,7 +3335,7 @@ BACKEND_I18N = {
     },
 }
 
-# split-source: order=764 original-lines=7904-8005 hash=631d6b47a0142952
+# split-source: order=764 original-lines=7907-8008 hash=631d6b47a0142952
 
 BACKEND_I18N["en"].update(
     {
@@ -3438,7 +3439,7 @@ BACKEND_I18N["en"].update(
     }
 )
 
-# split-source: order=765 original-lines=8006-8106 hash=79fb9183a1020aab
+# split-source: order=765 original-lines=8009-8109 hash=79fb9183a1020aab
 BACKEND_I18N["zh-CN"].update(
     {
         "todo_node_suffix": " | 当前节点：{topic}",
@@ -3541,7 +3542,7 @@ BACKEND_I18N["zh-CN"].update(
     }
 )
 
-# split-source: order=766 original-lines=8107-8207 hash=1458acc84f0a0121
+# split-source: order=766 original-lines=8110-8210 hash=1458acc84f0a0121
 BACKEND_I18N["zh-TW"].update(
     {
         "todo_node_suffix": " | 目前節點：{topic}",
@@ -3644,7 +3645,7 @@ BACKEND_I18N["zh-TW"].update(
     }
 )
 
-# split-source: order=767 original-lines=8208-8308 hash=0d6cf08d04dddf7b
+# split-source: order=767 original-lines=8211-8311 hash=0d6cf08d04dddf7b
 BACKEND_I18N["ja"].update(
     {
         "todo_node_suffix": " | 現在のノード: {topic}",
@@ -3747,7 +3748,7 @@ BACKEND_I18N["ja"].update(
     }
 )
 
-# split-source: order=1027 original-lines=15578-15583 hash=fbabf1b8f846d6aa
+# split-source: order=1027 original-lines=15581-15586 hash=fbabf1b8f846d6aa
 
 
 MODEL_RUNTIME_SETTING_KEYS = {
@@ -3755,41 +3756,41 @@ MODEL_RUNTIME_SETTING_KEYS = {
     "reasoning_supported", "reasoning_style", "temperature", "request_timeout",
 }
 
-# split-source: order=1048 original-lines=17287-17289 hash=5bc39b77a9b81db6
+# split-source: order=1048 original-lines=17290-17292 hash=5bc39b77a9b81db6
 
 
 LIQUID_KERNEL_STARTUP_POLICIES = ("inherit", "inject")
 
-# split-source: order=1049 original-lines=17290-17290 hash=849990d82af05f45
+# split-source: order=1049 original-lines=17293-17293 hash=849990d82af05f45
 LIQUID_KERNEL_BOOTSTRAP_STATE_FILENAME = "liquid_kernel_bootstrap.json"
 
-# split-source: order=1081 original-lines=19258-19260 hash=fe64e14cf82a6abb
+# split-source: order=1081 original-lines=19261-19263 hash=fe64e14cf82a6abb
 
 
 TABULAR_PREVIEW_EXTS = {".csv", ".tsv"}
 
-# split-source: order=1082 original-lines=19261-19261 hash=43ed1e050832d382
+# split-source: order=1082 original-lines=19264-19264 hash=43ed1e050832d382
 EXCEL_PREVIEW_EXTS = {".xlsx", ".xls", ".xlsm"}
 
-# split-source: order=1083 original-lines=19262-19262 hash=41505360f13ba6a7
+# split-source: order=1083 original-lines=19265-19265 hash=41505360f13ba6a7
 PRESENTATION_PREVIEW_EXTS = {".pptx", ".ppt", ".pptm"}
 
-# split-source: order=1084 original-lines=19263-19263 hash=8d36725f2e52a335
+# split-source: order=1084 original-lines=19266-19266 hash=8d36725f2e52a335
 DOCUMENT_PREVIEW_EXTS = {".docx", ".doc", ".docm"}
 
-# split-source: order=1165 original-lines=28776-28780 hash=53ebd7ad55dca66a
+# split-source: order=1165 original-lines=28787-28791 hash=53ebd7ad55dca66a
 
 
 # Wake-up order for blocking model requests inside one session.  Lower rank is
 # served first; requests of the same class are served first-come first-served.
 SESSION_LLM_PRIORITY_RANKS = {"main": 0, "subagent": 1, "teammate": 2, "app": 3}
 
-# split-source: order=1171 original-lines=28790-28792 hash=689be4298903a045
+# split-source: order=1171 original-lines=28801-28803 hash=689be4298903a045
 # Largest proposed tree the deterministic revision fallback may approve; it
 # matches TodoManager's hard 40-row cap.
 TODO_REVISION_FALLBACK_MAX_ROWS = 40
 
-# split-source: order=1186 original-lines=32106-32128 hash=61d98fd7bb2264eb
+# split-source: order=1186 original-lines=32136-32158 hash=61d98fd7bb2264eb
 
 
 # ``bash`` is intentionally classified by the caller, rather than only by
@@ -3814,7 +3815,7 @@ BASH_OPERATION_CODES = (
     "network",
 )
 
-# split-source: order=1187 original-lines=32129-32140 hash=7882b530c20d9285
+# split-source: order=1187 original-lines=32159-32170 hash=7882b530c20d9285
 BASH_OBSERVATION_OPERATION_CODES = frozenset(
     {
         "text_read",
@@ -3828,7 +3829,7 @@ BASH_OBSERVATION_OPERATION_CODES = frozenset(
     }
 )
 
-# split-source: order=1188 original-lines=32141-32167 hash=b59e17447437f521
+# split-source: order=1188 original-lines=32171-32197 hash=b59e17447437f521
 BASH_OPERATION_ALIASES = {
     "read": "text_read",
     "file_read": "text_read",
@@ -3857,7 +3858,7 @@ BASH_OPERATION_ALIASES = {
     "command": "execute",
 }
 
-# split-source: order=1340 original-lines=127679-127696 hash=58c9260037425107
+# split-source: order=1340 original-lines=128239-128256 hash=58c9260037425107
 
 # ============================================================================
 # Architecture / 架构 / アーキテクチャ
@@ -3877,37 +3878,37 @@ BASH_OPERATION_ALIASES = {
 
 STUDIO_DEVICE_COOKIE = "cc_studio_device"
 
-# split-source: order=1341 original-lines=127697-127697 hash=96e8c851e2302159
+# split-source: order=1341 original-lines=128257-128257 hash=96e8c851e2302159
 STUDIO_SESSION_COOKIE = "cc_studio_session"
 
-# split-source: order=1342 original-lines=127698-127698 hash=d6411ff144d2b2e9
+# split-source: order=1342 original-lines=128258-128258 hash=d6411ff144d2b2e9
 STUDIO_DEVICE_TTL = 180 * 24 * 60 * 60
 
-# split-source: order=1343 original-lines=127699-127699 hash=955afcde4cb400ac
+# split-source: order=1343 original-lines=128259-128259 hash=955afcde4cb400ac
 STUDIO_SESSION_TTL = 24 * 60 * 60
 
-# split-source: order=1344 original-lines=127700-127700 hash=569c087422548fbf
+# split-source: order=1344 original-lines=128260-128260 hash=569c087422548fbf
 STUDIO_MAX_FILE_BYTES = 10 * 1024 * 1024
 
-# split-source: order=1345 original-lines=127701-127701 hash=a9fdb060d056c458
+# split-source: order=1345 original-lines=128261-128261 hash=a9fdb060d056c458
 STUDIO_MAX_PROJECT_BYTES = 50 * 1024 * 1024
 
-# split-source: order=1346 original-lines=127702-127702 hash=349eab79a6a7f9a7
+# split-source: order=1346 original-lines=128262-128262 hash=349eab79a6a7f9a7
 STUDIO_MAX_FILES = 256
 
-# split-source: order=1347 original-lines=127703-127703 hash=1f1795a6e43689f3
+# split-source: order=1347 original-lines=128263-128263 hash=1f1795a6e43689f3
 STUDIO_MAX_JOB_SECONDS = 15 * 60
 
-# split-source: order=1353 original-lines=129602-129604 hash=65b7ebdbe469025a
+# split-source: order=1353 original-lines=130162-130164 hash=65b7ebdbe469025a
 
 
 STUDIO_INDEX_HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skills Studio 2.0</title><!--cc-favicon:skills-studio--><link rel="stylesheet" href="/assets/studio.css"></head><body><div class="studio"><header><div><span class="eyebrow">CLOUDS CODER</span><h1><!--cc-logo:skills-studio:header:34-->Skills Studio <em>2.0</em></h1><p>Design private, testable Skill packages. Nothing reaches global agents before approval.</p></div><button id="newProject">New project</button></header><main><aside><div class="side-title">Projects</div><div id="projects"></div></aside><section class="workspace"><div id="empty" class="empty"><h2>Start a private Skill draft</h2><p>Create a project to design requirements, files, workflow and evaluations.</p><button id="emptyNew">Create project</button></div><div id="editor" class="hidden"><div class="project-head"><div><h2 id="projectTitle"></h2><div id="projectMeta" class="meta"></div></div><div class="actions"><button data-action="validate">Validate</button><button data-action="evaluate">Evaluate</button><button data-action="submit" class="primary">Request review</button></div></div><nav class="tabs"><button class="active" data-tab="brief">Brief</button><button data-tab="design">Design</button><button data-tab="files">Files</button><button data-tab="workflow">Workflow</button><button data-tab="evaluation">Evaluation</button></nav><div id="tabContent"></div></div></section><aside class="copilot"><div class="side-title">Copilot</div><p class="muted">Choose stepwise interview or one-click generation. Candidate patches stay private until you accept them.</p><textarea id="copilotInput" placeholder="Describe the skill goal, examples, constraints and references…"></textarea><div class="mode"><button data-mode="stepwise" class="selected">Stepwise</button><button data-mode="one_click">One-click</button></div><button id="copilotRun" class="primary wide">Generate private candidate</button><pre id="copilotStatus" class="status"></pre></aside></main></div><script src="/assets/js_lib/monaco/min/vs/loader.js"></script><script src="/assets/studio.js"></script></body></html>'''
 
-# split-source: order=1354 original-lines=129605-129605 hash=81433fb7b334a0f9
+# split-source: order=1354 original-lines=130165-130165 hash=81433fb7b334a0f9
 STUDIO_INDEX_HTML = embed_service_logos(STUDIO_INDEX_HTML)
 
-# split-source: order=1355 original-lines=129606-129606 hash=137cd6b231bb7b23
+# split-source: order=1355 original-lines=130166-130166 hash=137cd6b231bb7b23
 STUDIO_CSS = r'''*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#182538;font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.studio{min-height:100vh}header{height:90px;background:#0d1b2a;color:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between}h1{margin:2px 0;font-size:25px}h1 em{font-style:normal;color:#64d6ff}.eyebrow{font-size:10px;letter-spacing:.18em;color:#8ba8c4}header p{margin:2px 0;color:#a9bdcf}button{border:1px solid #ccd8e5;background:#fff;color:#29415d;border-radius:8px;padding:8px 13px;cursor:pointer;font-weight:600}button:hover{border-color:#6aa8db}button.primary{background:#1668c7;border-color:#1668c7;color:#fff}button.wide{width:100%;margin-top:10px}.studio main{height:calc(100vh - 90px);display:grid;grid-template-columns:230px minmax(420px,1fr) 310px}.studio aside{background:#fff;border-right:1px solid #dce5ee;padding:16px;overflow:auto}.studio .copilot{border-left:1px solid #dce5ee;border-right:0;background:#fbfdff}.side-title{font-weight:800;color:#526a83;margin-bottom:12px}.project-item{padding:10px;border:1px solid transparent;border-radius:9px;margin-bottom:6px;cursor:pointer}.project-item:hover,.project-item.active{background:#eef6ff;border-color:#b7d7f5}.project-item small,.meta,.muted{color:#70859a;font-size:12px}.workspace{padding:24px;overflow:auto}.empty{max-width:520px;margin:12vh auto;text-align:center}.hidden{display:none!important}.project-head{display:flex;justify-content:space-between;gap:18px;align-items:start;border-bottom:1px solid #dce5ee;padding-bottom:15px}.project-head h2{margin:0}.actions{display:flex;gap:7px}.tabs{display:flex;gap:2px;margin:14px 0;border-bottom:1px solid #dce5ee}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent}.tabs button.active{color:#1668c7;border-bottom-color:#1668c7}.panel{background:#fff;border:1px solid #dce5ee;border-radius:12px;padding:18px;margin-bottom:12px}.file-row{display:flex;justify-content:space-between;width:100%;padding:9px;border:0;border-bottom:1px solid #edf1f5;border-radius:0;text-align:left}.file-row code{color:#1668c7}.file-workbench{display:grid;grid-template-columns:minmax(180px,28%) 1fr;gap:12px;min-height:460px}.file-tools{height:38px;display:flex;justify-content:space-between;align-items:center;color:#60768c}.monaco-host,.file-fallback{height:410px;width:100%;border:1px solid #d5e0ea}.file-fallback{display:none;min-height:410px;border-radius:0}textarea{width:100%;min-height:160px;border:1px solid #cbd8e5;border-radius:9px;padding:10px;font:13px/1.5 ui-monospace,monospace;resize:vertical}.mode{display:flex;gap:6px;margin-top:10px}.mode button{flex:1}.mode button.selected{background:#e7f2ff;border-color:#79b4ea;color:#075da9}.status{min-height:140px;white-space:pre-wrap;background:#0e1c2a;color:#bee4ff;border-radius:9px;padding:10px;font-size:11px}@media(max-width:1000px){.studio main{grid-template-columns:190px minmax(300px,1fr)}.copilot{position:fixed;right:0;top:90px;bottom:0;width:300px;box-shadow:-10px 0 30px #9eacbb;display:none}.copilot.open{display:block}}@media(max-width:700px){header{padding:12px 16px;height:auto}.studio main{height:auto;min-height:calc(100vh - 76px);grid-template-columns:1fr}.studio main>aside:first-child{display:none}.workspace{padding:14px}.actions{flex-wrap:wrap}.project-head{display:block}.actions{margin-top:10px}.file-workbench{grid-template-columns:1fr}.monaco-host,.file-fallback{height:330px;min-height:330px}}h1 .cc-service-logo{vertical-align:-7px;margin-right:12px;border-radius:9px}'''
 
-# split-source: order=1356 original-lines=129607-129607 hash=ca9a737435a250bf
+# split-source: order=1356 original-lines=130167-130167 hash=ca9a737435a250bf
 STUDIO_JS = r'''const S={csrf:'',device:'',session:'',projects:[],project:null,mode:'stepwise',tab:'brief',job:null,monaco:null,editor:null,model:null};const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));async function api(path,opt={}){const h=new Headers(opt.headers||{});if(opt.body&&!h.has('Content-Type'))h.set('Content-Type','application/json');if(opt.method&&opt.method!=='GET')h.set('X-CSRF-Token',S.csrf);const r=await fetch(path,{credentials:'same-origin',cache:'no-store',...opt,headers:h});const b=await r.json();if(!r.ok)throw Error(b.error||`HTTP ${r.status}`);return b}async function boot(){const b=await api('/api/skillslab/v2/bootstrap');S.csrf=b.csrf_token;S.projects=b.projects||[];renderProjects();if(S.projects[0])openProject(S.projects[0].id)}function renderProjects(){const h=$('projects');h.innerHTML=S.projects.map(p=>`<div class="project-item ${S.project?.id===p.id?'active':''}" data-id="${esc(p.id)}"><strong>${esc(p.title)}</strong><br><small>${esc(p.status)} · v${p.revision}</small></div>`).join('')||'<p class="muted">No private drafts yet.</p>';h.querySelectorAll('[data-id]').forEach(x=>x.onclick=()=>openProject(x.dataset.id))}async function openProject(id){S.project=await api('/api/skillslab/v2/projects/'+encodeURIComponent(id));$('empty').classList.add('hidden');$('editor').classList.remove('hidden');$('projectTitle').textContent=S.project.title;$('projectMeta').textContent=`${S.project.status} · revision ${S.project.revision}`;renderProjects();renderTab()}function renderTab(){const c=$('tabContent');if(!S.project)return;const v=S.project.validation||{};if(S.tab==='files'){c.innerHTML=`<div class="panel"><div class="file-workbench"><div id="studioFileList">${(S.project.files||[]).map(f=>`<button class="file-row" data-file="${esc(f.path)}"><code>${esc(f.path)}</code><span>${f.size} bytes</span></button>`).join('')}</div><div><div class="file-tools"><span id="activeFile">Select a file</span><button id="saveFile" disabled>Save</button></div><div id="monacoHost" class="monaco-host"></div><textarea id="fileFallback" class="file-fallback"></textarea></div></div></div>`;c.querySelectorAll('[data-file]').forEach(x=>x.onclick=()=>openStudioFile(x.dataset.file));}else if(S.tab==='evaluation')c.innerHTML=`<div class="panel"><h3>Deterministic validation</h3><pre>${esc(JSON.stringify(v,null,2))}</pre></div>`;else c.innerHTML=`<div class="panel"><h3>${S.tab==='brief'?'Requirements brief':S.tab==='design'?'Design decisions':'Workflow view'}</h3><p>${esc(S.project.summary?.description||'Describe the target, triggers, inputs/outputs, tools, trust boundary and quality bar in Copilot.')}</p><p class="muted">Private draft only · global agents are unaffected.</p></div>`}async function initStudioEditor(value,path){const host=$('monacoHost'),fallback=$('fileFallback');if(window.require&&window.monaco){if(!S.editor){window.MonacoEnvironment={getWorker:()=>new Worker('/assets/studio-monaco-worker.js')};window.require.config({paths:{vs:'/assets/js_lib/monaco/min/vs'}});await new Promise((resolve,reject)=>window.require(['vs/editor/editor.main'],resolve,reject));S.monaco=window.monaco;S.editor=S.monaco.editor.create(host,{automaticLayout:true,minimap:{enabled:false},fontSize:13,wordWrap:'on'});}if(S.model)S.model.dispose();S.model=S.monaco.editor.createModel(value,path.endsWith('.md')?'markdown':path.endsWith('.yaml')||path.endsWith('.yml')?'yaml':'plaintext');S.editor.setModel(S.model);fallback.classList.add('hidden')}else{fallback.value=value;fallback.classList.remove('hidden')}}async function openStudioFile(path){const f=await api(`/api/skillslab/v2/projects/${S.project.id}/files/${encodeURIComponent(path)}`);S.activeFile=path;$('activeFile').textContent=path;$('saveFile').disabled=!!f.is_binary;if(!f.is_binary){await initStudioEditor(f.content,path);$('saveFile').onclick=async()=>{const content=S.editor&&S.model?S.model.getValue():$('fileFallback').value;await api(`/api/skillslab/v2/projects/${S.project.id}/files`,{method:'POST',body:JSON.stringify({path,content,expected_revision:S.project.revision})});await openProject(S.project.id)}}}async function newProject(){const title=prompt('Skill title');if(!title)return;const p=await api('/api/skillslab/v2/projects',{method:'POST',body:JSON.stringify({title})});S.projects.unshift(p);renderProjects();openProject(p.id)}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));renderTab()});document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('selected',x===b))});$('newProject').onclick=$('emptyNew').onclick=()=>newProject().catch(e=>alert(e.message));document.querySelectorAll('[data-action]').forEach(b=>b.onclick=async()=>{try{if(b.dataset.action==='validate'){$('copilotStatus').textContent=JSON.stringify(await api(`/api/skillslab/v2/projects/${S.project.id}/validate`),null,2)}else if(b.dataset.action==='evaluate'){$('copilotStatus').textContent=JSON.stringify(await api(`/api/skillslab/v2/projects/${S.project.id}/evaluations`,{method:'POST',body:JSON.stringify({expected_revision:S.project.revision})}),null,2)}else{const out=await api(`/api/skillslab/v2/projects/${S.project.id}/submissions`,{method:'POST',body:JSON.stringify({expected_revision:S.project.revision})});$('copilotStatus').textContent=JSON.stringify(out,null,2)}openProject(S.project.id)}catch(e){alert(e.message)}});$('copilotRun').onclick=async()=>{try{const out=await api(`/api/skillslab/v2/projects/${S.project.id}/copilot/jobs`,{method:'POST',body:JSON.stringify({mode:S.mode,goal:$('copilotInput').value,expected_revision:S.project.revision})});$('copilotStatus').textContent=JSON.stringify(out,null,2);setTimeout(async()=>{$('copilotStatus').textContent=JSON.stringify(await api(`/api/skillslab/v2/copilot/jobs/${out.id}`),null,2)},250)}catch(e){alert(e.message)}};boot().catch(e=>{$('copilotStatus').textContent=e.message});'''

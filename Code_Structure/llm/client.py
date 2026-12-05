@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1164 original-lines=28734-28775 hash=a96e2959358e40d8
+# split-source: order=1164 original-lines=28745-28786 hash=a96e2959358e40d8
 
 
 class OllamaError(RuntimeError):
@@ -49,7 +49,7 @@ class OllamaError(RuntimeError):
                 **({'last_http_status': causal_status, 'cause_code': 'model_rate_limited' if causal_status == 429 else 'model_http_error'}
                    if deadline and causal_status else {})}
 
-# split-source: order=1184 original-lines=29212-32091 hash=53ecce3f0ed41718
+# split-source: order=1184 original-lines=29223-32121 hash=2b9335020fe58dff
 
 
 class OllamaClient:
@@ -281,6 +281,7 @@ class OllamaClient:
         provider_snapshot: str = "",
         model_snapshot: str = "",
         label: str = "",
+        call_scope: str = "auxiliary",
     ) -> None:
         callback = getattr(self, "telemetry_callback", None)
         if not callable(callback):
@@ -305,6 +306,7 @@ class OllamaClient:
         fields = {
             **context,
             "name": call_name,
+            "llm_scope": "probe" if probe_mode else call_scope,
             "status": status,
             "duration_ms": round((time.monotonic() - started) * 1000.0, 3),
             "provider": str(provider_snapshot or self.provider or ""),
@@ -656,7 +658,7 @@ class OllamaClient:
             url,
             # Normalize the object before JSON serialization: escaping a lone
             # surrogate in JSON alone reintroduces it in the remote decoder.
-            data=json_dumps(sanitize_utf8_surrogates(payload)).encode("utf-8"),
+            data=json_dumps(sanitize_utf8_surrogates(payload), sort_keys=True).encode("utf-8"),
             headers=req_headers,
             method="POST",
         )
@@ -760,7 +762,7 @@ class OllamaClient:
             req_headers.update(headers)
         req = Request(
             url,
-            data=json_dumps(sanitize_utf8_surrogates(payload)).encode("utf-8"),
+            data=json_dumps(sanitize_utf8_surrogates(payload), sort_keys=True).encode("utf-8"),
             headers=req_headers,
             method="POST",
         )
@@ -2560,6 +2562,7 @@ class OllamaClient:
         effort: str = "",
         auxiliary: bool = False,
         no_http_retry: bool = False,
+        runtime_context: str = "",
     ) -> dict:
         provider = (self.provider or "ollama").lower()
         # Resolve provider-neutral effort into native reasoning mutations once.
@@ -2588,6 +2591,18 @@ class OllamaClient:
         if reasoning.get("think"):
             think = reasoning["think"] if isinstance(reasoning["think"], str) else True
         req_messages = self._prepare_request_messages(messages, provider, media_inputs=media_inputs)
+        if runtime_context and not probe_mode:
+            # Attach after tool-history repair and media hydration. Keep all
+            # earlier rows, and the native tool-call/result pairs, intact.
+            last = req_messages[-1] if req_messages else {}
+            content = last.get("content", "")
+            role = last.get("role")
+            if role in {"user", "tool"} and isinstance(content, str):
+                last["content"] = f"{content}\n\n{runtime_context}"
+            elif role == "user" and isinstance(content, list):
+                last["content"] = [*content, {"type": "text", "text": runtime_context}]
+            else:
+                req_messages.append({"role": "user", "content": runtime_context})
         if probe_mode:
             tools = None
             stream_thinking = False
@@ -2773,6 +2788,8 @@ class OllamaClient:
         auxiliary: bool = False,
         label: str = "",
         request_timeout: float | None = None,
+        runtime_context: str = "",
+        call_scope: str = "auxiliary",
     ) -> dict:
         """Send one model request.
 
@@ -2854,7 +2871,7 @@ class OllamaClient:
             local.strict_output_token_limit = bool(ledger and (ledger.run_limit or ledger.task_limit))
             if ledger is not None and not probe_mode:
                 from liquid_kernel.context import estimate_tokens
-                prompt_estimate = estimate_tokens({"system": system or "", "messages": compact_successful_write_history(messages),
+                prompt_estimate = estimate_tokens({"system": (system or "") + (runtime_context or ""), "messages": compact_successful_write_history(messages),
                                                    "tools": tools or [], "media_inputs": media_inputs or []})
                 context = gate.model_budget_context()
                 budget_ticket, max_tokens = ledger.reserve(prompt_estimate, max_tokens, **context)
@@ -2884,6 +2901,7 @@ class OllamaClient:
                 effort=effort,
                 auxiliary=auxiliary,
                 **({"no_http_retry": True} if todo_scope else {}),
+                **({"runtime_context": runtime_context} if runtime_context else {}),
             )
             response = sanitize_utf8_surrogates(response)
             status = "success"
@@ -2929,4 +2947,5 @@ class OllamaClient:
                     provider_snapshot=provider_snapshot,
                     model_snapshot=model_snapshot,
                     label=label,
+                    call_scope=call_scope,
                 )

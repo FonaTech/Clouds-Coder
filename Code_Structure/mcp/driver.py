@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1151 original-lines=27388-27397 hash=19ebd92811495fa7
+# split-source: order=1151 original-lines=27391-27400 hash=19ebd92811495fa7
 
 
 def mcp_normalize_name(name: object) -> str:
@@ -17,7 +17,7 @@ def mcp_normalize_name(name: object) -> str:
     """
     return MCP_NAME_RE.sub("_", str(name or "").strip())
 
-# split-source: order=1152 original-lines=27398-27482 hash=4b332b8de0a78786
+# split-source: order=1152 original-lines=27401-27485 hash=4b332b8de0a78786
 
 
 def mcp_normalize_server_configs(raw: object) -> dict[str, dict]:
@@ -104,7 +104,7 @@ def mcp_normalize_server_configs(raw: object) -> dict[str, dict]:
         }
     return out
 
-# split-source: order=1153 original-lines=27483-27502 hash=74b736e5080b3642
+# split-source: order=1153 original-lines=27486-27505 hash=74b736e5080b3642
 
 
 def mcp_extract_server_configs(config: object) -> dict[str, dict]:
@@ -126,7 +126,7 @@ def mcp_extract_server_configs(config: object) -> dict[str, dict]:
                 merged.setdefault(n, rec)
     return merged
 
-# split-source: order=1154 original-lines=27503-27513 hash=495cc820a7e8f96c
+# split-source: order=1154 original-lines=27506-27516 hash=495cc820a7e8f96c
 
 
 def _mcp_sha256_file(path: Path) -> str:
@@ -139,7 +139,7 @@ def _mcp_sha256_file(path: Path) -> str:
             digest.update(chunk)
     return digest.hexdigest()
 
-# split-source: order=1155 original-lines=27514-27531 hash=7f1b9a21dac5f0a0
+# split-source: order=1155 original-lines=27517-27534 hash=7f1b9a21dac5f0a0
 
 
 def _mcp_file_identity(path: object) -> dict:
@@ -159,7 +159,7 @@ def _mcp_file_identity(path: object) -> dict:
     except Exception:
         return {}
 
-# split-source: order=1156 original-lines=27532-27550 hash=ba25d209349997bc
+# split-source: order=1156 original-lines=27535-27553 hash=ba25d209349997bc
 
 
 def mcp_workspace_identity(workspace: object) -> dict:
@@ -180,7 +180,7 @@ def mcp_workspace_identity(workspace: object) -> dict:
     payload["id"] = hashlib.sha256(raw.encode("utf-8", errors="ignore")).hexdigest()
     return payload
 
-# split-source: order=1157 original-lines=27551-27558 hash=12e13e87ce55eda1
+# split-source: order=1157 original-lines=27554-27561 hash=12e13e87ce55eda1
 
 
 def mcp_config_file_digest(config_path: object) -> str:
@@ -190,7 +190,7 @@ def mcp_config_file_digest(config_path: object) -> str:
     except Exception:
         return ""
 
-# split-source: order=1158 original-lines=27559-27593 hash=0a6f0c485dfccbe4
+# split-source: order=1158 original-lines=27562-27596 hash=0a6f0c485dfccbe4
 
 
 def mcp_default_trust_store_path(workspace: object) -> Path:
@@ -227,7 +227,7 @@ def mcp_default_trust_store_path(workspace: object) -> Path:
         pass
     return fallback / f"{workspace_id}.json"
 
-# split-source: order=1159 original-lines=27594-27608 hash=1d696753c65c59cb
+# split-source: order=1159 original-lines=27597-27611 hash=1d696753c65c59cb
 
 
 def mcp_record_definition_fingerprint(record: dict) -> str:
@@ -244,7 +244,7 @@ def mcp_record_definition_fingerprint(record: dict) -> str:
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode("utf-8", errors="ignore")).hexdigest()
 
-# split-source: order=1160 original-lines=27609-27696 hash=eae2216527b4a4fc
+# split-source: order=1160 original-lines=27612-27699 hash=eae2216527b4a4fc
 
 
 def _mcp_effective_spawn(record: dict, workspace: object = None) -> tuple[dict, list[str], dict, str | None]:
@@ -334,7 +334,7 @@ def _mcp_effective_spawn(record: dict, workspace: object = None) -> tuple[dict, 
     argv = [resolved_command or command] + args
     return descriptor, argv, env, str(cwd_path) if raw_cwd else None
 
-# split-source: order=1161 original-lines=27697-27758 hash=40bcd20c1ebf3871
+# split-source: order=1161 original-lines=27700-27761 hash=40bcd20c1ebf3871
 
 
 class MCPWorkspaceTrustStore:
@@ -398,7 +398,7 @@ class MCPWorkspaceTrustStore:
                 self._write_unlocked(payload)
             return existed
 
-# split-source: order=1162 original-lines=27759-28114 hash=cdf8cf6e74804fc8
+# split-source: order=1162 original-lines=27762-28117 hash=cdf8cf6e74804fc8
 
 
 class MCPServerProcess:
@@ -756,7 +756,7 @@ class MCPServerProcess:
             "authorization": authorization,
         }
 
-# split-source: order=1163 original-lines=28115-28733 hash=376178e1322daff7
+# split-source: order=1163 original-lines=28118-28744 hash=0cab4fdc6a1260df
 
 
 class MCPManager:
@@ -1073,6 +1073,13 @@ class MCPManager:
                     schema = {"type": "object", "properties": {}}
                 desc = str(tool.get("description", "") or f"MCP tool {tname} on server {sname}")
                 desc = f"[MCP:{sname}] {desc}"
+                properties = schema.get("properties", {})
+                if isinstance(properties, dict):
+                    # Discovery can return equivalent objects in different key
+                    # order after reconnects. Preserve list order within schemas.
+                    properties = json.loads(json.dumps(properties, sort_keys=True))
+                else:
+                    properties = {}
                 specs.append({
                     "type": "function",
                     "function": {
@@ -1080,12 +1087,13 @@ class MCPManager:
                         "description": desc[:1024],
                         "parameters": {
                             "type": schema.get("type", "object") or "object",
-                            "properties": schema.get("properties", {}) if isinstance(schema.get("properties"), dict) else {},
-                            "required": [str(x) for x in schema.get("required", [])] if isinstance(schema.get("required"), list) else [],
+                            "properties": properties,
+                            "required": sorted(str(x) for x in schema.get("required", [])) if isinstance(schema.get("required"), list) else [],
                         },
                     },
                 })
                 route[prefixed] = (sname, tname)
+        specs.sort(key=lambda spec: spec["function"]["name"])
         with self._lock:
             self._spec_cache = specs
             self._route = route

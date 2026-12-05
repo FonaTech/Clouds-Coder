@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1056 original-lines=17632-17639 hash=7405d447cbf41aba
+# split-source: order=1056 original-lines=17635-17642 hash=7405d447cbf41aba
 
 
 class IDEAuthError(Exception):
@@ -15,7 +15,7 @@ class IDEAuthError(Exception):
         self.status = int(status or 400)
         self.retry_after = max(0, int(retry_after or 0))
 
-# split-source: order=1057 original-lines=17640-18363 hash=1a1c531f4009ac86
+# split-source: order=1057 original-lines=17643-18366 hash=1a1c531f4009ac86
 
 
 class IDEAuthStore:

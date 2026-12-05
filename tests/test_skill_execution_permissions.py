@@ -361,6 +361,53 @@ class SkillExecutionPermissionTests(unittest.TestCase):
         s._blackboard_reset_for_goal(s.runtime_authoritative_goal)
         self.assertIn('gap check 1/', s._dispatch_tool('TodoWrite', args))
 
+    def test_initial_batch_preserves_discovery_before_model_commits_todos(self):
+        s = self.active_task()
+        s.runtime_task_level = s.user_task_level_override = s.auto_task_level_ceiling = 2
+        s.l2_todo_policy = "force"
+        s.plan_mode_user_preference = "off"
+        s.messages = [{"role": "user", "content": s.runtime_authoritative_goal}]
+        (s.files_root / "assets.txt").write_text("three.module.js\n", encoding="utf-8")
+        rounds = []
+
+        def call(id, name, **args):
+            return {"id": id, "function": {"name": name, "arguments": args}}
+
+        def model_turn(messages, *, tools, context_label, **kwargs):
+            if context_label != "agent turn":
+                return {"content": "{}", "tool_calls": []}
+            rounds.append(s.single_no_plan_todo_bootstrap_state)
+            if len(rounds) == 1:
+                calls = [call("write", "write_file", path="early.txt", content="must wait"),
+                         call("look", "bash", command="command -v python3; python3 --version"),
+                         call("file", "read_file", path="assets.txt", mode="full")]
+            elif len(rounds) == 2:
+                results = {row["tool_call_id"]: row for row in messages if row.get("role") == "tool"}
+                self.assertIn("todo_initialization_required", results["write"]["content"])
+                self.assertIn("Python 3", results["look"]["content"])
+                self.assertIn("three.module.js", results["file"]["content"])
+                self.assertEqual(s.todo.snapshot(), [])
+                calls = [call("look-again", "bash", command="grep -E 'three|orbit' assets.txt")]
+            elif len(rounds) == 3:
+                self.assertEqual(s.todo.snapshot(), [])
+                self.assertIn("three.module.js", str(messages[-1].get("content", "")))
+                calls = [call("todo", "TodoWrite", items=[{"content": "Build using the inspected asset", "status": "in_progress"}],
+                              preparation=self.preparation(state="Python and three.module.js are present", basis="observed_context"))]
+            else:
+                s.cancel_requested = True
+                calls = []
+            return {"content": "", "tool_calls": calls}
+
+        with mock.patch.object(s, "_chat_with_same_model_retry", side_effect=model_turn), \
+             mock.patch.object(s, "_ensure_runtime_model_ready"), \
+             mock.patch.object(s, "_refresh_runtime_task_policy"), \
+             mock.patch.object(s, "_maybe_auto_rename_session_title"), \
+             mock.patch.object(s, "_refresh_loaded_skills_for_execution_focus"):
+            s._agent_worker()
+        self.assertEqual(rounds, ["idle", "waiting", "waiting", "completed"])
+        self.assertFalse((s.files_root / "early.txt").exists())
+        self.assertEqual([row["content"] for row in s.todo.snapshot()], ["Build using the inspected asset"])
+
     def test_unanswered_question_cannot_be_hidden_by_a_ready_boolean(self):
         s = self.active_task()
         s.pending_user_question = {'question': 'Which label should be used?'}

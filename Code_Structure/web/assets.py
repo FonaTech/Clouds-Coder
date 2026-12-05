@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1236 original-lines=102494-102876 hash=5010d47f11a1dfdc
+# split-source: order=1236 original-lines=103007-103389 hash=5010d47f11a1dfdc
 
 
 INDEX_HTML = r"""<!doctype html>
@@ -390,10 +390,10 @@ window.MathJax={
 </html>
 """
 
-# split-source: order=1237 original-lines=102877-102877 hash=1b510a3834e82b00
+# split-source: order=1237 original-lines=103390-103390 hash=1b510a3834e82b00
 INDEX_HTML = embed_service_logos(INDEX_HTML)
 
-# split-source: order=1238 original-lines=102878-103829 hash=41a5b7bb238c63ca
+# split-source: order=1238 original-lines=103391-104342 hash=41a5b7bb238c63ca
 
 APP_CSS = r""".ic::before{content:"";display:inline-block;flex:0 0 auto;width:var(--ic-size,16px);height:var(--ic-size,16px);background-color:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;vertical-align:-3px}
 .ic-plus{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
@@ -1347,7 +1347,7 @@ html[data-density="compact"] .msg-event-card{padding:8px 10px}
 html[data-density="compact"] .composer textarea{min-height:46px;padding:10px 14px 4px}
 """
 
-# split-source: order=1239 original-lines=103830-108756 hash=b7ead817f325fbcc
+# split-source: order=1239 original-lines=104343-109303 hash=97b91ca50160b724
 
 APP_JS = """/* clouds-coder-app-store-v1 */
 const S={sessions:[],sessionById:new Map(),sessionTotal:0,sessionHasMore:false,sessionNextOffset:0,sessionLoadingMore:false,sessionCatalogRevision:0,sessionSearch:'',sessionSearchTimer:0,activeId:null,snap:null,es:null,esId:'',skills:[],tools:[],providers:[],protocols:[],config:null,models:[],modelOptions:[],previewBySession:{},fileExplorerBySession:{},commandPageState:{},submissionBySession:new Map(),submissionRenderRaf:0,previewNonce:0,refreshTimer:null,refreshInFlight:false,pendingSnapshot:false,pendingFullSnapshot:false,scheduledFullSnapshot:false,sessionPollTimer:null,renderStateInFlight:false,lastRenderStatePullAt:0,lastFeedSig:'',lastBoardsSig:'',lastSessionsSig:'',lastVisibilityState:document.visibilityState||'visible',staticMode:false,frozen:false,bootRendered:false,panelHtml:{},renderSigs:Object.create(null),deferredHtml:Object.create(null),deferredHtmlTimer:0,openPopup:'',follow:{chat:true,sessionList:false,todos:false,tasks:false,activity:true,commands:true,diffs:true,catalog:true,fileExplorer:false},lastEventSeq:0,lastDeltaTs:0,deltaGapCount:0,deltaWatchdogTimer:null,deltaWatchdogStalls:0,deltaWatchdogSeq:0,deltaRenderRaf:0,deltaRenderChat:false,deltaRenderBoards:false,deltaRenderSessions:false,chatRenderRaf:0,chatRenderPendingReason:'',mathObserver:null,mathRoot:null,mdWorker:null,mdWorkerUrl:'',mdReqSeq:0,mdPending:Object.create(null),diffCenterDisabled:Object.create(null),previewCenterDisabled:Object.create(null),diffCenteredDone:Object.create(null),previewCenteredDone:Object.create(null),deferredFullSnapshotTimer:0,deferredFileExplorerTimer:0,modelCatalogTimer:0,modelCatalogInFlight:false,catalogRefreshInFlight:false,fileExplorerDeferUntil:0};
@@ -3733,17 +3733,51 @@ function togglePreviewMode(){const tab=activePreviewTab();if(!tab||tab.kind!=='h
 function downloadActivePreview(){const tab=activePreviewTab();if(!tab||!S.activeId||!tab.path)return;const url=(tab.kind==='html')?previewHtmlBundleUrl(S.activeId,tab.path):previewDownloadUrl(S.activeId,tab.path);const a=document.createElement('a');a.href=url;a.download='';a.rel='noreferrer';document.body.appendChild(a);a.click();setTimeout(()=>{try{document.body.removeChild(a)}catch(_){}},0)}
 function _htmlPreviewStageDocument(source,path){const doc=new DOMParser().parseFromString(String(source||''),'text/html');const sid=encodeURIComponent(String(S.activeId||'')),parts=normalizePreviewPath(path).split('/').filter(Boolean);parts.pop();const rel=parts.map(x=>encodeURIComponent(x)).join('/');const base=doc.createElement('base');base.href=new URL(`/api/sessions/${sid}/preview-file/${rel?rel+'/':''}`,location.origin).href;doc.head.prepend(base);return '<!doctype html>'+doc.documentElement.outerHTML}
 async function _renderHtmlPreviewTab(tab,body,forceReload=false){
-  const ticket=String(++S.previewNonce);body.setAttribute('data-preview-ticket',ticket);body.innerHTML='<div class="preview-md msg-md">...</div>';
+  const sessionId=String(S.activeId||'');
+  let requested=String(tab.codeStageId||'latest').trim()||'latest';
+  const keyPrefix=`${sessionId}|${tab.id}|html|rendered|`;
+  const requestKey=keyPrefix+requested;
+  if(!forceReload&&body._htmlPreviewRequest?.key===requestKey&&body._htmlPreviewRequest.ticket===body.getAttribute('data-preview-ticket'))return;
+  const ticket=String(++S.previewNonce);
+  const request={key:requestKey,ticket};
+  body._htmlPreviewRequest=request;
+  body.setAttribute('data-preview-ticket',ticket);
+  const stillActive=()=>body.getAttribute('data-preview-ticket')===ticket&&String(S.activeId||'')===sessionId&&activePreviewTab()===tab&&String(tab.htmlMode||'preview')!=='source';
+  const liveFrame=()=>body.getAttribute('data-preview-ready')==='1'&&String(body.getAttribute('data-preview-key')||'').startsWith(keyPrefix)&&body.querySelector('iframe.preview-frame');
+  // A snapshot refresh may confirm that the already running frame is current.
+  // Leave that frame connected while fetching stage metadata.
+  if(!liveFrame())body.innerHTML='<div class="preview-md msg-md">...</div>';
   try{
-    const stageList=await api(previewCodeStagesUrl(S.activeId,tab.path,true));if(body.getAttribute('data-preview-ticket')!==ticket)return;
-    const stages=Array.isArray(stageList?.stages)?stageList.stages:[];let requested=String(tab.codeStageId||'latest').trim()||'latest';
+    const stageList=await api(previewCodeStagesUrl(sessionId,tab.path,true));
+    if(!stillActive())return;
+    const stages=Array.isArray(stageList?.stages)?stageList.stages:[];
     if(requested!=='latest'&&!stages.some(row=>String(row?.id||'')===requested)){requested='latest';tab.codeStageId='latest'}
-    const latestId=String(stageList?.latest_id||stages[stages.length-1]?.id||'');const key=`${tab.id}|html|rendered|${requested==='latest'?'latest:'+latestId:'fixed:'+requested}`;
-    if(!forceReload&&body.getAttribute('data-preview-key')===key&&body.getAttribute('data-preview-ready')==='1'){_previewRenderStageSelector(tab,stages,requested,null);return}
-    let payload=null,source='';if(requested!=='latest'){payload=await api(previewCodeUrl(S.activeId,tab.path,requested,true));source=String(payload?.full_text||'');if(body.getAttribute('data-preview-ticket')!==ticket)return}
-    body.innerHTML='';const frame=document.createElement('iframe');frame.className='preview-frame';frame.loading='lazy';frame.referrerPolicy='no-referrer';frame.sandbox='allow-scripts';if(requested==='latest')frame.src=previewFileUrl(S.activeId,tab.path,true);else frame.srcdoc=_htmlPreviewStageDocument(source,tab.path);body.appendChild(frame);
-    body.setAttribute('data-preview-key',key);body.setAttribute('data-preview-ready','1');_previewRenderStageSelector(tab,stages,requested,payload);
-  }catch(err){if(body.getAttribute('data-preview-ticket')!==ticket)return;body.removeAttribute('data-preview-ready');_previewResetStageUi();body.innerHTML=`<div class="preview-md msg-md"><p>${esc(err.message||String(err))}</p></div>`}
+    const latestId=String(stageList?.latest_id||stages[stages.length-1]?.id||'');
+    const key=keyPrefix+(requested==='latest'?'latest:'+latestId:'fixed:'+requested);
+    if(!forceReload&&liveFrame()&&body.getAttribute('data-preview-key')===key){
+      _previewRenderStageSelector(tab,stages,requested,null);
+      return;
+    }
+    let payload=null;
+    if(requested!=='latest'){
+      payload=await api(previewCodeUrl(sessionId,tab.path,requested,true));
+      if(!stillActive())return;
+    }
+    const frame=document.createElement('iframe');
+    frame.className='preview-frame';frame.loading='lazy';frame.referrerPolicy='no-referrer';frame.sandbox='allow-scripts';
+    if(requested==='latest')frame.src=previewFileUrl(sessionId,tab.path,true);
+    else frame.srcdoc=_htmlPreviewStageDocument(String(payload?.full_text||''),tab.path);
+    body.replaceChildren(frame);
+    body.setAttribute('data-preview-key',key);body.setAttribute('data-preview-ready','1');
+    _previewRenderStageSelector(tab,stages,requested,payload);
+  }catch(err){
+    if(!stillActive()||liveFrame())return;
+    body.removeAttribute('data-preview-ready');
+    _previewResetStageUi();
+    body.innerHTML=`<div class="preview-md msg-md"><p>${esc(err.message||String(err))}</p></div>`;
+  }finally{
+    if(body._htmlPreviewRequest===request)delete body._htmlPreviewRequest;
+  }
 }
 function renderActivePreview(forceReload=false){
   const pv=E('previewView');
@@ -6276,7 +6310,7 @@ window.addEventListener('DOMContentLoaded',()=>{bindClick('memoryModeAction',(e)
 window.addEventListener('DOMContentLoaded',()=>{const search=E('sessionSearch');if(search){search.value=S.sessionSearch;search.addEventListener('input',()=>scheduleSessionSearch(search.value))}});
 """
 
-# split-source: order=1240 original-lines=108757-109196 hash=777ca16376b8fabe
+# split-source: order=1240 original-lines=109304-109743 hash=777ca16376b8fabe
 
 APP_JS += r"""
 /* clouds-coder web-agent shell v2: layout, palette, guide, tour */
@@ -6718,7 +6752,7 @@ applyMainI18n=function(){const out=_ccOrigApplyMainI18n.apply(this,arguments);tr
 window.addEventListener('DOMContentLoaded',()=>{try{ccBindShell()}catch(err){console.error('cc shell init failed',err)}});
 """
 
-# split-source: order=1241 original-lines=109197-109305 hash=9da5081c43d2c34c
+# split-source: order=1241 original-lines=109744-109852 hash=9da5081c43d2c34c
 
 APP_JS += r"""
 /* goal mode: status bar above the composer and cards in the conversation */
@@ -6829,7 +6863,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 });
 """
 
-# split-source: order=1242 original-lines=109306-109352 hash=4360689693f804ef
+# split-source: order=1242 original-lines=109853-109899 hash=4360689693f804ef
 
 APP_CSS += r"""
 .goal-bar{border:1px solid var(--teal-line);border-radius:var(--r-lg);background:var(--teal-soft);padding:7px 10px;margin-bottom:8px;font-size:12.5px;color:var(--fg-2)}
@@ -6878,7 +6912,7 @@ APP_CSS += r"""
 .goal-menu-foot.ok{color:var(--ok)}.goal-menu-foot.bad{color:var(--danger,#d4453c)}
 """
 
-# split-source: order=1243 original-lines=109353-109371 hash=e61fa6d36d88e37a
+# split-source: order=1243 original-lines=109900-109918 hash=e61fa6d36d88e37a
 
 APP_CSS += r"""
 .model-picker{display:inline-flex;align-items:center;gap:2px;max-width:min(36vw,380px);height:32px}.model-picker select{box-sizing:border-box;min-width:150px;max-width:min(22vw,230px);height:30px;min-height:30px;padding:0 28px 0 10px;line-height:1.2;border:0;border-radius:var(--r-sm) 0 0 var(--r-sm);appearance:none;-webkit-appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 4.75L6 2.25l2.5 2.5M3.5 7.25L6 9.75l2.5-2.5' fill='none' stroke='%238a93a3' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center;font-size:12.5px;font-weight:550;color:var(--fg)}.model-picker select:focus-visible{box-shadow:none}.model-picker:focus-within{border-color:var(--brand-line);box-shadow:var(--ring)}.model-picker .hidden{display:none}.model-picker button{box-sizing:border-box;flex:0 0 auto;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;line-height:1;border:0;border-radius:var(--r-xs);background:transparent;color:var(--muted)}.model-picker button:hover{background:var(--hover);color:var(--fg)}.model-picker #modelManageBtn{font-size:17px!important;font-weight:500;line-height:1}
@@ -6899,7 +6933,7 @@ html,body{scrollbar-gutter:auto}
 @media(hover:none),(pointer:coarse){*:active{scrollbar-color:var(--web-scrollbar-thumb) transparent}*:active::-webkit-scrollbar-thumb{background:var(--web-scrollbar-thumb)!important;background-clip:padding-box!important}}
 """
 
-# split-source: order=1244 original-lines=109372-109411 hash=3bb1241d6a6545d4
+# split-source: order=1244 original-lines=109919-109958 hash=3bb1241d6a6545d4
 
 APP_TS = """type SessionSummary={id:string;title:string;running:boolean;updated_at:number};
 type Msg={role:string;text:string;type?:string;data?:Record<string,unknown>;thinking?:string;agent_role?:string;[key:string]:unknown};

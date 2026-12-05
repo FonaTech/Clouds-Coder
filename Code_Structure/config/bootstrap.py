@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=73 original-lines=124-1360 hash=01cd762f81d7a2c4
+# split-source: order=73 original-lines=126-1362 hash=01cd762f81d7a2c4
 
 _EMBEDDED_LIQUID_KERNEL_PACKAGE_B64 = (
     "UEsDBBQAAAAIAAAAIVzNzUY/oAAAAHYBAAALAAAAX19pbml0X18ucHl1jrsKwkAQRfv9iiWVgvgHVppCjEZ8NSLDYjZhYHZHh10Lv96QR2OSKe+5dzilsNPL"
@@ -1244,7 +1244,7 @@ _EMBEDDED_LIQUID_KERNEL_PACKAGE_B64 = (
     "TUUubWRQSwUGAAAAAAcABwCJAQAA9q8BAAAA"
 )
 
-# split-source: order=74 original-lines=1361-1384 hash=eb30d29ea7a426fa
+# split-source: order=74 original-lines=1363-1386 hash=eb30d29ea7a426fa
 
 
 def sync_embedded_liquid_kernel_bundle(entrypoints=None, *, source_root: Path | None = None) -> None:
@@ -1270,7 +1270,7 @@ def sync_embedded_liquid_kernel_bundle(entrypoints=None, *, source_root: Path | 
             raise RuntimeError(f"embedded package marker missing: {name}")
         path.write_text(text, encoding="utf-8")
 
-# split-source: order=75 original-lines=1385-1477 hash=fdc3cd2277b9c272
+# split-source: order=75 original-lines=1387-1479 hash=fdc3cd2277b9c272
 
 
 def _ensure_embedded_liquid_kernel_package(package_root: Path | None = None) -> dict:
@@ -1365,7 +1365,7 @@ def _ensure_embedded_liquid_kernel_package(package_root: Path | None = None) -> 
             "diagnosis": "upgraded" if capability < embedded_version else "repaired_framework",
             "state_preserved": True, "backup_root": str(backup)}
 
-# split-source: order=78 original-lines=1486-1501 hash=861baa5a704fc2e7
+# split-source: order=78 original-lines=1488-1503 hash=861baa5a704fc2e7
 
 
 def _ensure_liquid_kernel_sqlite_lifecycle(registry_class) -> None:
@@ -1383,14 +1383,14 @@ def _ensure_liquid_kernel_sqlite_lifecycle(registry_class) -> None:
     registry_class._connect = managed_connect
     registry_class.SQLITE_CONNECTIONS_CLOSE_ON_EXIT = True
 
-# split-source: order=1051 original-lines=17296-17300 hash=5cd9aacc032a0f5b
+# split-source: order=1051 original-lines=17299-17303 hash=5cd9aacc032a0f5b
 
 
 def _liquid_kernel_history_present(runtime_root: Path) -> bool:
     root = Path(runtime_root)
     return root.is_dir() and any((root / name).exists() for name in ("registry.sqlite", "active.json", "artifacts"))
 
-# split-source: order=1052 original-lines=17301-17330 hash=af942e21e79e26a3
+# split-source: order=1052 original-lines=17304-17333 hash=af942e21e79e26a3
 
 
 def prepare_liquid_kernel_runtime(runtime_root: Path, startup_policy: object = "inherit") -> dict:
@@ -1422,7 +1422,7 @@ def prepare_liquid_kernel_runtime(runtime_root: Path, startup_policy: object = "
         pass
     return status
 
-# split-source: order=1053 original-lines=17331-17344 hash=bc332d47a0e9051a
+# split-source: order=1053 original-lines=17334-17347 hash=bc332d47a0e9051a
 
 
 def _persist_liquid_kernel_bootstrap(runtime_root: Path, status: dict) -> dict:

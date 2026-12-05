@@ -14,7 +14,7 @@
 
 本地 `Qwen4-35B-A3B-4bit` 对照任务中，两个续跑轮的 token 加权缓存命中率从 **16.8%** 提高到 **69.1%**。需要重新 prefill 的输入从 **27,410** 降至 **10,278** token，减少 **62.5%**。两版都正确选用了读取和验证工具，并报告了 4 项测试通过及空行处理结果。实际收益随任务历史和模型服务而变化。
 
-较早的兼容性检查覆盖了 Python 3.9。最终运行代码和同一测试集在 Python 3.10–3.13 上各通过 1,240 项测试、492 项子测试，跳过 11 项。 [CI 记录 / CI results](../CI-VERIFICATION.md)
+较早的兼容性检查覆盖了 Python 3.9。此前的完整矩阵记录和本次修复验证见 CI 记录。 [CI 记录 / CI results](../CI-VERIFICATION.md)
 
 若通过 `clouds-coder` 命令启动，请在同一 Python 环境安装本次发布的 wheel，再按原方式启动。直接运行单文件的用户可使用 ZIP 中的 `Clouds_Coder.py`。继续使用原运行环境和会话目录即可保留状态。
 
@@ -31,7 +31,7 @@
 
 In a local `Qwen4-35B-A3B-4bit` comparison, token-weighted cache hits across two continuation rounds rose from **16.8%** to **69.1%**. Input tokens requiring prefill fell from **27,410** to **10,278**, a **62.5%** reduction. Both versions chose the expected read and verification tools, reported four passing tests, and correctly described blank-row handling. Results vary with the task history and model server.
 
-An earlier compatibility check covered Python 3.9. The final runtime and test suite recorded 1,240 passing tests, 492 passing subtests, and 11 skips on each of Python 3.10 through 3.13. [CI 记录 / CI results](../CI-VERIFICATION.md)
+An earlier compatibility check covered Python 3.9. See CI results for the earlier matrix and the validation of this update. [CI 记录 / CI results](../CI-VERIFICATION.md)
 
 Install the release wheel into the same Python environment before starting with `clouds-coder`. For a single-file launch, use `Clouds_Coder.py` from the ZIP. Keep the existing runtime environment and session directory to retain session state.
 
@@ -48,9 +48,15 @@ Install the release wheel into the same Python environment before starting with 
 
 ローカルの `Qwen4-35B-A3B-4bit` を用いた比較では、継続 2 ラウンドのトークン加重キャッシュヒット率が **16.8%** から **69.1%** に上がりました。prefill が必要だった入力は **27,410** から **10,278** トークンに減り、**62.5%** 削減されました。両版とも読み取りと検証のツールを正しく選び、4 件のテスト成功と空行の扱いを報告しました。
 
-初期の互換性確認では Python 3.9 を対象に含めました。最終版のランタイムとテストは、Python 3.10〜3.13 の各版でテスト 1,240 件とサブテスト 492 件が成功し、11 件をスキップしました。 [CI 记录 / CI results](../CI-VERIFICATION.md)
+初期の互換性確認では Python 3.9 を対象に含めました。以前のマトリクスと今回の検証結果は CI 記録を参照してください。 [CI 记录 / CI results](../CI-VERIFICATION.md)
 
 `clouds-coder` で起動する場合は、同じ Python 環境に新しい wheel をインストールしてください。単一ファイルで起動する場合は ZIP 内の `Clouds_Coder.py` を使います。セッションを引き継ぐには既存の実行環境とセッションディレクトリを使用します。
+
+## 探测、预览和回归修复
+
+- 准备阶段识别 `command -v` 的程序查找语义、引号内的搜索表达式和不产生输出文件的重定向。同轮被暂缓的写入不会阻止其他只读探测。
+- WebUI 的快照轮询会保留当前 HTML iframe，只有文件版本或选择的历史阶段变化才重新加载。
+- 本地协作用例在销毁临时目录前等待会话索引写入线程，避免 Linux runner 清理文件目录时同时写入。
 
 ## 发布基线
 
@@ -60,4 +66,4 @@ Install the release wheel into the same Python environment before starting with 
 - [GitHub 主分支应用 CI #260](https://github.com/FonaTech/Clouds-Coder/actions/runs/47363210236)
 - [GitHub v2026.12.04 发布 CI #297](https://github.com/FonaTech/Clouds-Coder/actions/runs/47364964733)
 
-本包有单独的本地校验记录。源码 ZIP 内的 `UPDATE_MANIFEST.json` 列出相对 GitHub 和合并前的本地快照的文件差异。`FILES_SHA256.json` 列出内容校验值。
+本包有单独的本地校验记录。源码 ZIP 内的 `UPDATE_MANIFEST.json` 列出相对最新 GitHub 验证提交和本地上一个发布快照的文件差异。`FILES_SHA256.json` 列出内容校验值。

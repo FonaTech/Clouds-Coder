@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=739 original-lines=7131-7149 hash=01de963ef9653ca4
+# split-source: order=739 original-lines=7134-7152 hash=01de963ef9653ca4
 
 
 def _capability_probe_png_bytes(color: tuple[int, int, int] | None = None) -> bytes:
@@ -26,7 +26,7 @@ def _capability_probe_png_bytes(color: tuple[int, int, int] | None = None) -> by
         pixels = zlib.compress((b"\x00" + bytes(color) * 64) * 64)
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
 
-# split-source: order=740 original-lines=7150-7163 hash=87779064799cfb3e
+# split-source: order=740 original-lines=7153-7166 hash=87779064799cfb3e
 
 
 def _capability_probe_audio_bytes() -> bytes:
@@ -42,7 +42,7 @@ def _capability_probe_audio_bytes() -> bytes:
         + samples
     )
 
-# split-source: order=741 original-lines=7164-7182 hash=fd750dd02cb8f79e
+# split-source: order=741 original-lines=7167-7185 hash=fd750dd02cb8f79e
 
 
 def _capability_probe_video_bytes() -> bytes:
@@ -63,14 +63,14 @@ def _capability_probe_video_bytes() -> bytes:
         "QZpAOpQAAAAFQZpgOpQ="
     )
 
-# split-source: order=812 original-lines=9327-9331 hash=3c6fc91449015a09
+# split-source: order=812 original-lines=9330-9334 hash=3c6fc91449015a09
 
 
 def guess_mime_from_name(name: str, fallback: str = "application/octet-stream") -> str:
     mime, _ = mimetypes.guess_type(str(name or ""))
     return str(mime or fallback)
 
-# split-source: order=813 original-lines=9332-9351 hash=c9712a640fddd6e2
+# split-source: order=813 original-lines=9335-9354 hash=c9712a640fddd6e2
 
 
 def _convert_image_to_safe_format(fp) -> tuple:
@@ -92,7 +92,7 @@ def _convert_image_to_safe_format(fp) -> tuple:
     except Exception:
         return None, "", ""
 
-# split-source: order=814 original-lines=9352-9360 hash=0412fdcc6759d0d3
+# split-source: order=814 original-lines=9355-9363 hash=0412fdcc6759d0d3
 
 
 def guess_ext_from_mime(mime: str, fallback: str = ".bin") -> str:

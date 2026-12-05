@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1329 original-lines=126484-126640 hash=bb336e10bd2b3277
+# split-source: order=1329 original-lines=127031-127187 hash=bb336e10bd2b3277
 
 IDE_INDEX_HTML = """<!doctype html>
 <html lang="zh-CN">
@@ -164,10 +164,10 @@ IDE_INDEX_HTML = """<!doctype html>
 </html>
 """
 
-# split-source: order=1330 original-lines=126641-126641 hash=f9a0b77d9ccdca39
+# split-source: order=1330 original-lines=127188-127188 hash=f9a0b77d9ccdca39
 IDE_INDEX_HTML = embed_service_logos(IDE_INDEX_HTML)
 
-# split-source: order=1331 original-lines=126642-126684 hash=65255bc510d9b3a4
+# split-source: order=1331 original-lines=127189-127231 hash=65255bc510d9b3a4
 
 IDE_CSS = """
 .icons-fallback .codicon::before{display:inline-block;min-width:1em;font-family:"Segoe UI Symbol","Apple Symbols",Arial,sans-serif!important;font-style:normal;font-weight:400;line-height:1;text-align:center;content:"□"!important}
@@ -212,7 +212,7 @@ input,select,textarea{border:1px solid transparent;border-radius:2px;background:
 .session-history-badge{box-sizing:border-box;position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:15px;height:15px;padding:0;overflow:hidden;border:1px solid #252526;border-radius:50%;background:#c586c0;color:#fff;pointer-events:none}.session-history-badge>.codicon{position:relative;display:block;width:9px;height:9px;margin:0;font-size:0;line-height:9px;text-align:center}.session-history-badge>.codicon::before{content:"";position:absolute;inset:0;border:1px solid currentColor;border-radius:50%;box-sizing:border-box}.session-history-badge>.codicon::after{content:"";position:absolute;left:4px;top:2px;width:1px;height:4px;background:currentColor;box-shadow:2px 3px 0 -0.25px currentColor;transform-origin:50% 100%;transform:rotate(0deg)}.new-session-button{position:relative}.session-history-menu{min-width:250px;max-width:min(340px,calc(100vw - 16px));padding:5px}.session-history-heading{display:flex;align-items:center;gap:6px;padding:5px 8px 6px;border-bottom:1px solid #454545;color:#ccc;font-size:11px}.session-history-heading small{margin-left:auto;color:#858585}.session-history-row{height:auto!important;min-height:34px!important;display:grid!important;grid-template-columns:minmax(0,1fr) 24px;align-items:center;gap:4px!important;padding:2px 4px!important}.session-history-row>button:first-child{min-width:0;width:100%;height:30px;display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:6px;border:0;background:transparent;color:inherit;text-align:left;padding:5px 4px}.session-history-row>button:first-child:hover{background:#30343a}.session-history-delete{width:24px;height:26px;display:grid;place-items:center;border:0;background:transparent;color:#858585;padding:0}.session-history-delete:hover{background:#4a2525;color:#f48771}.session-history-row .session-history-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.session-history-row small{color:#858585;font-size:10px}.session-history-row.is-current{color:#75beff}.session-history-empty{padding:10px 8px;color:#858585;font-size:11px}
     """
 
-# split-source: order=1332 original-lines=126685-126878 hash=8de1c72f24ea8922
+# split-source: order=1332 original-lines=127232-127425 hash=8de1c72f24ea8922
 
 IDE_JS = """
 const E=id=>document.getElementById(id);
@@ -408,7 +408,7 @@ function bind(){
 window.addEventListener('DOMContentLoaded',async()=>{bind();try{await refreshConfig();setStatus('ready')}catch(err){setStatus(err.message,true)}});
 """
 
-# split-source: order=1333 original-lines=126879-126900 hash=ba7e0f8e7fe1d311
+# split-source: order=1333 original-lines=127426-127447 hash=ba7e0f8e7fe1d311
 
 IDE_CSS += r"""
 .session-history-badge{display:flex;align-items:center;justify-content:center}.session-history-badge>.codicon{box-sizing:border-box;position:relative;display:block;flex:0 0 9px;width:9px;height:9px;margin:0;border:1px solid currentColor;border-radius:50%;font-size:0;line-height:0;text-align:center}.session-history-badge>.codicon::before{content:"";position:absolute;left:3px;top:1px;width:1px;height:3px;background:currentColor;transform-origin:50% 100%;transform:rotate(0deg)}.session-history-badge>.codicon::after{content:"";position:absolute;left:4px;top:4px;width:3px;height:1px;background:currentColor;transform-origin:left center;transform:rotate(35deg)}
@@ -432,7 +432,7 @@ html,body{scrollbar-gutter:stable}
 .agent-model-menu button{color:#ddd}.agent-model-menu button:hover{color:#fff}.agent-model-config .codicon,.agent-model-config .codicon:before{font-size:18px!important}.agent-model-config{color:#d4d4d4!important}
 """
 
-# split-source: order=1334 original-lines=126901-127164 hash=48206e7f02916b09
+# split-source: order=1334 original-lines=127448-127711 hash=48206e7f02916b09
 
 IDE_JS = r"""
 const E=id=>document.getElementById(id);
@@ -698,7 +698,7 @@ function downloadWorkspacePath(path=''){triggerDownload(workspaceArchiveUrl(path
 function downloadExplorerEntry(row){if(row.type==='dir')downloadWorkspacePath(row.path);else triggerDownload(workspaceRawDownloadUrl(row.path),row.name||'')}
 """
 
-# split-source: order=1335 original-lines=127165-127293 hash=eda79106c584d24e
+# split-source: order=1335 original-lines=127712-127840 hash=eda79106c584d24e
 
 IDE_JS += r"""
 function scheduleDiagnostics(file){clearTimeout(S.diagnosticTimer);if(file&&languageFor(file.path)==='python')S.diagnosticTimer=setTimeout(()=>runDiagnostics(file).catch(error=>logOutput(error.message)),450)}
@@ -829,7 +829,7 @@ async function handleDebugMessage(msg){if(msg.type==='response'&&msg.command==='
 async function stopDebug(closeRemote=true){clearTimeout(S.debugPoll);const current=S.debug;S.debug=null;if(closeRemote&&current)try{await api(`/api/ide/v2/debug/${qs(current.id)}`,{method:'DELETE',body:'{}'})}catch(error){logDebug(error.message)}}
 """
 
-# split-source: order=1336 original-lines=127294-127520 hash=839e082ea8034968
+# split-source: order=1336 original-lines=127841-128080 hash=e37090d9dfa5c2f3
 
 IDE_JS += r"""
 async function refreshExtensions(query=''){if(query.trim()){const out=await api(`/api/ide/v2/extensions/search?query=${qs(query)}&size=40`);renderExtensions(out.extensions||[],false);E('extensionSummary').textContent=`${out.totalSize||0} Open VSX results`}else{const out=await api('/api/ide/v2/extensions');S.installedExtensions=out.extensions||[];renderExtensions(S.installedExtensions,true);E('extensionSummary').textContent=`${S.installedExtensions.length} installed`}}
@@ -881,7 +881,20 @@ function agentToolIcon(kind,name=''){const key=String(name||kind||'').toLowerCas
 function agentDiffHtml(diff){return String(diff||'').split('\n').map(line=>{let number='',mark=' ',code=line,tone='';const numbered=line.match(/^\s*(\d+)\s+([+\- ])\s?(.*)$/);if(numbered){number=numbered[1];mark=numbered[2];code=numbered[3]}else if(line.startsWith('@@')){mark='@';code=line}else if((line.startsWith('+')&&!line.startsWith('+++'))||(line.startsWith('-')&&!line.startsWith('---'))){mark=line[0];code=line.slice(1)}if(mark==='+')tone='add';else if(mark==='-')tone='del';else if(mark==='@')tone='hunk';return `<div class="agent-diff-line ${tone}"><span class="line-no">${escapeHtml(number)}</span><span class="line-mark">${escapeHtml(mark)}</span><span>${escapeHtml(code)}</span></div>`}).join('')}
 function agentToolCard({kind='tool',name='Tool',title='',state='',stateTone='',output='',path='',added=null,deleted=null,diff='',role='',expanded=false,actionPath='',actionRoot=''}){const row=document.createElement('div');const cardKind=['file_patch','command','control','compact'].includes(kind)?kind:'tool';row.className=`agent-message ${cardKind}${expanded?' is-expanded':''}`;const stats=kind==='file_patch'?`<span class="agent-diff-stats"><span class="diff-add">+${Number(added||0)}</span><span class="diff-del">-${Number(deleted||0)}</span></span>`:'';const body=diff?`<div class="agent-diff">${agentDiffHtml(diff)}</div>`:output?`<pre class="agent-tool-output">${escapeHtml(output)}</pre>`:'';const actions=actionPath?`<div class="agent-tool-actions"><button class="button" data-agent-open-file="${escapeHtml(actionPath)}"><span class="codicon codicon-go-to-file"></span> Open File</button>${stats}</div>`:stats?`<div class="agent-tool-actions">${stats}</div>`:'';const roleKey=agentRoleKey(role),roleHtml=role?`<span class="agent-meta${roleKey?` agent-role-${roleKey}`:''}" style="padding:6px 8px 0">${escapeHtml(agentRoleLabel(role))}</span>`:'';row.innerHTML=`<div class="agent-tool-head" role="button" tabindex="0"><span class="codicon codicon-${agentToolIcon(kind,name)}"></span><span class="agent-tool-title" title="${escapeHtml(path||title||name)}">${escapeHtml(title||name)}</span><span class="agent-tool-state ${escapeHtml(stateTone)}">${escapeHtml(state)}</span><span class="codicon codicon-chevron-right"></span></div><div class="agent-tool-body">${roleHtml}${body}${actions}</div>`;const toggle=()=>row.classList.toggle('is-expanded');const head=row.querySelector('.agent-tool-head');head.onclick=toggle;head.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggle()}};const open=row.querySelector('[data-agent-open-file]');if(open)open.onclick=event=>{event.stopPropagation();openFile(actionPath,{root_id:actionRoot||S.activeRoot}).catch(showError)};return appendAgentNode(row)}
 function renderFilePatchCard(data,role=''){const path=String(data.session_rel_path||data.path||'').replace(/^\.\//,'');const change=String(data.change_type||'').toLowerCase();const label=/create|add|new/.test(change)?'Created':'Modified';return agentToolCard({kind:'file_patch',name:'file_patch',title:`${label} ${path||'workspace file'}`,state:'Applied',stateTone:'success',path,added:data.added,deleted:data.deleted,diff:data.diff_numbered||data.diff||'',role,expanded:true,actionPath:path,actionRoot:S.activeRoot})}
-function renderCommandCard(data,role=''){const code=data.exit_code,failed=code!=null&&Number(code)!==0,command=String(data.command||''),summary=command.split('\n')[0].slice(0,90),changed=Array.isArray(data.changed_files)&&data.changed_files.length?`Changed files:\n${data.changed_files.map(path=>`  ${path}`).join('\n')}`:'';const output=[command?`Command:\n${command}`:'',data.cwd?`Working directory: ${data.cwd}`:'',data.output||data.result||'',changed].filter(Boolean).join('\n\n');const card=agentToolCard({kind:'command',name:data.name||'command',title:`${String(data.name||'Command').replace(/^bash$/i,'Bash')}${summary?` · ${summary}`:''}`,state:code==null?'Running':`Exit ${code}${data.duration_ms!=null?` · ${data.duration_ms}ms`:''}`,stateTone:failed?'error':code==null?'':'success',output,role,expanded:failed});card.dataset.commandComplete=String(code!=null);return card}
+function renderCommandCard(data,role='',done=false){
+  const code=data.exit_code,complete=done||code!=null,result=String(data.output||data.result||'').trim();
+  const blocked=done&&code==null&&/^Control\[/i.test(result);
+  const failed=blocked||(code!=null?Number(code)!==0:done&&/^Error\b/i.test(result));
+  const state=code!=null?`Exit ${code}${data.duration_ms!=null?` · ${data.duration_ms}ms`:''}`:
+    !complete?'Running':blocked?'Blocked':failed?'Failed':'Completed';
+  const command=String(data.command||''),summary=command.split('\n')[0].slice(0,90);
+  const changed=Array.isArray(data.changed_files)&&data.changed_files.length?`Changed files:\n${data.changed_files.map(path=>`  ${path}`).join('\n')}`:'';
+  const output=[command?`Command:\n${command}`:'',data.cwd?`Working directory: ${data.cwd}`:'',result,changed].filter(Boolean).join('\n\n');
+  const card=agentToolCard({kind:'command',name:data.name||'command',title:`${String(data.name||'Command').replace(/^bash$/i,'Bash')}${summary?` · ${summary}`:''}`,
+    state,stateTone:failed?'error':complete?'success':'',output,role,expanded:failed});
+  card.dataset.commandComplete=String(complete);
+  return card;
+}
 function parseAgentControl(text){const value=String(text||'').trim();let match=value.match(/^<([a-z0-9_-]+)(?:\s+[^>]*)?>([\s\S]*)<\/\1>$/i);if(match)return{tag:match[1],body:match[2].trim(),kind:'runtime instruction'};match=value.match(/^\[([^\]\n]{2,100})\](?:\s*([\s\S]*))?$/);if(match&&/^(skill loaded|tool calls|auto-continue|command|file_patch|system|manager|developer|explorer|planner|reviewer)(?::|$)/i.test(match[1]))return{tag:match[1],body:String(match[2]||'').trim(),kind:'control event'};return null}
 function renderAgentControl(text,role='User'){const parsed=parseAgentControl(text);if(!parsed)return null;const skill=parsed.tag.match(/^skill loaded:\s*(.*)$/i);return agentToolCard({kind:'control',name:skill?'skill':parsed.tag,title:skill?`Skill loaded · ${skill[1]}`:`${parsed.kind} · ${parsed.tag}`,state:'Structured',stateTone:'success',output:parsed.body,role,expanded:!!parsed.body})}
 function renderAgentRuntimeHint(row){const data=row&&typeof row.data==='object'?row.data:{},tag=String(data.control_tag||'runtime').trim(),labels={'auto-context-recall':'Context recall','auto-continue':'Auto continue','failure-recovery':'Failure recovery','thinking-empty-recovery':'Thinking recovery','single-no-plan-todo-bootstrap':'Todo initialization','single-no-plan-todo-bootstrap-retry':'Todo initialization retry','single-no-plan-todo-bootstrap-dropped':'Held until the Todo list exists'},title=String(data.title||labels[tag]||tag.replace(/-/g,' ')),parts=[];if(data.query)parts.push(`Query: ${data.query}`);if(data.returned!=null)parts.push(`Returned: ${data.returned}`);if(data.matched_rows!=null)parts.push(`Matches: ${data.matched_rows}`);if(data.archive_segment)parts.push(`Archive: ${data.archive_segment}`);if(data.reason)parts.push(`Reason: ${data.reason}`);const details=String(data.details||row.text||''),output=[parts.join('\n'),details].filter(Boolean).join('\n\n'),card=agentToolCard({kind:'control',name:tag,title,state:'Runtime',stateTone:'success',output,role:'System',expanded:data.default_collapsed===false});card.dataset.runtimeHint=tag;return card}
@@ -903,7 +916,7 @@ function renderAgentToolOperation(op){
   const done=op.type==='tool_result',shellTool=lower==='bash'||lower==='worktree_run'||lower==='check_background',key=callKey||activeKey,existing=S.agentToolCards.get(key)||S.agentToolCards.get(activeKey);
   if(shellTool){
     if(done&&existing?.dataset.commandComplete==='true'){clearTrackedAgentToolCard(existing);return existing}
-    const card=renderCommandCard(data,role);
+    const card=renderCommandCard(data,role,done);
     if(existing)replaceTrackedAgentToolCard(existing,card);
     if(done)clearTrackedAgentToolCard(card);else{S.agentToolCards.set(key,card);S.agentToolCards.set(activeKey,card)}
     return card;
@@ -1058,7 +1071,7 @@ const MENUS={file:['file.new','file.open','file.uploadFolder','file.downloadWork
 function showError(error){const message=error?.message||String(error);toast(message,error?.status===403?'warning':'error');setStatus(message,'error');logOutput(message)}
 """
 
-# split-source: order=1337 original-lines=127521-127647 hash=d676dc3af5870885
+# split-source: order=1337 original-lines=128081-128207 hash=d676dc3af5870885
 
 IDE_JS += r"""
 function collaborationDeviceKey(){let key=localStorage.getItem('clouds_collab_device_key')||'';if(key.length<32){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);key='device_'+Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');localStorage.setItem('clouds_collab_device_key',key)}return key}
@@ -1187,7 +1200,7 @@ window.addEventListener('pagehide',stopCollaborationPresenceHeartbeat);
 window.addEventListener('DOMContentLoaded',async()=>{initIconFallback();try{if(await authenticate())await startWorkbench()}catch(error){showError(error)}});
 """
 
-# split-source: order=1338 original-lines=127648-127660 hash=324f77e1e1b4187a
+# split-source: order=1338 original-lines=128208-128220 hash=324f77e1e1b4187a
 IDE_JS += r"""
 /* goal mode in the IDE agent panel */
 const AGENT_GOAL_STATUS={active:'Active',paused:'Paused',complete:'Achieved',impossible:'Not possible',budget_limited:'Budget used up',cleared:'Cleared'};
@@ -1202,7 +1215,7 @@ document.addEventListener('click',ev=>{const btn=ev.target&&ev.target.closest?ev
 setInterval(()=>{if(S.agentGoal&&S.agentGoal.status==='active'&&!S.agentGoal.evaluating)renderAgentGoalBar({goal:S.agentGoal})},15000);
 """
 
-# split-source: order=1339 original-lines=127661-127678 hash=6e6cf51fdbe1e083
+# split-source: order=1339 original-lines=128221-128238 hash=6e6cf51fdbe1e083
 
 IDE_CSS += r"""
 .agent-goal{margin:0 0 8px;padding:7px 9px;border:1px solid #1f4b6e;border-left:2px solid #3794ff;background:#1b2530;color:#ddd;font-size:11px}

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=897 original-lines=10934-10996 hash=0dfcc4803eb01f6b
+# split-source: order=897 original-lines=10937-10999 hash=0dfcc4803eb01f6b
 
 def ide_public_operation_data(data: object) -> dict:
     """Project a runtime event into the safe fields used by IDE history and SSE."""

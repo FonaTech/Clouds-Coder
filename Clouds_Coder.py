@@ -5939,7 +5939,7 @@ SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION = (
 SINGLE_NO_PLAN_TODO_OBSERVATION_RETRY = (
     "Preparation is still open. Change the read-only probe based on the tool error. "
     'For files or libraries, prefer read_file with mode="directory" and a virtual path '
-    'such as "/workspace" or "/js_lib"; for skills, use list_skills. '
+    'such as "/workspace" or "/js_lib"; for tools, use command -v; for skills, use list_skills. '
     "If the remaining check belongs to execution and the goal is understood, make that check "
     "the first in_progress Todo and submit the preparation assessment."
 )
@@ -84679,7 +84679,7 @@ body{padding:18px}
 
     def _single_no_plan_todo_mutation_blocked(self, name: object, args: object = None) -> bool:
         """Return true when an L2 mutation would bypass the initial Todo gate."""
-        if not self._single_no_plan_todo_initial_gate_active():
+        if canonicalize_tool_name(name) == "ask_user" or not self._single_no_plan_todo_initial_gate_active():
             return False
         payload = args if isinstance(args, dict) else {}
         return self._single_no_plan_todo_is_mutation_result(
@@ -84764,30 +84764,39 @@ body{padding:18px}
         # executable (for example, ``echo $(touch marker)``).
         if "$(" in text or "`" in text:
             return "command substitution"
-        # Discarding output (2>/dev/null, &>/dev/null) or merging streams
-        # (2>&1) writes no file, and models add these to most probes.
-        text = re.sub(
-            r"(?<![\w>&])(?:[012]?|&)>{1,2}\s*/dev/null(?![\w/.-])|(?<![\w>&])[012]?>&[012](?!\d)",
-            " ",
-            text,
+        # Keep quoted patterns and paths intact while inspecting each command.
+        # Only discard real /dev/null or descriptor redirects, outside quotes.
+        operators = re.compile(
+            r"(?P<literal>'[^']*'|\"(?:\\.|[^\"\\])*\"|\\(?:\r?\n|.))"
+            r"|(?P<discard>(?<![\w>&])(?:(?:[012]?|&)>{1,2}[ \t]*/dev/null|[012]?>&[012])(?=$|[ \t\r\n;&|<>]))"
+            r"|(?P<separator>&&|\|\||[;|\n])|(?P<redirect>[<>])|(?P<background>&)"
         )
-        # Redirection and common mutation primitives make the whole command
-        # ineligible, even when an earlier segment is a read.
-        if re.search(r"(?:^|[^\\])(?:>>?|<<?|\|\s*tee\b)", text):
-            return "redirects output to a file"
-        mutation = re.search(
-            r"\b(?:rm|rmdir|mv|cp|mkdir|mkfile|touch|chmod|chown|ln|install|truncate|dd|sed\s+-i|perl\s+-i|python(?:3)?\s+-c|write|edit)\b",
-            text,
-            flags=re.IGNORECASE,
-        )
-        if mutation:
-            return f"{mutation.group(0)} can change files"
+        segments = []
+        pieces = []
+        start = 0
+        for match in operators.finditer(text):
+            kind = match.lastgroup
+            if kind == "literal":
+                continue
+            if kind == "redirect":
+                return "redirects output to a file"
+            if kind == "background":
+                return "starts a background process"
+            pieces.append(text[start:match.start()])
+            start = match.end()
+            if kind == "separator":
+                segments.append("".join(pieces))
+                pieces.clear()
+            else:
+                pieces.append(" ")
+        segments.append("".join(pieces) + text[start:])
+        write_commands = {"rm", "rmdir", "mv", "cp", "mkdir", "mkfile", "touch", "chmod", "chown", "ln", "install", "truncate", "dd", "write", "edit"}
         allowed_commands = {
             "pwd", "ls", "find", "rg", "grep", "egrep", "fgrep", "cat", "head", "tail",
             "sed", "awk", "cut", "sort", "uniq", "wc", "file", "stat", "du", "tree",
             "realpath", "readlink", "env", "which", "whoami", "type", "echo", "printf", "git",
+            "test", "[", "true", "false",
         }
-        segments = re.split(r"\s*(?:&&|\|\||[;|])\s*", text)
         for segment in segments:
             part = segment.strip()
             if not part:
@@ -84797,16 +84806,27 @@ body{padding:18px}
             except Exception:
                 return "unbalanced quoting"
             while tokens and tokens[0] in {"env", "command", "builtin", "sudo"}:
+                if len(tokens) >= 3 and tokens[0] == "command" and tokens[1] in {"-v", "-V"}:
+                    # POSIX command lookup reports a path or builtin name;
+                    # it never executes the program being looked up.
+                    break
                 tokens.pop(0)
             if not tokens:
                 return "empty command segment"
+            if tokens[0] == "command":
+                continue
             executable = Path(tokens[0]).name.lower()
+            if executable in write_commands:
+                return f"{executable} can change files"
+            if executable in {"npm", "pip", "pip3", "pnpm", "yarn"} and len(tokens) > 1 and tokens[1] == "install":
+                return "install can change files"
             if tokens[0] == "cd":
                 if len(tokens) != 2 or tokens[1].startswith("-"):
                     return "cd requires one directory during read-only preparation"
                 continue
             if tokens[0] == executable and re.fullmatch(r"node|python(?:3(?:\.\d+)?)?", executable):
-                if tokens[1:] != ["--version"]:
+                short_version = "-v" if executable == "node" else "-V"
+                if tokens[1:] not in (["--version"], [short_version]):
                     return f"{executable} is limited to --version during read-only preparation"
                 continue
             if executable not in allowed_commands:
@@ -84825,7 +84845,16 @@ body{padding:18px}
                 for token in tokens[1:]
             ):
                 return "sort -o writes a file"
+            if executable in {"sed", "awk"}:
+                if executable == "sed" and any(re.match(r"^-(?:[nErsu]*i|\-in-place)", token) for token in tokens[1:]):
+                    return "sed -i can change files"
+                if any(token.startswith(("-f", "--file")) for token in tokens[1:]) or re.search(
+                    r"[<>]|\bsystem\s*\(|\b(?:w|e)\s+[^/]|\|\s*getline\b", " ".join(tokens[1:]),
+                ):
+                    return f"{executable} program can execute a command or write output"
             if executable == "git":
+                if tokens[1:] == ["--version"]:
+                    continue
                 if len(tokens) < 2 or str(tokens[1]).lower() not in {
                     "status", "diff", "log", "show", "ls-files", "rev-parse",
                 }:
@@ -97078,10 +97107,9 @@ body{padding:18px}
                         pass
                 if bootstrap_waiting_for_turn and not tool_calls:
                     bootstrap_reason = (
-                        "these calls have side effects and were not run before the Todo list exists: "
+                        "these calls were not run during preparation: "
                         + "; ".join(bootstrap_dropped_calls)
-                        + ". Use read-only tools; shell probes may not write files or redirect output "
-                        "anywhere except /dev/null"
+                        + ". " + SINGLE_NO_PLAN_TODO_OBSERVATION_RETRY
                         if bootstrap_invalid_tool_call
                         else "model did not call TodoWrite/TodoWriteRescue"
                     )
@@ -97674,6 +97702,7 @@ body{padding:18px}
                 single_round_tool_results: list[dict] = []
                 single_round_has_perception = False
                 single_round_has_failed_perception = False
+                single_round_withheld_action = False
                 single_round_has_mutation = False
                 single_round_has_todo = False
                 bootstrap_todo_success = False
@@ -97682,7 +97711,7 @@ body{padding:18px}
                 bootstrap_started = False
                 single_watchdog_before_fp = self._watchdog_state_fingerprint(self._ensure_blackboard())
                 round_tool_fp = self._tool_calls_fingerprint(tool_calls)
-                for tool_call_index, tc in enumerate(tool_calls):
+                for tc in tool_calls:
                     if self.cancel_requested:
                         interrupted_in_tools = True
                         self._emit("status", {"summary": "run interrupted"})
@@ -97849,22 +97878,16 @@ body{padding:18px}
                                             f"missing args persisted: {', '.join(missing)}",
                                         )
                                         retry_requested_this_round = True
-                    if not skip_dispatch and self._single_no_plan_todo_mutation_blocked(name, args):
-                        # Defend against providers that emit a stale/hallucinated
-                        # mutation call even though the L2 perception tool bundle
-                        # hides mutation-capable tools.  Do not execute it; move
-                        # directly into the existing bounded Todo bootstrap.
-                        if self._single_no_plan_todo_bootstrap_allowed():
-                            output = (
-                                "Error: this is an L2 run; mutation was withheld until "
-                                "TodoWrite/TodoWriteRescue creates the required Todo list."
-                            )
-                            skip_dispatch = True
-                            bootstrap_started = True
-                            self._emit(
-                                "status",
-                                {"summary": f"L2 Todo gate withheld mutation tool: {name}"},
-                            )
+                    withheld_for_todo = not skip_dispatch and self._single_no_plan_todo_mutation_blocked(name, args)
+                    if withheld_for_todo:
+                        reason = (self._single_no_plan_todo_bash_write_reason(args.get("command"))
+                                  if canonicalize_tool_name(name) in {"bash", "worktree_run"} else "requires execution-stage access")
+                        output = self._plan_control_feedback(
+                            "todo_initialization_required", f"{name} was not run during preparation ({reason}). "
+                            + SINGLE_NO_PLAN_TODO_OBSERVATION_RETRY,
+                        )
+                        skip_dispatch = True
+                        single_round_withheld_action = True
                     if not skip_dispatch:
                         try:
                             output = self._dispatch_tool(
@@ -97895,14 +97918,14 @@ body{padding:18px}
                     if self._single_no_plan_todo_is_perception_result(result_item):
                         single_round_has_perception = True
                     failed_bootstrap_probe = (
-                        bootstrap_waiting_for_turn
+                        (bootstrap_waiting_for_turn or self._single_no_plan_todo_initial_gate_active())
                         and not skip_dispatch
                         and not result_item["ok"]
                         and self._single_no_plan_todo_is_perception_result(result_item, require_success=False)
                     )
                     if failed_bootstrap_probe:
                         single_round_has_failed_perception = True
-                    if self._single_no_plan_todo_is_mutation_result(result_item):
+                    if not withheld_for_todo and self._single_no_plan_todo_is_mutation_result(result_item):
                         single_round_has_mutation = True
                         self.single_no_plan_todo_bootstrap_write_seen = True
                     if result_canonical_name in {"TodoWrite", "TodoWriteRescue"}:
@@ -98075,38 +98098,6 @@ body{padding:18px}
                         self._blackboard_update_from_tool_result("developer", result_item)
                     except Exception:
                         pass
-                    if bootstrap_started:
-                        # Close every declared tool call before appending the
-                        # Todo bootstrap user turn. Strict OpenAI-compatible
-                        # endpoints reject partial multi-call history.
-                        for pending_call in tool_calls[tool_call_index + 1:]:
-                            if not isinstance(pending_call, dict):
-                                continue
-                            pending_fn = (
-                                pending_call.get("function", {})
-                                if isinstance(pending_call.get("function"), dict)
-                                else {}
-                            )
-                            pending_id = str(pending_call.get("id", "") or "").strip()
-                            pending_name = str(pending_fn.get("name", "") or "").strip() or "unknown-tool"
-                            if not pending_id:
-                                continue
-                            self.messages.append(
-                                {
-                                    "role": "tool",
-                                    "tool_call_id": pending_id,
-                                    "name": pending_name,
-                                    "content": (
-                                        "Error: tool call skipped because this L2 run must create "
-                                        "the required Todo list before implementation tools run."
-                                    ),
-                                    "ts": now_ts(),
-                                    "result_ok": False,
-                                    "result_status": "error",
-                                }
-                            )
-                        bootstrap_started = self._start_single_no_plan_todo_bootstrap()
-                        break
                     # Failure ledger: record tool call and detect errors (single-agent, unified)
                     if not is_finish_tool:
                         self._ledger_record_tool_call(name, args if isinstance(args, dict) else {})
@@ -98197,8 +98188,9 @@ body{padding:18px}
                         self.messages.append(
                             self._runtime_control_message(
                                 "<single-no-plan-todo-bootstrap-dropped>\n"
-                                "Not run, because side effects wait until the Todo list exists: "
+                                "These calls were not run during preparation: "
                                 + trim("; ".join(bootstrap_dropped_calls), 600)
+                                + "\n" + SINGLE_NO_PLAN_TODO_OBSERVATION_RETRY
                                 + "\n</single-no-plan-todo-bootstrap-dropped>",
                                 control_tag="single-no-plan-todo-bootstrap-dropped",
                                 ui_data={
@@ -98254,7 +98246,8 @@ body{padding:18px}
                         pass
                     continue
                 if (
-                    ((single_round_has_perception and not single_round_has_todo) or bool(bootstrap_todo_failure_reason))
+                    (((single_round_has_perception or single_round_has_failed_perception or single_round_withheld_action)
+                      and not single_round_has_todo) or bool(bootstrap_todo_failure_reason))
                     and not single_round_has_mutation
                     and not interrupted_in_tools
                     and not stop_due_to_ask_user_single
@@ -106732,17 +106725,51 @@ function togglePreviewMode(){const tab=activePreviewTab();if(!tab||tab.kind!=='h
 function downloadActivePreview(){const tab=activePreviewTab();if(!tab||!S.activeId||!tab.path)return;const url=(tab.kind==='html')?previewHtmlBundleUrl(S.activeId,tab.path):previewDownloadUrl(S.activeId,tab.path);const a=document.createElement('a');a.href=url;a.download='';a.rel='noreferrer';document.body.appendChild(a);a.click();setTimeout(()=>{try{document.body.removeChild(a)}catch(_){}},0)}
 function _htmlPreviewStageDocument(source,path){const doc=new DOMParser().parseFromString(String(source||''),'text/html');const sid=encodeURIComponent(String(S.activeId||'')),parts=normalizePreviewPath(path).split('/').filter(Boolean);parts.pop();const rel=parts.map(x=>encodeURIComponent(x)).join('/');const base=doc.createElement('base');base.href=new URL(`/api/sessions/${sid}/preview-file/${rel?rel+'/':''}`,location.origin).href;doc.head.prepend(base);return '<!doctype html>'+doc.documentElement.outerHTML}
 async function _renderHtmlPreviewTab(tab,body,forceReload=false){
-  const ticket=String(++S.previewNonce);body.setAttribute('data-preview-ticket',ticket);body.innerHTML='<div class="preview-md msg-md">...</div>';
+  const sessionId=String(S.activeId||'');
+  let requested=String(tab.codeStageId||'latest').trim()||'latest';
+  const keyPrefix=`${sessionId}|${tab.id}|html|rendered|`;
+  const requestKey=keyPrefix+requested;
+  if(!forceReload&&body._htmlPreviewRequest?.key===requestKey&&body._htmlPreviewRequest.ticket===body.getAttribute('data-preview-ticket'))return;
+  const ticket=String(++S.previewNonce);
+  const request={key:requestKey,ticket};
+  body._htmlPreviewRequest=request;
+  body.setAttribute('data-preview-ticket',ticket);
+  const stillActive=()=>body.getAttribute('data-preview-ticket')===ticket&&String(S.activeId||'')===sessionId&&activePreviewTab()===tab&&String(tab.htmlMode||'preview')!=='source';
+  const liveFrame=()=>body.getAttribute('data-preview-ready')==='1'&&String(body.getAttribute('data-preview-key')||'').startsWith(keyPrefix)&&body.querySelector('iframe.preview-frame');
+  // A snapshot refresh may confirm that the already running frame is current.
+  // Leave that frame connected while fetching stage metadata.
+  if(!liveFrame())body.innerHTML='<div class="preview-md msg-md">...</div>';
   try{
-    const stageList=await api(previewCodeStagesUrl(S.activeId,tab.path,true));if(body.getAttribute('data-preview-ticket')!==ticket)return;
-    const stages=Array.isArray(stageList?.stages)?stageList.stages:[];let requested=String(tab.codeStageId||'latest').trim()||'latest';
+    const stageList=await api(previewCodeStagesUrl(sessionId,tab.path,true));
+    if(!stillActive())return;
+    const stages=Array.isArray(stageList?.stages)?stageList.stages:[];
     if(requested!=='latest'&&!stages.some(row=>String(row?.id||'')===requested)){requested='latest';tab.codeStageId='latest'}
-    const latestId=String(stageList?.latest_id||stages[stages.length-1]?.id||'');const key=`${tab.id}|html|rendered|${requested==='latest'?'latest:'+latestId:'fixed:'+requested}`;
-    if(!forceReload&&body.getAttribute('data-preview-key')===key&&body.getAttribute('data-preview-ready')==='1'){_previewRenderStageSelector(tab,stages,requested,null);return}
-    let payload=null,source='';if(requested!=='latest'){payload=await api(previewCodeUrl(S.activeId,tab.path,requested,true));source=String(payload?.full_text||'');if(body.getAttribute('data-preview-ticket')!==ticket)return}
-    body.innerHTML='';const frame=document.createElement('iframe');frame.className='preview-frame';frame.loading='lazy';frame.referrerPolicy='no-referrer';frame.sandbox='allow-scripts';if(requested==='latest')frame.src=previewFileUrl(S.activeId,tab.path,true);else frame.srcdoc=_htmlPreviewStageDocument(source,tab.path);body.appendChild(frame);
-    body.setAttribute('data-preview-key',key);body.setAttribute('data-preview-ready','1');_previewRenderStageSelector(tab,stages,requested,payload);
-  }catch(err){if(body.getAttribute('data-preview-ticket')!==ticket)return;body.removeAttribute('data-preview-ready');_previewResetStageUi();body.innerHTML=`<div class="preview-md msg-md"><p>${esc(err.message||String(err))}</p></div>`}
+    const latestId=String(stageList?.latest_id||stages[stages.length-1]?.id||'');
+    const key=keyPrefix+(requested==='latest'?'latest:'+latestId:'fixed:'+requested);
+    if(!forceReload&&liveFrame()&&body.getAttribute('data-preview-key')===key){
+      _previewRenderStageSelector(tab,stages,requested,null);
+      return;
+    }
+    let payload=null;
+    if(requested!=='latest'){
+      payload=await api(previewCodeUrl(sessionId,tab.path,requested,true));
+      if(!stillActive())return;
+    }
+    const frame=document.createElement('iframe');
+    frame.className='preview-frame';frame.loading='lazy';frame.referrerPolicy='no-referrer';frame.sandbox='allow-scripts';
+    if(requested==='latest')frame.src=previewFileUrl(sessionId,tab.path,true);
+    else frame.srcdoc=_htmlPreviewStageDocument(String(payload?.full_text||''),tab.path);
+    body.replaceChildren(frame);
+    body.setAttribute('data-preview-key',key);body.setAttribute('data-preview-ready','1');
+    _previewRenderStageSelector(tab,stages,requested,payload);
+  }catch(err){
+    if(!stillActive()||liveFrame())return;
+    body.removeAttribute('data-preview-ready');
+    _previewResetStageUi();
+    body.innerHTML=`<div class="preview-md msg-md"><p>${esc(err.message||String(err))}</p></div>`;
+  }finally{
+    if(body._htmlPreviewRequest===request)delete body._htmlPreviewRequest;
+  }
 }
 function renderActivePreview(forceReload=false){
   const pv=E('previewView');

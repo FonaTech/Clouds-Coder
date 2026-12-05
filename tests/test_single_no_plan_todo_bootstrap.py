@@ -637,8 +637,13 @@ class SingleNoPlanTodoBootstrapTests(unittest.TestCase):
                    'node --version 2>/dev/null; python3 --version')
         self.assertEqual(reason(command), "")
         self.assertEqual(reason("python3.13 --version"), "")
+        self.assertEqual(reason("printf '%s\\n' '--- browsers/tools ---'; command -v node; "
+                                "node --version 2>/dev/null; command -v python3; python3 --version"), "")
+        self.assertEqual(reason("command -v missing_tool || true\ngrep -E 'three|mkdir|;|>' notes.txt"), "")
         for command in ("cd -", "node -e 'process.exit(0)'", "python3 -m http.server", "./node --version",
-                        "node --version && touch marker"):
+                        "node --version && touch marker", "command -v node\ntouch marker", "command node app.js",
+                        "command -v node >/dev/null.tmp", "ls &", "echo ok > /dev/null'extra'",
+                        "awk 'BEGIN { print 1 > \"output.txt\" }'", "sed -ni '1,p' data.txt"):
             with self.subTest(command=command):
                 self.assertTrue(reason(command))
 

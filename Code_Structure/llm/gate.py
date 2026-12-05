@@ -5,20 +5,20 @@
 
 from __future__ import annotations
 
-# split-source: order=400 original-lines=5795-5799 hash=3dd500c1136e7fde
+# split-source: order=400 original-lines=5797-5801 hash=3dd500c1136e7fde
 # In-session model request concurrency: how many model HTTP requests one
 # session may have in flight at once (main loop, sub-agents, teammates and
 # auxiliary background calls share the budget).  Sessions never share a gate;
 # max_user / max_user_sessions and the session scheduler are unaffected.
 SESSION_LLM_CONCURRENCY_MIN = 1
 
-# split-source: order=401 original-lines=5800-5800 hash=71a1b56d9a3d8ea2
+# split-source: order=401 original-lines=5802-5802 hash=71a1b56d9a3d8ea2
 SESSION_LLM_CONCURRENCY_MAX = 16
 
-# split-source: order=402 original-lines=5801-5801 hash=285b2a08e567258f
+# split-source: order=402 original-lines=5803-5803 hash=285b2a08e567258f
 SESSION_LLM_CONCURRENCY_FACTORY_DEFAULT = 2
 
-# split-source: order=403 original-lines=5802-5810 hash=3417cfb7c212b1bc
+# split-source: order=403 original-lines=5804-5812 hash=3417cfb7c212b1bc
 
 
 def _session_llm_concurrency_env_default() -> int:
@@ -29,31 +29,31 @@ def _session_llm_concurrency_env_default() -> int:
         value = SESSION_LLM_CONCURRENCY_FACTORY_DEFAULT
     return max(SESSION_LLM_CONCURRENCY_MIN, min(SESSION_LLM_CONCURRENCY_MAX, value))
 
-# split-source: order=404 original-lines=5811-5813 hash=d346bbeba32e6375
+# split-source: order=404 original-lines=5813-5815 hash=d346bbeba32e6375
 
 
 DEFAULT_SESSION_LLM_CONCURRENCY = _session_llm_concurrency_env_default()
 
-# split-source: order=1166 original-lines=28781-28781 hash=53cfdffd2f63053f
+# split-source: order=1166 original-lines=28792-28792 hash=53cfdffd2f63053f
 SESSION_LLM_GATE_POLL_SECONDS = 0.25
 
-# split-source: order=1167 original-lines=28782-28782 hash=bc32c6971cda553e
+# split-source: order=1167 original-lines=28793-28793 hash=bc32c6971cda553e
 SESSION_LLM_GATE_SNAPSHOT_MAX_REQUESTS = 16
 
-# split-source: order=1168 original-lines=28783-28785 hash=738e7ef9d18c28e8
+# split-source: order=1168 original-lines=28794-28796 hash=738e7ef9d18c28e8
 # Gate changes are pushed to the WebUI as one coalesced transient
 # ``llm_concurrency`` event per session per interval (trailing timer).
 SESSION_LLM_CONCURRENCY_PUSH_INTERVAL_SECONDS = 1.0
 
-# split-source: order=1169 original-lines=28786-28788 hash=0b24411be493c1be
+# split-source: order=1169 original-lines=28797-28799 hash=0b24411be493c1be
 # Model calls a single TodoWrite may make (intent, audit and review helpers
 # included) before the caller has to fall back to deterministic rules.
 TODO_LLM_CALL_BUDGET = 5
 
-# split-source: order=1170 original-lines=28789-28789 hash=a75e8551a50b8cb5
+# split-source: order=1170 original-lines=28800-28800 hash=a75e8551a50b8cb5
 TODO_LLM_TIMEOUT_FACTORY_DEFAULT = 15.0
 
-# split-source: order=1172 original-lines=28793-28803 hash=d788ccc3bc4059b5
+# split-source: order=1172 original-lines=28804-28814 hash=d788ccc3bc4059b5
 
 
 def _todo_llm_timeout_env_default() -> float:
@@ -66,7 +66,7 @@ def _todo_llm_timeout_env_default() -> float:
         value = TODO_LLM_TIMEOUT_FACTORY_DEFAULT
     return max(2.0, min(120.0, value))
 
-# split-source: order=1173 original-lines=28804-28809 hash=b283ac5150748507
+# split-source: order=1173 original-lines=28815-28820 hash=b283ac5150748507
 
 
 # Socket timeout of model calls made inside a TodoWrite budget scope.  They run
@@ -74,7 +74,7 @@ def _todo_llm_timeout_env_default() -> float:
 # the caller applies its deterministic fallback instead of waiting.
 TODO_LLM_TIMEOUT_SECONDS = _todo_llm_timeout_env_default()
 
-# split-source: order=1174 original-lines=28810-28819 hash=8f5b4c1807cffc2d
+# split-source: order=1174 original-lines=28821-28830 hash=8f5b4c1807cffc2d
 
 
 class LLMGateBusy(RuntimeError):
@@ -86,18 +86,18 @@ class LLMGateBusy(RuntimeError):
     "skip this time": no failure is recorded and nothing is cached.
     """
 
-# split-source: order=1175 original-lines=28820-28823 hash=68863c6fbc1f84ba
+# split-source: order=1175 original-lines=28831-28834 hash=68863c6fbc1f84ba
 
 
 class TodoLLMBudgetExhausted(LLMGateBusy):
     """The per-TodoWrite model-call budget on this thread is used up."""
 
-# split-source: order=1176 original-lines=28824-28826 hash=2d9477ad0f8c40af
+# split-source: order=1176 original-lines=28835-28837 hash=2d9477ad0f8c40af
 
 
 _TODO_LLM_BUDGET_LOCAL = threading.local()
 
-# split-source: order=1177 original-lines=28827-28852 hash=aaa31f7fb2cc3c06
+# split-source: order=1177 original-lines=28838-28863 hash=aaa31f7fb2cc3c06
 
 
 @contextlib.contextmanager
@@ -125,7 +125,7 @@ def todo_llm_budget_scope(limit: int = TODO_LLM_CALL_BUDGET):
     finally:
         _TODO_LLM_BUDGET_LOCAL.state = None
 
-# split-source: order=1178 original-lines=28853-28864 hash=5e8324aab33f3436
+# split-source: order=1178 original-lines=28864-28875 hash=5e8324aab33f3436
 
 
 def _consume_todo_llm_budget() -> None:
@@ -139,14 +139,14 @@ def _consume_todo_llm_budget() -> None:
         )
     state["used"] = int(state.get("used", 0) or 0) + 1
 
-# split-source: order=1179 original-lines=28865-28869 hash=d47d08b55a28ec62
+# split-source: order=1179 original-lines=28876-28880 hash=d47d08b55a28ec62
 
 
 def todo_llm_budget_active() -> bool:
     """True while this thread is inside a ``todo_llm_budget_scope``."""
     return isinstance(getattr(_TODO_LLM_BUDGET_LOCAL, "state", None), dict)
 
-# split-source: order=1180 original-lines=28870-28897 hash=82e719a60d8fd036
+# split-source: order=1180 original-lines=28881-28908 hash=82e719a60d8fd036
 
 
 def todo_llm_skip_reason(exc: BaseException | None) -> str:
@@ -176,7 +176,7 @@ def todo_llm_skip_reason(exc: BaseException | None) -> str:
         return "timeout"
     return ""
 
-# split-source: order=1181 original-lines=28898-29198 hash=3ce9f9610d526697
+# split-source: order=1181 original-lines=28909-29209 hash=3ce9f9610d526697
 
 
 class SessionLLMGate:
@@ -479,12 +479,12 @@ class SessionLLMGate:
                 "requests": requests,
             }
 
-# split-source: order=1182 original-lines=29199-29201 hash=034077ae26d346ad
+# split-source: order=1182 original-lines=29210-29212 hash=034077ae26d346ad
 
 
 _SESSION_LLM_GATE_INIT_LOCK = threading.Lock()
 
-# split-source: order=1183 original-lines=29202-29211 hash=db84748c7fecba40
+# split-source: order=1183 original-lines=29213-29222 hash=db84748c7fecba40
 
 
 def set_session_llm_concurrency_on_runtime(target: object, value: object) -> int:

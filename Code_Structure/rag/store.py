@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1310 original-lines=119699-120337 hash=24e360fed0ba3751
+# split-source: order=1310 original-lines=120246-120884 hash=24e360fed0ba3751
 
 
 # ============================================================================
@@ -646,7 +646,7 @@ class RAGLibraryStore:
             "chunk_count": len(chunk_ids),
         }
 
-# split-source: order=1311 original-lines=120338-120893 hash=f5da3359003ac050
+# split-source: order=1311 original-lines=120885-121440 hash=f5da3359003ac050
 
 
 class WikiStore:
@@ -1204,7 +1204,7 @@ class WikiStore:
             "query_entities": sorted(qentities),
         }
 
-# split-source: order=1312 original-lines=120894-121571 hash=80a97afbaa912a09
+# split-source: order=1312 original-lines=121441-122118 hash=80a97afbaa912a09
 
 
 class UserMemoryStore:
@@ -1884,7 +1884,7 @@ class UserMemoryStore:
             self._write_profile_locked(self._empty_profile())
         return {"ok": True, "cleared": True, "user_id": self.user_id}
 
-# split-source: order=1313 original-lines=121572-121640 hash=471225095db9809e
+# split-source: order=1313 original-lines=122119-122187 hash=471225095db9809e
 
 
 class UserInteractionOptimizer:
@@ -1955,7 +1955,7 @@ class UserInteractionOptimizer:
         }
         return capsule, meta
 
-# split-source: order=1314 original-lines=121641-121682 hash=dd27ec5fa754e903
+# split-source: order=1314 original-lines=122188-122229 hash=dd27ec5fa754e903
 
 
 class UserIntentProfiler:
@@ -1999,7 +1999,7 @@ class UserIntentProfiler:
             "memory_count": int(meta.get("memory_count", 0) or 0),
         }
 
-# split-source: order=1315 original-lines=121683-122083 hash=22d67e1665d9f089
+# split-source: order=1315 original-lines=122230-122630 hash=22d67e1665d9f089
 
 
 class WorkflowMemoryStore:
@@ -2402,7 +2402,7 @@ class WorkflowMemoryStore:
             "route_meta": {"mode": "workflow", "card_count": len(cards), "candidate_count": len(rows), "accepted_only": bool(accepted_only)},
         }
 
-# split-source: order=1319 original-lines=123474-123764 hash=971d1b95ce465d60
+# split-source: order=1319 original-lines=124021-124311 hash=971d1b95ce465d60
 
 
 class CodeLibraryStore(RAGLibraryStore):

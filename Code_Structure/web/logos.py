@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1228 original-lines=102386-102448 hash=e07382ee5c009a39
+# split-source: order=1228 original-lines=102899-102961 hash=e07382ee5c009a39
 
 
 # One mark per service: a rounded tile with a two-stop gradient and a white
@@ -70,7 +70,7 @@ SERVICE_LOGOS: dict[str, dict[str, str]] = {
     },
 }
 
-# split-source: order=1229 original-lines=102449-102465 hash=6143ca31db479945
+# split-source: order=1229 original-lines=102962-102978 hash=6143ca31db479945
 
 
 def service_logo_svg(service: str, size: int = 32, uid: str = "mark") -> str:
@@ -89,7 +89,7 @@ def service_logo_svg(service: str, size: int = 32, uid: str = "mark") -> str:
         f"{logo['glyph']}</g></svg>"
     )
 
-# split-source: order=1230 original-lines=102466-102471 hash=25957146ade02e43
+# split-source: order=1230 original-lines=102979-102984 hash=25957146ade02e43
 
 
 def service_favicon_link(service: str) -> str:
@@ -97,18 +97,18 @@ def service_favicon_link(service: str) -> str:
     svg = service_logo_svg(service, 32, "favicon").replace("#", "%23")
     return f'<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,{svg}">'
 
-# split-source: order=1231 original-lines=102472-102474 hash=0dcce8387d3446fe
+# split-source: order=1231 original-lines=102985-102987 hash=0dcce8387d3446fe
 
 
 _SERVICE_LOGO_MARKER_RE = re.compile(r"<!--cc-(favicon|logo):([a-z-]+)(?::([a-z0-9-]+):([0-9]+))?-->")
 
-# split-source: order=1232 original-lines=102475-102475 hash=4cc7d965b4d6cca8
+# split-source: order=1232 original-lines=102988-102988 hash=4cc7d965b4d6cca8
 _SERVICE_LOGO_SVG_RE = re.compile(r"<svg class='cc-service-logo' data-service='[a-z-]+' data-uid='([a-z0-9-]+)' viewBox='0 0 32 32' width='([0-9]+)'.*?</svg>", re.S)
 
-# split-source: order=1233 original-lines=102476-102476 hash=834a86f1362fd956
+# split-source: order=1233 original-lines=102989-102989 hash=834a86f1362fd956
 _SERVICE_FAVICON_RE = re.compile(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml,[^"]*">')
 
-# split-source: order=1234 original-lines=102477-102487 hash=4f749659248b261b
+# split-source: order=1234 original-lines=102990-103000 hash=4f749659248b261b
 
 
 def embed_service_logos(html: str) -> str:
@@ -121,7 +121,7 @@ def embed_service_logos(html: str) -> str:
 
     return _SERVICE_LOGO_MARKER_RE.sub(render, str(html or ""))
 
-# split-source: order=1235 original-lines=102488-102493 hash=ea8e34c2566c7e0e
+# split-source: order=1235 original-lines=103001-103006 hash=ea8e34c2566c7e0e
 
 
 def rebrand_service_logos(html: str, service: str) -> str:

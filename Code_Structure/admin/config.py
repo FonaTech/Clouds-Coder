@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1060 original-lines=18379-18503 hash=84f88ccb2a4df6b4
+# split-source: order=1060 original-lines=18382-18506 hash=84f88ccb2a4df6b4
 
 
 def _admin_config_schema() -> list[dict]:
@@ -132,13 +132,13 @@ def _admin_config_schema() -> list[dict]:
         row("rag_file_name", "runtime", "Use filenames as RAG entities", "boolean", False, true_flag="--RAG_File_Name=on", false_flag="--RAG_File_Name=off"),
     ]
 
-# split-source: order=1061 original-lines=18504-18507 hash=40890890ea051821
+# split-source: order=1061 original-lines=18507-18510 hash=40890890ea051821
 
 
 def _admin_factory_config() -> dict:
     return {row["key"]: row.get("factory_default") for row in _admin_config_schema()}
 
-# split-source: order=1062 original-lines=18508-18524 hash=91442a49a475e8bc
+# split-source: order=1062 original-lines=18511-18527 hash=91442a49a475e8bc
 
 
 def _admin_upgrade_stored_config(stored: object) -> object:
@@ -157,7 +157,7 @@ def _admin_upgrade_stored_config(stored: object) -> object:
             out[name] = {**row, "language": UI_LANGUAGE_AUTO}
     return out
 
-# split-source: order=1063 original-lines=18525-18680 hash=e4ee3c750cce4f1e
+# split-source: order=1063 original-lines=18528-18683 hash=e4ee3c750cce4f1e
 
 
 def _admin_coerce_config(raw: object) -> tuple[dict, list[dict]]:
@@ -315,7 +315,7 @@ def _admin_coerce_config(raw: object) -> tuple[dict, list[dict]]:
     out["_effective_ports"] = effective_ports
     return out, errors
 
-# split-source: order=1064 original-lines=18681-18721 hash=63ed1152d4003ed4
+# split-source: order=1064 original-lines=18684-18724 hash=63ed1152d4003ed4
 
 
 def _admin_config_to_argv(config: dict) -> list[str]:
@@ -358,7 +358,7 @@ def _admin_config_to_argv(config: dict) -> list[str]:
                 argv.extend([flag, value_text])
     return argv
 
-# split-source: order=1065 original-lines=18722-18737 hash=12dc636b75f461e9
+# split-source: order=1065 original-lines=18725-18740 hash=12dc636b75f461e9
 
 
 def _admin_restart_probe_url(config: dict, restart_nonce: str, restart_from_boot_id: str) -> str:
@@ -376,7 +376,7 @@ def _admin_restart_probe_url(config: dict, restart_nonce: str, restart_from_boot
     )
     return f"http://{host}:{port}/api/health?{query}"
 
-# split-source: order=1066 original-lines=18738-18849 hash=f159b742e6d3f95a
+# split-source: order=1066 original-lines=18741-18852 hash=f159b742e6d3f95a
 
 
 def _admin_supervised_restart(
@@ -489,7 +489,7 @@ def _admin_supervised_restart(
     )
     return False
 
-# split-source: order=1068 original-lines=18868-18891 hash=d71699ae2f57e772
+# split-source: order=1068 original-lines=18871-18894 hash=d71699ae2f57e772
 
 def _admin_argparse_defaults(config: dict) -> dict:
     """Map canonical Admin config keys to argparse destinations."""
@@ -515,7 +515,7 @@ def _admin_argparse_defaults(config: dict) -> dict:
     out.pop("evolution_schedule", None)
     return out
 
-# split-source: order=1069 original-lines=18892-18912 hash=77b9b0b9223e21aa
+# split-source: order=1069 original-lines=18895-18915 hash=77b9b0b9223e21aa
 
 def _admin_config_from_namespace(args: argparse.Namespace) -> dict:
     values = _admin_factory_config()

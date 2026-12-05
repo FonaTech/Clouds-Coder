@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1058 original-lines=18364-18370 hash=a7a3f693afd66024
+# split-source: order=1058 original-lines=18367-18373 hash=a7a3f693afd66024
 
 
 class IDECapabilityError(Exception):
@@ -14,7 +14,7 @@ class IDECapabilityError(Exception):
         self.code = str(code or "ide_capability_denied")
         self.status = int(status or 403)
 
-# split-source: order=1059 original-lines=18371-18378 hash=a89c4b79be3974b9
+# split-source: order=1059 original-lines=18374-18381 hash=a89c4b79be3974b9
 
 
 class IDEFileConflict(Exception):

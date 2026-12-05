@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1245 original-lines=109412-109568 hash=7eb78c4cfa23bef4
+# split-source: order=1245 original-lines=109959-110115 hash=7eb78c4cfa23bef4
 
 SKILLS_INDEX_HTML = """<!doctype html>
 <html lang="zh-CN">
@@ -164,10 +164,10 @@ SKILLS_INDEX_HTML = """<!doctype html>
 </html>
 """
 
-# split-source: order=1246 original-lines=109569-109569 hash=322afd557cd683d3
+# split-source: order=1246 original-lines=110116-110116 hash=322afd557cd683d3
 SKILLS_INDEX_HTML = embed_service_logos(SKILLS_INDEX_HTML)
 
-# split-source: order=1247 original-lines=109570-109670 hash=8926c33448ebf98d
+# split-source: order=1247 original-lines=110117-110217 hash=8926c33448ebf98d
 
 SKILLS_EXTRA_CSS = """
 header .cc-brand-row>.cc-service-logo{display:block;margin:0 0 10px;border-radius:11px}
@@ -270,7 +270,7 @@ header .cc-brand-row>.cc-service-logo{display:block;margin:0 0 10px;border-radiu
 }
 """
 
-# split-source: order=1248 original-lines=109671-109816 hash=4779c658e82b6d68
+# split-source: order=1248 original-lines=110218-110363 hash=4779c658e82b6d68
 
 SKILLS_APP_JS = """const S={config:null,rules:null,skillScan:{skills_count:0,skills:[],tree:{type:'dir',name:'skills',path:'',children:[]},warnings:[]},flow:{nodes:[],edges:[]},flowZoom:1,selectedNodeId:null,drag:null,linkDrag:null,pan:null,skillMap:{},activeSkillFile:'',uploadReports:[]};
 const ADMIN_TOKEN_KEY='clouds_coder_admin_token';

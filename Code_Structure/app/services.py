@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1366 original-lines=141620-142010 hash=7f7ea38a15fa85ec
+# split-source: order=1366 original-lines=142180-142588 hash=a3051a5117cc34c7
 
 
 class TelemetryStore:
@@ -71,6 +71,8 @@ class TelemetryStore:
             for name in ("cached_input_tokens", "cache_creation_input_tokens"):
                 if name not in columns:
                     conn.execute(f"ALTER TABLE telemetry_events ADD COLUMN {name} INTEGER")
+            if "llm_scope" not in columns:
+                conn.execute("ALTER TABLE telemetry_events ADD COLUMN llm_scope TEXT NOT NULL DEFAULT ''")
             conn.execute("CREATE INDEX IF NOT EXISTS telemetry_events_ts ON telemetry_events(ts)")
             conn.execute("CREATE INDEX IF NOT EXISTS telemetry_events_kind ON telemetry_events(kind, ts)")
             conn.execute("CREATE INDEX IF NOT EXISTS telemetry_events_user ON telemetry_events(user_hash, ts, kind)")
@@ -89,10 +91,11 @@ class TelemetryStore:
                 fields.get("duration_ms"), fields.get("prompt_tokens"), fields.get("completion_tokens"), fields.get("total_tokens"),
                 trim(str(fields.get("provider", "") or ""), 80), trim(str(fields.get("model", "") or ""), 160),
                 fields.get("cached_input_tokens"), fields.get("cache_creation_input_tokens"),
+                trim(str(fields.get("llm_scope", "") or ""), 24),
             )
             with self.lock, self._connect() as conn:
                 conn.execute(
-                    "INSERT INTO telemetry_events(ts,boot_id,kind,user_hash,session_id,app_id,name,status,duration_ms,prompt_tokens,completion_tokens,total_tokens,provider,model,cached_input_tokens,cache_creation_input_tokens) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "INSERT INTO telemetry_events(ts,boot_id,kind,user_hash,session_id,app_id,name,status,duration_ms,prompt_tokens,completion_tokens,total_tokens,provider,model,cached_input_tokens,cache_creation_input_tokens,llm_scope) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     values,
                 )
         except Exception:
@@ -129,7 +132,7 @@ class TelemetryStore:
         with self.lock, self._connect() as conn:
             conn.row_factory = sqlite3.Row
             db_rows = [dict(row) for row in conn.execute(
-                "SELECT ts,kind,user_hash,session_id,app_id,name,status,duration_ms,prompt_tokens,completion_tokens,total_tokens,provider,model,cached_input_tokens,cache_creation_input_tokens FROM telemetry_events WHERE ts>=? AND ts<=? ORDER BY ts LIMIT 1000000",
+                "SELECT ts,kind,user_hash,session_id,app_id,name,status,duration_ms,prompt_tokens,completion_tokens,total_tokens,provider,model,cached_input_tokens,cache_creation_input_tokens,llm_scope FROM telemetry_events WHERE ts>=? AND ts<=? ORDER BY ts LIMIT 1000000",
                 (since, current),
             )]
 
@@ -239,6 +242,20 @@ class TelemetryStore:
             series.append(item)
 
         llm_rows = [x for x in db_rows if x.get("kind") == "llm_call"]
+        cache_by_scope = {
+            scope: {"calls": 0, "cache_measured_calls": 0, "input_tokens": 0, "cached_input_tokens": 0}
+            for scope in ("main", "auxiliary", "probe", "unclassified")
+        }
+        for row in llm_rows:
+            scope = cache_by_scope.get(row.get("llm_scope"), cache_by_scope["unclassified"])
+            scope["calls"] += 1
+            if row.get("cached_input_tokens") is not None:
+                scope["cache_measured_calls"] += 1
+                scope["input_tokens"] += int(row.get("prompt_tokens") or 0)
+                scope["cached_input_tokens"] += int(row.get("cached_input_tokens") or 0)
+        for scope in cache_by_scope.values():
+            total = scope["input_tokens"]
+            scope["cache_hit_ratio"] = scope["cached_input_tokens"] / total if total else None
         tool_call_rows = [x for x in db_rows if x.get("kind") == "tool_call"]
         llm_duration = [float(x["duration_ms"]) for x in llm_rows if x.get("duration_ms") is not None]
         tool_duration = [float(x["duration_ms"]) for x in tool_call_rows if x.get("duration_ms") is not None]
@@ -386,6 +403,7 @@ class TelemetryStore:
                 "cache_reported_prompt_tokens": sum(int(x.get("prompt_tokens") or 0) for x in llm_rows if x.get("cached_input_tokens") is not None),
             },
             "series": series, "tools": tools, "models": models, "llm_sources": llm_sources, "apps": apps, "users": users,
+            "cache_by_scope": cache_by_scope,
             "statuses": [{"kind": kind, "status": status, "count": count} for (kind, status), count in sorted(statuses.items())],
             "coverage": {
                 "user_identified_events": sum(1 for x in db_rows if x.get("user_hash")) / total_events if total_events else 0.0,
@@ -398,7 +416,7 @@ class TelemetryStore:
             "generated_at": current,
         }
 
-# split-source: order=1367 original-lines=142011-142820 hash=6620df1b5b9667dc
+# split-source: order=1367 original-lines=142589-143398 hash=6620df1b5b9667dc
 
 
 class ApplicationRegistry:

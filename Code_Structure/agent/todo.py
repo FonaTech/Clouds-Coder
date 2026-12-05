@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1098 original-lines=19694-20120 hash=621f1981327330e9
+# split-source: order=1098 original-lines=19697-20123 hash=621f1981327330e9
 
 class TodoManager:
     def __init__(self, language: str = DEFAULT_UI_LANGUAGE):

@@ -5,10 +5,10 @@
 
 from __future__ import annotations
 
-# split-source: order=180 original-lines=5284-5284 hash=d2766984060631d7
+# split-source: order=180 original-lines=5286-5286 hash=d2766984060631d7
 MCP_SERVICE_PORT_OFFSET = 4
 
-# split-source: order=1144 original-lines=27352-27381 hash=637b2ed2c7e80e0c
+# split-source: order=1144 original-lines=27355-27384 hash=637b2ed2c7e80e0c
 
 
 # ----------------------------------------------------------------------------
@@ -40,20 +40,20 @@ MCP_SERVICE_PORT_OFFSET = 4
 
 MCP_PROTOCOL_VERSION = "2025-06-18"
 
-# split-source: order=1145 original-lines=27382-27382 hash=8952944d0fe9c8fd
+# split-source: order=1145 original-lines=27385-27385 hash=8952944d0fe9c8fd
 MCP_NAME_RE = re.compile(r"[^a-zA-Z0-9_-]")
 
-# split-source: order=1146 original-lines=27383-27383 hash=d98dc1d8bc8c35e0
+# split-source: order=1146 original-lines=27386-27386 hash=d98dc1d8bc8c35e0
 MCP_TOOL_PREFIX = "mcp__"
 
-# split-source: order=1147 original-lines=27384-27384 hash=f05e95f5608e9db3
+# split-source: order=1147 original-lines=27387-27387 hash=f05e95f5608e9db3
 _MCP_DEFAULT_HANDSHAKE_TIMEOUT = 20.0
 
-# split-source: order=1148 original-lines=27385-27385 hash=2cfd699f97d758a8
+# split-source: order=1148 original-lines=27388-27388 hash=2cfd699f97d758a8
 _MCP_DEFAULT_CALL_TIMEOUT = 60.0
 
-# split-source: order=1149 original-lines=27386-27386 hash=97320939011d5517
+# split-source: order=1149 original-lines=27389-27389 hash=97320939011d5517
 _MCP_MAX_RESULT_CHARS = 24000
 
-# split-source: order=1150 original-lines=27387-27387 hash=d3f40a4f9ffb843b
+# split-source: order=1150 original-lines=27390-27390 hash=d3f40a4f9ffb843b
 _MCP_TRUST_STORE_VERSION = 1
