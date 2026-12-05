@@ -495,6 +495,106 @@ class SkillExecutionPermissionTests(unittest.TestCase):
         self.assertEqual(s.todo.snapshot(), [])
         synthesize.assert_not_called()
 
+    def test_plan_research_handoff_uses_last_observation_before_synthesis(self):
+        for level, mode in ((3, cc.EXECUTION_MODE_SINGLE), (4, cc.EXECUTION_MODE_SYNC)):
+            with self.subTest(level=level):
+                s = self.active_task()
+                s.runtime_task_level = level
+                s.runtime_execution_mode = s.execution_mode = mode
+                s.runtime_round_budget = 1
+                s._plan_file_path().unlink(missing_ok=True)
+                (s.files_root / 'rules.json').write_text('{"required": "OBSERVED_RULE_37"}', encoding='utf-8')
+
+                def model(messages, *, tools, system, call_scope, **kwargs):
+                    names = {spec['function']['name'] for spec in tools}
+                    if 'submit_plan_proposal' in names:
+                        self.assertEqual(call_scope, 'auxiliary')
+                        self.assertIn('OBSERVED_RULE_37', messages[-1]['content'])
+                        name, args = 'submit_plan_proposal', {
+                            'context': 'Use the observed field', 'recommended': 'A', 'options': [{
+                                'id': 'A', 'title': 'Local rule validation', 'summary': 'Validate against rules.json locally.',
+                                'steps': ['1. Implement the rules.json check', '2. Run the rule validation tests'],
+                            }],
+                        }
+                    elif any('PLAN RESEARCH HANDOFF' in row['content'] for row in messages):
+                        self.assertEqual(call_scope, 'main')
+                        self.assertIn('assess_task_preparation', names)
+                        self.assertIn('ask_user', names)
+                        self.assertIn('assess_task_preparation', system)
+                        self.assertTrue(any(row.get('role') == 'tool' and 'OBSERVED_RULE_37' in row['content'] for row in messages))
+                        name, args = 'assess_task_preparation', self.preparation(
+                            state='Read rules.json and confirmed OBSERVED_RULE_37.', skills=[],
+                        )
+                        args.pop('basis')
+                    else:
+                        name, args = 'read_file', {'path': 'rules.json', 'mode': 'full'}
+                    return {'content': '', 'tool_calls': [{'id': name, 'function': {'name': name, 'arguments': args}}]}
+
+                with mock.patch.object(s, '_auto_discover_and_load_skills'), mock.patch.object(s.ollama, 'chat', side_effect=model) as chat:
+                    result = s._plan_mode_worker('')
+                self.assertEqual(result['status'], 'awaiting_choice')
+                self.assertEqual(chat.call_count, 3)
+                self.assertTrue(s._is_plan_choice_response('A'))
+                self.assertEqual(s.blackboard['status'], 'PLANNING')
+                self.assertEqual(s.blackboard['preparation_decisions'][-1]['basis'], 'observed_context')
+                self.assertEqual(s.messages[-1]['type'], 'plan_proposal')
+                self.assertIn('Local rule validation', s._read_plan_file())
+                self.assertFalse(s.runtime_plan_approved)
+                self.assertEqual(s.todo.snapshot(), [])
+
+    def test_plan_handoff_recovers_after_reading_the_selected_workflow(self):
+        s = self.active_task()
+        s.runtime_task_level = 4
+        s.runtime_execution_mode = s.execution_mode = cc.EXECUTION_MODE_SYNC
+        s.runtime_round_budget = 1
+        with (self.skill / 'SKILL.md').open('a', encoding='utf-8') as output:
+            for area in range(90):
+                output.write(f'Verify the source ledger and record the expected data for area {area:03d}.\n')
+        s._ensure_skills_ready(force=True)
+        assessment = self.preparation(skills=['local:ledger'], state='Validate the existing ledger using its workflow.')
+        calls = []
+
+        def model(messages, **kwargs):
+            if not calls:
+                name, args = 'load_skill', {'name': 'local:ledger', 'purpose': 'Plan the ledger validation'}
+            elif len(calls) == 2:
+                self.assertIn('selected_skill_reading_required', messages[-2]['content'])
+                path = s._skill_execution_workspaces['local:ledger']['workflow']
+                name, args = 'read_file', {'path': path, 'mode': 'full'}
+            else:
+                if len(calls) == 3:
+                    self.assertIn('area 089.', messages[-2]['content'])
+                name, args = 'assess_task_preparation', assessment
+            calls.append(name)
+            return {'content': '', 'tool_calls': [{'id': f'call_{len(calls)}', 'function': {'name': name, 'arguments': args}}]}
+
+        proposal = {'context': 'Ledger workflow reviewed', 'options': [{'id': 'A', 'title': 'Validate the ledger', 'steps': ['1. Validate the data']}]}
+        with mock.patch.object(s, '_auto_discover_and_load_skills'), mock.patch.object(s.ollama, 'chat', side_effect=model), mock.patch.object(s, '_plan_mode_synthesize_proposal', return_value=proposal) as synthesize:
+            result = s._plan_mode_worker('')
+        self.assertEqual(result['status'], 'awaiting_choice')
+        self.assertEqual(calls, ['load_skill', 'assess_task_preparation', 'read_file', 'assess_task_preparation'])
+        synthesize.assert_called_once()
+        self.assertEqual(s._selected_skill_reading_gaps('explorer'), [])
+
+    def test_unresolved_plan_gap_does_not_use_todo_fallback(self):
+        s = self.active_task()
+        s.runtime_round_budget = 1
+        assessment = self.preparation(ready=False, missing=['The user must choose the data source.'])
+
+        def model(messages, **kwargs):
+            n = sum(row.get('role') == 'assistant' for row in messages)
+            return {'content': '', 'tool_calls': [{
+                'id': f'assessment_{n}', 'function': {'name': 'assess_task_preparation', 'arguments': assessment},
+            }]}
+
+        with mock.patch.object(s, '_auto_discover_and_load_skills'), mock.patch.object(s.ollama, 'chat', side_effect=model) as chat, mock.patch.object(s, '_plan_mode_synthesize_proposal') as synthesize:
+            result = s._plan_mode_worker('')
+        self.assertGreater(chat.call_count, cc.TODO_PREPARATION_GAP_MAX_REJECTIONS)
+        self.assertEqual(result['status'], 'preparation_pending')
+        synthesize.assert_not_called()
+        self.assertFalse(s._plan_file_path().exists())
+        self.assertFalse(s.blackboard.get('preparation_decisions'))
+
 
 if __name__ == '__main__':
     unittest.main()

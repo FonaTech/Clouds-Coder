@@ -111,7 +111,7 @@ Code_Structure/
 | `_imports.py` | 76 | 94 | — | 1–4910 |
 | `admin/auth.py` | 3 | 3 | `admin/constants.py`, `utils/misc.py`, `utils/sqlite.py` | 16792–17634 |
 | `admin/config.py` | 9 | 9 | `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/constants.py`, `llm/gate.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 18382–18915 |
-| `admin/constants.py` | 17 | 16 | `web/logos.py` | 4917–130172 |
+| `admin/constants.py` | 17 | 16 | `web/logos.py` | 4917–130218 |
 | `agent/background.py` | 1 | 1 | `agent/process.py`, `config/constants.py`, `ide/sandbox.py`, `utils/misc.py`, `utils/text.py` | 26450–27075 |
 | `agent/bus.py` | 1 | 1 | `config/constants.py`, `utils/crypto.py`, `utils/misc.py` | 27076–27141 |
 | `agent/context.py` | 2 | 2 | `agent/tools.py` | 5655–14309 |
@@ -123,46 +123,46 @@ Code_Structure/
 | `agent/todo.py` | 1 | 1 | `config/constants.py`, `config/settings.py`, `utils/misc.py`, `utils/text.py` | 19697–20123 |
 | `agent/tools.py` | 17 | 21 | `config/constants.py`, `config/settings.py`, `utils/text.py` | 19521–33027 |
 | `agent/worktree.py` | 1 | 1 | `agent/process.py`, `agent/tasks.py`, `config/constants.py`, `utils/crypto.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 27142–27354 |
-| `app/context.py` | 1 | 1 | `admin/auth.py`, `admin/config.py`, `admin/constants.py`, `agent/process.py`, `agent/tools.py`, `app/services.py`, `collaboration/core.py`, `config/bootstrap.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/assets.py`, `ide/auth.py`, `ide/errors.py`, `ide/events.py`, `ide/preview.py`, `ide/sandbox.py`, `ide/toolchains.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/driver.py`, `rag/assets.py`, `rag/constants.py`, `rag/ingestion.py`, `rag/parsers.py`, `rag/store.py`, `server/http.py`, `session/manager.py`, `session/state.py`, `skills/provisioning.py`, `skills/store.py`, `skills/studio.py`, `utils/crypto.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py`, `web/assets.py`, `web/skills_assets.py` | 130238–142139 |
-| `app/main.py` | 2 | 1 | `admin/config.py`, `admin/constants.py`, `agent/tools.py`, `app/context.py`, `collaboration/watcher.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/handler.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/constants.py`, `mcp/service.py`, `rag/constants.py`, `server/http.py`, `server/rag_admin.py`, `server/skills.py`, `skills/provisioning.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 149262–151324 |
-| `app/services.py` | 2 | 2 | `admin/constants.py`, `config/settings.py`, `skills/embedded.py`, `skills/store.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 142180–143398 |
+| `app/context.py` | 1 | 1 | `admin/auth.py`, `admin/config.py`, `admin/constants.py`, `agent/process.py`, `agent/tools.py`, `app/services.py`, `collaboration/core.py`, `config/bootstrap.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/assets.py`, `ide/auth.py`, `ide/errors.py`, `ide/events.py`, `ide/preview.py`, `ide/sandbox.py`, `ide/toolchains.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/driver.py`, `rag/assets.py`, `rag/constants.py`, `rag/ingestion.py`, `rag/parsers.py`, `rag/store.py`, `server/http.py`, `session/manager.py`, `session/state.py`, `skills/provisioning.py`, `skills/store.py`, `skills/studio.py`, `utils/crypto.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py`, `web/assets.py`, `web/skills_assets.py` | 130284–142185 |
+| `app/main.py` | 2 | 1 | `admin/config.py`, `admin/constants.py`, `agent/tools.py`, `app/context.py`, `collaboration/watcher.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/handler.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/constants.py`, `mcp/service.py`, `rag/constants.py`, `server/http.py`, `server/rag_admin.py`, `server/skills.py`, `skills/provisioning.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 149308–151370 |
+| `app/services.py` | 2 | 2 | `admin/constants.py`, `config/settings.py`, `skills/embedded.py`, `skills/store.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 142226–143444 |
 | `collaboration/core.py` | 23 | 23 | `config/constants.py`, `utils/sqlite.py` | 1529–4770 |
-| `collaboration/watcher.py` | 2 | 2 | `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 149169–149261 |
+| `collaboration/watcher.py` | 2 | 2 | `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 149215–149307 |
 | `config/bootstrap.py` | 7 | 7 | `config/constants.py`, `config/settings.py`, `utils/json_utils.py`, `utils/misc.py` | 126–17347 |
-| `config/constants.py` | 555 | 549 | `config/bootstrap.py`, `rag/constants.py`, `web/logos.py` | 1480–130167 |
+| `config/constants.py` | 555 | 549 | `config/bootstrap.py`, `rag/constants.py`, `web/logos.py` | 1480–130213 |
 | `config/paths.py` | 13 | 13 | `agent/process.py`, `utils/crypto.py`, `utils/text.py` | 4916–9972 |
 | `config/settings.py` | 79 | 79 | `agent/tools.py`, `config/constants.py`, `config/paths.py`, `ide/preview.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `rag/constants.py`, `skills/provisioning.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 7597–32215 |
-| `ide/assets.py` | 11 | 3 | `web/logos.py` | 127031–128238 |
+| `ide/assets.py` | 11 | 3 | `web/logos.py` | 127077–128284 |
 | `ide/auth.py` | 2 | 2 | `admin/auth.py`, `admin/constants.py`, `config/constants.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 17635–18366 |
 | `ide/errors.py` | 2 | 2 | — | 18367–18381 |
 | `ide/events.py` | 1 | 1 | `config/constants.py`, `utils/text.py` | 10937–10999 |
-| `ide/handler.py` | 1 | 1 | `admin/auth.py`, `app/context.py`, `collaboration/core.py`, `config/constants.py`, `config/settings.py`, `ide/auth.py`, `ide/errors.py`, `ide/events.py`, `session/manager.py`, `session/state.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 146735–148391 |
+| `ide/handler.py` | 1 | 1 | `admin/auth.py`, `app/context.py`, `collaboration/core.py`, `config/constants.py`, `config/settings.py`, `ide/auth.py`, `ide/errors.py`, `ide/events.py`, `session/manager.py`, `session/state.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 146781–148437 |
 | `ide/preview.py` | 12 | 12 | `config/constants.py`, `utils/text.py` | 19201–19641 |
 | `ide/sandbox.py` | 21 | 21 | `agent/process.py`, `utils/misc.py` | 9794–33559 |
-| `ide/toolchains.py` | 7 | 7 | — | 6391–130237 |
+| `ide/toolchains.py` | 7 | 7 | — | 6391–130283 |
 | `llm/client.py` | 2 | 2 | `agent/context.py`, `agent/tools.py`, `config/constants.py`, `config/settings.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 28745–32121 |
 | `llm/constants.py` | 24 | 24 | — | 4914–14680 |
 | `llm/gate.py` | 22 | 22 | `config/constants.py`, `config/settings.py`, `llm/client.py`, `utils/misc.py`, `utils/text.py` | 5797–29222 |
 | `llm/utils.py` | 52 | 52 | `agent/context.py`, `agent/process.py`, `config/settings.py`, `llm/constants.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 13910–15797 |
 | `mcp/constants.py` | 8 | 8 | — | 5286–27390 |
 | `mcp/driver.py` | 13 | 13 | `mcp/constants.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 27391–28744 |
-| `mcp/service.py` | 1 | 1 | `app/context.py`, `config/constants.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py`, `web/logos.py` | 148864–149083 |
-| `rag/assets.py` | 8 | 6 | `web/logos.py` | 124400–127030 |
-| `rag/constants.py` | 77 | 77 | — | 5282–117354 |
-| `rag/index.py` | 5 | 5 | `config/constants.py`, `rag/constants.py`, `rag/ingestion.py`, `rag/parsers.py`, `utils/misc.py`, `utils/text.py` | 117379–124020 |
-| `rag/ingestion.py` | 13 | 13 | `config/constants.py`, `config/settings.py`, `rag/constants.py`, `rag/parsers.py`, `rag/store.py`, `session/state.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 116701–124399 |
-| `rag/parsers.py` | 31 | 31 | `agent/process.py`, `config/constants.py`, `rag/constants.py`, `rag/ingestion.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/text.py` | 116324–118550 |
-| `rag/store.py` | 7 | 7 | `config/constants.py`, `config/settings.py`, `ide/preview.py`, `rag/constants.py`, `rag/index.py`, `rag/ingestion.py`, `rag/parsers.py`, `skills/provisioning.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 120246–124311 |
+| `mcp/service.py` | 1 | 1 | `app/context.py`, `config/constants.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py`, `web/logos.py` | 148910–149129 |
+| `rag/assets.py` | 8 | 6 | `web/logos.py` | 124446–127076 |
+| `rag/constants.py` | 77 | 77 | — | 5282–117400 |
+| `rag/index.py` | 5 | 5 | `config/constants.py`, `rag/constants.py`, `rag/ingestion.py`, `rag/parsers.py`, `utils/misc.py`, `utils/text.py` | 117425–124066 |
+| `rag/ingestion.py` | 13 | 13 | `config/constants.py`, `config/settings.py`, `rag/constants.py`, `rag/parsers.py`, `rag/store.py`, `session/state.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 116747–124445 |
+| `rag/parsers.py` | 31 | 31 | `agent/process.py`, `config/constants.py`, `rag/constants.py`, `rag/ingestion.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/text.py` | 116370–118596 |
+| `rag/store.py` | 7 | 7 | `config/constants.py`, `config/settings.py`, `ide/preview.py`, `rag/constants.py`, `rag/index.py`, `rag/ingestion.py`, `rag/parsers.py`, `skills/provisioning.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 120292–124357 |
 | `rag/web_search.py` | 15 | 15 | `config/constants.py`, `config/paths.py`, `rag/constants.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 11034–13192 |
-| `server/http.py` | 17 | 17 | `admin/auth.py`, `admin/config.py`, `admin/constants.py`, `agent/process.py`, `app/context.py`, `collaboration/core.py`, `collaboration/watcher.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/auth.py`, `ide/handler.py`, `ide/preview.py`, `llm/gate.py`, `llm/utils.py`, `server/rag_admin.py`, `session/manager.py`, `session/state.py`, `skills/studio.py`, `utils/errors.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py`, `web/admin_assets.py`, `web/logos.py` | 7760–148863 |
-| `server/rag_admin.py` | 3 | 3 | `admin/auth.py`, `app/context.py`, `config/constants.py`, `rag/constants.py`, `utils/http.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 146063–146734 |
-| `server/skills.py` | 1 | 1 | `admin/auth.py`, `app/context.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/gate.py`, `session/manager.py`, `skills/provisioning.py`, `skills/studio.py`, `utils/http.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 145413–146062 |
-| `session/manager.py` | 2 | 2 | `agent/process.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `rag/store.py`, `session/state.py`, `skills/store.py`, `utils/crypto.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 8964–102898 |
-| `session/state.py` | 1 | 1 | `admin/constants.py`, `agent/background.py`, `agent/bus.py`, `agent/context.py`, `agent/errors.py`, `agent/events.py`, `agent/evidence.py`, `agent/process.py`, `agent/tasks.py`, `agent/todo.py`, `agent/tools.py`, `agent/worktree.py`, `collaboration/core.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/events.py`, `ide/preview.py`, `ide/sandbox.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/constants.py`, `mcp/driver.py`, `rag/constants.py`, `rag/parsers.py`, `rag/web_search.py`, `server/http.py`, `skills/provisioning.py`, `skills/store.py`, `utils/compress.py`, `utils/crypto.py`, `utils/errors.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 33900–100250 |
+| `server/http.py` | 17 | 17 | `admin/auth.py`, `admin/config.py`, `admin/constants.py`, `agent/process.py`, `app/context.py`, `collaboration/core.py`, `collaboration/watcher.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/auth.py`, `ide/handler.py`, `ide/preview.py`, `llm/gate.py`, `llm/utils.py`, `server/rag_admin.py`, `session/manager.py`, `session/state.py`, `skills/studio.py`, `utils/errors.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py`, `web/admin_assets.py`, `web/logos.py` | 7760–148909 |
+| `server/rag_admin.py` | 3 | 3 | `admin/auth.py`, `app/context.py`, `config/constants.py`, `rag/constants.py`, `utils/http.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 146109–146780 |
+| `server/skills.py` | 1 | 1 | `admin/auth.py`, `app/context.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/gate.py`, `session/manager.py`, `skills/provisioning.py`, `skills/studio.py`, `utils/http.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 145459–146108 |
+| `session/manager.py` | 2 | 2 | `agent/process.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `rag/store.py`, `session/state.py`, `skills/store.py`, `utils/crypto.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 8964–102944 |
+| `session/state.py` | 1 | 1 | `admin/constants.py`, `agent/background.py`, `agent/bus.py`, `agent/context.py`, `agent/errors.py`, `agent/events.py`, `agent/evidence.py`, `agent/process.py`, `agent/tasks.py`, `agent/todo.py`, `agent/tools.py`, `agent/worktree.py`, `collaboration/core.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/events.py`, `ide/preview.py`, `ide/sandbox.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/constants.py`, `mcp/driver.py`, `rag/constants.py`, `rag/parsers.py`, `rag/web_search.py`, `server/http.py`, `skills/provisioning.py`, `skills/store.py`, `utils/compress.py`, `utils/crypto.py`, `utils/errors.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 33900–100296 |
 | `skills/embedded.py` | 10 | 10 | — | 20124–23923 |
 | `skills/provisioning.py` | 26 | 26 | `config/paths.py`, `skills/embedded.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py` | 20150–23886 |
 | `skills/store.py` | 3 | 3 | `config/constants.py`, `config/settings.py`, `llm/utils.py`, `skills/embedded.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 6410–25948 |
-| `skills/studio.py` | 5 | 5 | `agent/process.py`, `collaboration/core.py`, `config/constants.py`, `config/settings.py`, `ide/sandbox.py`, `llm/client.py`, `llm/constants.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 128264–130161 |
+| `skills/studio.py` | 5 | 5 | `agent/process.py`, `collaboration/core.py`, `config/constants.py`, `config/settings.py`, `ide/sandbox.py`, `llm/client.py`, `llm/constants.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 128310–130207 |
 | `utils/compress.py` | 2 | 2 | — | 13357–13373 |
 | `utils/crypto.py` | 1 | 1 | `utils/json_utils.py` | 16825–16978 |
 | `utils/errors.py` | 2 | 2 | — | 13990–26089 |
@@ -171,12 +171,12 @@ Code_Structure/
 | `utils/json_utils.py` | 17 | 17 | `utils/text.py` | 5281–17289 |
 | `utils/media.py` | 6 | 6 | — | 7134–9363 |
 | `utils/misc.py` | 25 | 25 | `config/constants.py` | 9364–20225 |
-| `utils/sqlite.py` | 3 | 3 | — | 76–149168 |
+| `utils/sqlite.py` | 3 | 3 | — | 76–149214 |
 | `utils/text.py` | 36 | 36 | `config/constants.py` | 5269–19200 |
-| `web/admin_assets.py` | 4 | 3 | `web/logos.py` | 110364–111389 |
-| `web/assets.py` | 9 | 4 | `web/logos.py` | 103007–109958 |
-| `web/logos.py` | 8 | 8 | — | 102899–103006 |
-| `web/skills_assets.py` | 4 | 3 | `web/logos.py` | 109959–110363 |
+| `web/admin_assets.py` | 4 | 3 | `web/logos.py` | 110410–111435 |
+| `web/assets.py` | 9 | 4 | `web/logos.py` | 103053–110004 |
+| `web/logos.py` | 8 | 8 | — | 102945–103052 |
+| `web/skills_assets.py` | 4 | 3 | `web/logos.py` | 110005–110409 |
 
 ## Source Mapping
 
@@ -292,10 +292,10 @@ Code_Structure/
 - order 148: `ADMIN_AUTH_SESSION_TTL_SECONDS` (constant), lines 4973-4973, exports `ADMIN_AUTH_SESSION_TTL_SECONDS`
 - order 149: `ADMIN_AUTH_PASSWORD_ITERATIONS` (constant), lines 4974-4974, exports `ADMIN_AUTH_PASSWORD_ITERATIONS`
 - order 150: `ADMIN_AUTH_MAX_ACTIVE_SESSIONS` (constant), lines 4975-4975, exports `ADMIN_AUTH_MAX_ACTIVE_SESSIONS`
-- order 1357: `ADMIN_SKILLS_REVIEW_HTML` (constant), lines 130168-130169, exports `ADMIN_SKILLS_REVIEW_HTML`
-- order 1358: `ADMIN_SKILLS_REVIEW_HTML` (constant), lines 130170-130170, exports `ADMIN_SKILLS_REVIEW_HTML`
-- order 1359: `ADMIN_SKILLS_REVIEW_CSS` (constant), lines 130171-130171, exports `ADMIN_SKILLS_REVIEW_CSS`
-- order 1360: `ADMIN_SKILLS_REVIEW_JS` (constant), lines 130172-130172, exports `ADMIN_SKILLS_REVIEW_JS`
+- order 1357: `ADMIN_SKILLS_REVIEW_HTML` (constant), lines 130214-130215, exports `ADMIN_SKILLS_REVIEW_HTML`
+- order 1358: `ADMIN_SKILLS_REVIEW_HTML` (constant), lines 130216-130216, exports `ADMIN_SKILLS_REVIEW_HTML`
+- order 1359: `ADMIN_SKILLS_REVIEW_CSS` (constant), lines 130217-130217, exports `ADMIN_SKILLS_REVIEW_CSS`
+- order 1360: `ADMIN_SKILLS_REVIEW_JS` (constant), lines 130218-130218, exports `ADMIN_SKILLS_REVIEW_JS`
 
 ### `agent/background.py`
 
@@ -369,17 +369,17 @@ Code_Structure/
 
 ### `app/context.py`
 
-- order 1364: `AppContext` (class), lines 130238-142139, exports `AppContext`
+- order 1364: `AppContext` (class), lines 130284-142185, exports `AppContext`
 
 ### `app/main.py`
 
-- order 1380: `main` (function), lines 149262-151321, exports `main`
-- order 1381: `_main_guard_151323` (main_guard), lines 151322-151324, exports —
+- order 1380: `main` (function), lines 149308-151367, exports `main`
+- order 1381: `_main_guard_151369` (main_guard), lines 151368-151370, exports —
 
 ### `app/services.py`
 
-- order 1366: `TelemetryStore` (class), lines 142180-142588, exports `TelemetryStore`
-- order 1367: `ApplicationRegistry` (class), lines 142589-143398, exports `ApplicationRegistry`
+- order 1366: `TelemetryStore` (class), lines 142226-142634, exports `TelemetryStore`
+- order 1367: `ApplicationRegistry` (class), lines 142635-143444, exports `ApplicationRegistry`
 
 ### `collaboration/core.py`
 
@@ -409,8 +409,8 @@ Code_Structure/
 
 ### `collaboration/watcher.py`
 
-- order 1378: `collaboration_file_watcher_loop` (function), lines 149169-149243, exports `collaboration_file_watcher_loop`
-- order 1379: `collaboration_watcher_health` (function), lines 149244-149261, exports `collaboration_watcher_health`
+- order 1378: `collaboration_file_watcher_loop` (function), lines 149215-149289, exports `collaboration_file_watcher_loop`
+- order 1379: `collaboration_watcher_health` (function), lines 149290-149307, exports `collaboration_watcher_health`
 
 ### `config/bootstrap.py`
 
@@ -967,18 +967,18 @@ Code_Structure/
 - order 1186: `BASH_OPERATION_CODES` (constant), lines 32136-32158, exports `BASH_OPERATION_CODES`
 - order 1187: `BASH_OBSERVATION_OPERATION_CODES` (constant), lines 32159-32170, exports `BASH_OBSERVATION_OPERATION_CODES`
 - order 1188: `BASH_OPERATION_ALIASES` (constant), lines 32171-32197, exports `BASH_OPERATION_ALIASES`
-- order 1340: `STUDIO_DEVICE_COOKIE` (constant), lines 128239-128256, exports `STUDIO_DEVICE_COOKIE`
-- order 1341: `STUDIO_SESSION_COOKIE` (constant), lines 128257-128257, exports `STUDIO_SESSION_COOKIE`
-- order 1342: `STUDIO_DEVICE_TTL` (constant), lines 128258-128258, exports `STUDIO_DEVICE_TTL`
-- order 1343: `STUDIO_SESSION_TTL` (constant), lines 128259-128259, exports `STUDIO_SESSION_TTL`
-- order 1344: `STUDIO_MAX_FILE_BYTES` (constant), lines 128260-128260, exports `STUDIO_MAX_FILE_BYTES`
-- order 1345: `STUDIO_MAX_PROJECT_BYTES` (constant), lines 128261-128261, exports `STUDIO_MAX_PROJECT_BYTES`
-- order 1346: `STUDIO_MAX_FILES` (constant), lines 128262-128262, exports `STUDIO_MAX_FILES`
-- order 1347: `STUDIO_MAX_JOB_SECONDS` (constant), lines 128263-128263, exports `STUDIO_MAX_JOB_SECONDS`
-- order 1353: `STUDIO_INDEX_HTML` (constant), lines 130162-130164, exports `STUDIO_INDEX_HTML`
-- order 1354: `STUDIO_INDEX_HTML` (constant), lines 130165-130165, exports `STUDIO_INDEX_HTML`
-- order 1355: `STUDIO_CSS` (constant), lines 130166-130166, exports `STUDIO_CSS`
-- order 1356: `STUDIO_JS` (constant), lines 130167-130167, exports `STUDIO_JS`
+- order 1340: `STUDIO_DEVICE_COOKIE` (constant), lines 128285-128302, exports `STUDIO_DEVICE_COOKIE`
+- order 1341: `STUDIO_SESSION_COOKIE` (constant), lines 128303-128303, exports `STUDIO_SESSION_COOKIE`
+- order 1342: `STUDIO_DEVICE_TTL` (constant), lines 128304-128304, exports `STUDIO_DEVICE_TTL`
+- order 1343: `STUDIO_SESSION_TTL` (constant), lines 128305-128305, exports `STUDIO_SESSION_TTL`
+- order 1344: `STUDIO_MAX_FILE_BYTES` (constant), lines 128306-128306, exports `STUDIO_MAX_FILE_BYTES`
+- order 1345: `STUDIO_MAX_PROJECT_BYTES` (constant), lines 128307-128307, exports `STUDIO_MAX_PROJECT_BYTES`
+- order 1346: `STUDIO_MAX_FILES` (constant), lines 128308-128308, exports `STUDIO_MAX_FILES`
+- order 1347: `STUDIO_MAX_JOB_SECONDS` (constant), lines 128309-128309, exports `STUDIO_MAX_JOB_SECONDS`
+- order 1353: `STUDIO_INDEX_HTML` (constant), lines 130208-130210, exports `STUDIO_INDEX_HTML`
+- order 1354: `STUDIO_INDEX_HTML` (constant), lines 130211-130211, exports `STUDIO_INDEX_HTML`
+- order 1355: `STUDIO_CSS` (constant), lines 130212-130212, exports `STUDIO_CSS`
+- order 1356: `STUDIO_JS` (constant), lines 130213-130213, exports `STUDIO_JS`
 
 ### `config/paths.py`
 
@@ -1080,17 +1080,17 @@ Code_Structure/
 
 ### `ide/assets.py`
 
-- order 1329: `IDE_INDEX_HTML` (constant), lines 127031-127187, exports `IDE_INDEX_HTML`
-- order 1330: `IDE_INDEX_HTML` (constant), lines 127188-127188, exports `IDE_INDEX_HTML`
-- order 1331: `IDE_CSS` (constant), lines 127189-127231, exports `IDE_CSS`
-- order 1332: `IDE_JS` (constant), lines 127232-127425, exports `IDE_JS`
-- order 1333: `IDE_CSS` (constant), lines 127426-127447, exports `IDE_CSS`
-- order 1334: `IDE_JS` (constant), lines 127448-127711, exports `IDE_JS`
-- order 1335: `IDE_JS` (constant), lines 127712-127840, exports `IDE_JS`
-- order 1336: `IDE_JS` (constant), lines 127841-128080, exports `IDE_JS`
-- order 1337: `IDE_JS` (constant), lines 128081-128207, exports `IDE_JS`
-- order 1338: `IDE_JS` (constant), lines 128208-128220, exports `IDE_JS`
-- order 1339: `IDE_CSS` (constant), lines 128221-128238, exports `IDE_CSS`
+- order 1329: `IDE_INDEX_HTML` (constant), lines 127077-127233, exports `IDE_INDEX_HTML`
+- order 1330: `IDE_INDEX_HTML` (constant), lines 127234-127234, exports `IDE_INDEX_HTML`
+- order 1331: `IDE_CSS` (constant), lines 127235-127277, exports `IDE_CSS`
+- order 1332: `IDE_JS` (constant), lines 127278-127471, exports `IDE_JS`
+- order 1333: `IDE_CSS` (constant), lines 127472-127493, exports `IDE_CSS`
+- order 1334: `IDE_JS` (constant), lines 127494-127757, exports `IDE_JS`
+- order 1335: `IDE_JS` (constant), lines 127758-127886, exports `IDE_JS`
+- order 1336: `IDE_JS` (constant), lines 127887-128126, exports `IDE_JS`
+- order 1337: `IDE_JS` (constant), lines 128127-128253, exports `IDE_JS`
+- order 1338: `IDE_JS` (constant), lines 128254-128266, exports `IDE_JS`
+- order 1339: `IDE_CSS` (constant), lines 128267-128284, exports `IDE_CSS`
 
 ### `ide/auth.py`
 
@@ -1108,7 +1108,7 @@ Code_Structure/
 
 ### `ide/handler.py`
 
-- order 1374: `IdeHandler` (class), lines 146735-148391, exports `IdeHandler`
+- order 1374: `IdeHandler` (class), lines 146781-148437, exports `IdeHandler`
 
 ### `ide/preview.py`
 
@@ -1155,9 +1155,9 @@ Code_Structure/
 - order 581: `_IDE_TOOLCHAIN_CACHE_LOCK` (assignment), lines 6398-6398, exports `_IDE_TOOLCHAIN_CACHE_LOCK`
 - order 582: `_IDE_TOOLCHAIN_CACHE` (assignment), lines 6399-6399, exports `_IDE_TOOLCHAIN_CACHE`
 - order 583: `_IDE_TOOLCHAIN_REFRESHING` (assignment), lines 6400-6400, exports `_IDE_TOOLCHAIN_REFRESHING`
-- order 1361: `_ide_toolchain_cache_key` (function), lines 130173-130183, exports `_ide_toolchain_cache_key`
-- order 1362: `_probe_ide_toolchains` (function), lines 130184-130227, exports `_probe_ide_toolchains`
-- order 1363: `_refresh_ide_toolchains_in_background` (function), lines 130228-130237, exports `_refresh_ide_toolchains_in_background`
+- order 1361: `_ide_toolchain_cache_key` (function), lines 130219-130229, exports `_ide_toolchain_cache_key`
+- order 1362: `_probe_ide_toolchains` (function), lines 130230-130273, exports `_probe_ide_toolchains`
+- order 1363: `_refresh_ide_toolchains_in_background` (function), lines 130274-130283, exports `_refresh_ide_toolchains_in_background`
 
 ### `llm/client.py`
 
@@ -1300,18 +1300,18 @@ Code_Structure/
 
 ### `mcp/service.py`
 
-- order 1376: `McpServiceHandler` (class), lines 148864-149083, exports `McpServiceHandler`
+- order 1376: `McpServiceHandler` (class), lines 148910-149129, exports `McpServiceHandler`
 
 ### `rag/assets.py`
 
-- order 1321: `RAG_ADMIN_INDEX_HTML` (constant), lines 124400-124633, exports `RAG_ADMIN_INDEX_HTML`
-- order 1322: `RAG_ADMIN_CSS` (constant), lines 124634-124738, exports `RAG_ADMIN_CSS`
-- order 1323: `RAG_ADMIN_JS` (constant), lines 124739-126976, exports `RAG_ADMIN_JS`
-- order 1324: `CODE_ADMIN_INDEX_HTML` (constant), lines 126977-126991, exports `CODE_ADMIN_INDEX_HTML`
-- order 1325: `RAG_ADMIN_INDEX_HTML` (constant), lines 126992-126992, exports `RAG_ADMIN_INDEX_HTML`
-- order 1326: `CODE_ADMIN_INDEX_HTML` (constant), lines 126993-126993, exports `CODE_ADMIN_INDEX_HTML`
-- order 1327: `CODE_ADMIN_CSS` (constant), lines 126994-127025, exports `CODE_ADMIN_CSS`
-- order 1328: `CODE_ADMIN_JS` (constant), lines 127026-127030, exports `CODE_ADMIN_JS`
+- order 1321: `RAG_ADMIN_INDEX_HTML` (constant), lines 124446-124679, exports `RAG_ADMIN_INDEX_HTML`
+- order 1322: `RAG_ADMIN_CSS` (constant), lines 124680-124784, exports `RAG_ADMIN_CSS`
+- order 1323: `RAG_ADMIN_JS` (constant), lines 124785-127022, exports `RAG_ADMIN_JS`
+- order 1324: `CODE_ADMIN_INDEX_HTML` (constant), lines 127023-127037, exports `CODE_ADMIN_INDEX_HTML`
+- order 1325: `RAG_ADMIN_INDEX_HTML` (constant), lines 127038-127038, exports `RAG_ADMIN_INDEX_HTML`
+- order 1326: `CODE_ADMIN_INDEX_HTML` (constant), lines 127039-127039, exports `CODE_ADMIN_INDEX_HTML`
+- order 1327: `CODE_ADMIN_CSS` (constant), lines 127040-127071, exports `CODE_ADMIN_CSS`
+- order 1328: `CODE_ADMIN_JS` (constant), lines 127072-127076, exports `CODE_ADMIN_JS`
 
 ### `rag/constants.py`
 
@@ -1380,86 +1380,86 @@ Code_Structure/
 - order 268: `RAG_EMBEDDING_MODE_VALUES` (constant), lines 5428-5428, exports `RAG_EMBEDDING_MODE_VALUES`
 - order 269: `RAG_IMPORT_WORKER_COUNT` (constant), lines 5429-5432, exports `RAG_IMPORT_WORKER_COUNT`
 - order 271: `RAG_PARSE_TIMEOUT_SECONDS` (constant), lines 5437-5440, exports `RAG_PARSE_TIMEOUT_SECONDS`
-- order 1253: `RAG_TERM_GROUPS` (constant), lines 111390-116023, exports `RAG_TERM_GROUPS`
-- order 1254: `RAG_RESEARCH_HINTS` (constant), lines 116024-116045, exports `RAG_RESEARCH_HINTS`
-- order 1255: `RAG_CODE_HINTS` (constant), lines 116046-116056, exports `RAG_CODE_HINTS`
-- order 1256: `RAG_SHORT_TOKEN_ALLOWLIST` (constant), lines 116057-116072, exports `RAG_SHORT_TOKEN_ALLOWLIST`
-- order 1257: `RAG_EN_STOPWORDS` (constant), lines 116073-116145, exports `RAG_EN_STOPWORDS`
-- order 1258: `RAG_ZH_STOPWORDS` (constant), lines 116146-116182, exports `RAG_ZH_STOPWORDS`
-- order 1259: `RAG_GENERIC_ENTITY_TERMS_EN` (constant), lines 116183-116261, exports `RAG_GENERIC_ENTITY_TERMS_EN`
-- order 1260: `RAG_GENERIC_ENTITY_TERMS_ZH` (constant), lines 116262-116304, exports `RAG_GENERIC_ENTITY_TERMS_ZH`
-- order 1261: `RAG_STRUCTURAL_ENTITY_PATTERNS` (constant), lines 116305-116323, exports `RAG_STRUCTURAL_ENTITY_PATTERNS`
-- order 1293: `CODE_LIBRARY_IGNORED_DIRS` (constant), lines 117281-117290, exports `CODE_LIBRARY_IGNORED_DIRS`
-- order 1294: `CODE_LIBRARY_LANGUAGE_BY_EXT` (constant), lines 117291-117347, exports `CODE_LIBRARY_LANGUAGE_BY_EXT`
-- order 1295: `CODE_LIBRARY_SPECIAL_FILENAMES` (constant), lines 117348-117354, exports `CODE_LIBRARY_SPECIAL_FILENAMES`
+- order 1253: `RAG_TERM_GROUPS` (constant), lines 111436-116069, exports `RAG_TERM_GROUPS`
+- order 1254: `RAG_RESEARCH_HINTS` (constant), lines 116070-116091, exports `RAG_RESEARCH_HINTS`
+- order 1255: `RAG_CODE_HINTS` (constant), lines 116092-116102, exports `RAG_CODE_HINTS`
+- order 1256: `RAG_SHORT_TOKEN_ALLOWLIST` (constant), lines 116103-116118, exports `RAG_SHORT_TOKEN_ALLOWLIST`
+- order 1257: `RAG_EN_STOPWORDS` (constant), lines 116119-116191, exports `RAG_EN_STOPWORDS`
+- order 1258: `RAG_ZH_STOPWORDS` (constant), lines 116192-116228, exports `RAG_ZH_STOPWORDS`
+- order 1259: `RAG_GENERIC_ENTITY_TERMS_EN` (constant), lines 116229-116307, exports `RAG_GENERIC_ENTITY_TERMS_EN`
+- order 1260: `RAG_GENERIC_ENTITY_TERMS_ZH` (constant), lines 116308-116350, exports `RAG_GENERIC_ENTITY_TERMS_ZH`
+- order 1261: `RAG_STRUCTURAL_ENTITY_PATTERNS` (constant), lines 116351-116369, exports `RAG_STRUCTURAL_ENTITY_PATTERNS`
+- order 1293: `CODE_LIBRARY_IGNORED_DIRS` (constant), lines 117327-117336, exports `CODE_LIBRARY_IGNORED_DIRS`
+- order 1294: `CODE_LIBRARY_LANGUAGE_BY_EXT` (constant), lines 117337-117393, exports `CODE_LIBRARY_LANGUAGE_BY_EXT`
+- order 1295: `CODE_LIBRARY_SPECIAL_FILENAMES` (constant), lines 117394-117400, exports `CODE_LIBRARY_SPECIAL_FILENAMES`
 
 ### `rag/index.py`
 
-- order 1298: `_code_module_name` (function), lines 117379-117395, exports `_code_module_name`
-- order 1299: `_code_choose_community` (function), lines 117396-117405, exports `_code_choose_community`
-- order 1300: `_code_query_terms` (function), lines 117406-117420, exports `_code_query_terms`
-- order 1309: `TFGraphIDFIndex` (class), lines 118551-120245, exports `TFGraphIDFIndex`
-- order 1318: `CodeGraphIndex` (class), lines 123532-124020, exports `CodeGraphIndex`
+- order 1298: `_code_module_name` (function), lines 117425-117441, exports `_code_module_name`
+- order 1299: `_code_choose_community` (function), lines 117442-117451, exports `_code_choose_community`
+- order 1300: `_code_query_terms` (function), lines 117452-117466, exports `_code_query_terms`
+- order 1309: `TFGraphIDFIndex` (class), lines 118597-120291, exports `TFGraphIDFIndex`
+- order 1318: `CodeGraphIndex` (class), lines 123578-124066, exports `CodeGraphIndex`
 
 ### `rag/ingestion.py`
 
-- order 1277: `_rag_trigram_set` (function), lines 116701-116708, exports `_rag_trigram_set`
-- order 1278: `_rag_jaccard_sim` (function), lines 116709-116718, exports `_rag_jaccard_sim`
-- order 1279: `_rag_mmr_select` (function), lines 116719-116768, exports `_rag_mmr_select`
-- order 1284: `_rag_embed_text` (function), lines 116903-116926, exports `_rag_embed_text`
-- order 1285: `_rag_embed_batch` (function), lines 116927-116935, exports `_rag_embed_batch`
-- order 1286: `_rag_window_for_query` (function), lines 116936-116950, exports `_rag_window_for_query`
-- order 1287: `_rag_focused_excerpt` (function), lines 116951-116993, exports `_rag_focused_excerpt`
-- order 1288: `_rag_query_variants` (function), lines 116994-117033, exports `_rag_query_variants`
-- order 1289: `_rag_parse_segments` (function), lines 117034-117096, exports `_rag_parse_segments`
-- order 1290: `_rag_boundary_split` (function), lines 117097-117154, exports `_rag_boundary_split`
-- order 1316: `_rag_parse_file_worker` (function), lines 122631-122647, exports `_rag_parse_file_worker`
-- order 1317: `RAGIngestionService` (class), lines 122648-123531, exports `RAGIngestionService`
-- order 1320: `CodeIngestionService` (class), lines 124312-124399, exports `CodeIngestionService`
+- order 1277: `_rag_trigram_set` (function), lines 116747-116754, exports `_rag_trigram_set`
+- order 1278: `_rag_jaccard_sim` (function), lines 116755-116764, exports `_rag_jaccard_sim`
+- order 1279: `_rag_mmr_select` (function), lines 116765-116814, exports `_rag_mmr_select`
+- order 1284: `_rag_embed_text` (function), lines 116949-116972, exports `_rag_embed_text`
+- order 1285: `_rag_embed_batch` (function), lines 116973-116981, exports `_rag_embed_batch`
+- order 1286: `_rag_window_for_query` (function), lines 116982-116996, exports `_rag_window_for_query`
+- order 1287: `_rag_focused_excerpt` (function), lines 116997-117039, exports `_rag_focused_excerpt`
+- order 1288: `_rag_query_variants` (function), lines 117040-117079, exports `_rag_query_variants`
+- order 1289: `_rag_parse_segments` (function), lines 117080-117142, exports `_rag_parse_segments`
+- order 1290: `_rag_boundary_split` (function), lines 117143-117200, exports `_rag_boundary_split`
+- order 1316: `_rag_parse_file_worker` (function), lines 122677-122693, exports `_rag_parse_file_worker`
+- order 1317: `RAGIngestionService` (class), lines 122694-123577, exports `RAGIngestionService`
+- order 1320: `CodeIngestionService` (class), lines 124358-124445, exports `CodeIngestionService`
 
 ### `rag/parsers.py`
 
-- order 1262: `EvidenceRecord` (class), lines 116324-116358, exports `EvidenceRecord`
-- order 1263: `_rag_float` (function), lines 116359-116365, exports `_rag_float`
-- order 1264: `_rag_evidence_source_type` (function), lines 116366-116382, exports `_rag_evidence_source_type`
-- order 1265: `_rag_normalize_evidence_record` (function), lines 116383-116438, exports `_rag_normalize_evidence_record`
-- order 1266: `_rag_validate_evidence_record` (function), lines 116439-116481, exports `_rag_validate_evidence_record`
-- order 1267: `_rag_evidence_batches` (function), lines 116482-116499, exports `_rag_evidence_batches`
-- order 1268: `_rag_safe_name` (function), lines 116500-116505, exports `_rag_safe_name`
-- order 1269: `_rag_detect_language` (function), lines 116506-116522, exports `_rag_detect_language`
-- order 1270: `_rag_cjk_ngrams` (function), lines 116523-116537, exports `_rag_cjk_ngrams`
-- order 1271: `_rag_is_noise_token` (function), lines 116538-116559, exports `_rag_is_noise_token`
-- order 1272: `_rag_entity_allowed` (function), lines 116560-116574, exports `_rag_entity_allowed`
-- order 1273: `_rag_filter_entities` (function), lines 116575-116591, exports `_rag_filter_entities`
-- order 1274: `_rag_filename_entity_aliases` (function), lines 116592-116627, exports `_rag_filename_entity_aliases`
-- order 1275: `_rag_apply_filename_entity_policy` (function), lines 116628-116660, exports `_rag_apply_filename_entity_policy`
-- order 1276: `_rag_choose_community` (function), lines 116661-116700, exports `_rag_choose_community`
-- order 1280: `_rag_tokenize` (function), lines 116769-116822, exports `_rag_tokenize`
-- order 1281: `_rag_expand_tokens` (function), lines 116823-116846, exports `_rag_expand_tokens`
-- order 1282: `_rag_extract_entities` (function), lines 116847-116865, exports `_rag_extract_entities`
-- order 1283: `_rag_classify_document` (function), lines 116866-116902, exports `_rag_classify_document`
-- order 1291: `_rag_structure_outline` (function), lines 117155-117193, exports `_rag_structure_outline`
-- order 1292: `_rag_chunk_text` (function), lines 117194-117280, exports `_rag_chunk_text`
-- order 1296: `_code_language_from_name` (function), lines 117355-117373, exports `_code_language_from_name`
-- order 1297: `_code_is_test_path` (function), lines 117374-117378, exports `_code_is_test_path`
-- order 1301: `_CallCollector` (class), lines 117421-117435, exports `_CallCollector`
-- order 1302: `_ALGO_COMPLEXITY_RE` (assignment), lines 117436-117438, exports `_ALGO_COMPLEXITY_RE`
-- order 1303: `_ALGO_STEP_RE` (assignment), lines 117439-117439, exports `_ALGO_STEP_RE`
-- order 1304: `_ALGO_MATH_VARS` (assignment), lines 117440-117440, exports `_ALGO_MATH_VARS`
-- order 1305: `_ALGO_DOC_KEYWORDS` (assignment), lines 117441-117441, exports `_ALGO_DOC_KEYWORDS`
-- order 1306: `_detect_algo_chunk` (function), lines 117442-117467, exports `_detect_algo_chunk`
-- order 1307: `CodeContentParser` (class), lines 117468-118034, exports `CodeContentParser`
-- order 1308: `RAGContentParser` (class), lines 118035-118550, exports `RAGContentParser`
+- order 1262: `EvidenceRecord` (class), lines 116370-116404, exports `EvidenceRecord`
+- order 1263: `_rag_float` (function), lines 116405-116411, exports `_rag_float`
+- order 1264: `_rag_evidence_source_type` (function), lines 116412-116428, exports `_rag_evidence_source_type`
+- order 1265: `_rag_normalize_evidence_record` (function), lines 116429-116484, exports `_rag_normalize_evidence_record`
+- order 1266: `_rag_validate_evidence_record` (function), lines 116485-116527, exports `_rag_validate_evidence_record`
+- order 1267: `_rag_evidence_batches` (function), lines 116528-116545, exports `_rag_evidence_batches`
+- order 1268: `_rag_safe_name` (function), lines 116546-116551, exports `_rag_safe_name`
+- order 1269: `_rag_detect_language` (function), lines 116552-116568, exports `_rag_detect_language`
+- order 1270: `_rag_cjk_ngrams` (function), lines 116569-116583, exports `_rag_cjk_ngrams`
+- order 1271: `_rag_is_noise_token` (function), lines 116584-116605, exports `_rag_is_noise_token`
+- order 1272: `_rag_entity_allowed` (function), lines 116606-116620, exports `_rag_entity_allowed`
+- order 1273: `_rag_filter_entities` (function), lines 116621-116637, exports `_rag_filter_entities`
+- order 1274: `_rag_filename_entity_aliases` (function), lines 116638-116673, exports `_rag_filename_entity_aliases`
+- order 1275: `_rag_apply_filename_entity_policy` (function), lines 116674-116706, exports `_rag_apply_filename_entity_policy`
+- order 1276: `_rag_choose_community` (function), lines 116707-116746, exports `_rag_choose_community`
+- order 1280: `_rag_tokenize` (function), lines 116815-116868, exports `_rag_tokenize`
+- order 1281: `_rag_expand_tokens` (function), lines 116869-116892, exports `_rag_expand_tokens`
+- order 1282: `_rag_extract_entities` (function), lines 116893-116911, exports `_rag_extract_entities`
+- order 1283: `_rag_classify_document` (function), lines 116912-116948, exports `_rag_classify_document`
+- order 1291: `_rag_structure_outline` (function), lines 117201-117239, exports `_rag_structure_outline`
+- order 1292: `_rag_chunk_text` (function), lines 117240-117326, exports `_rag_chunk_text`
+- order 1296: `_code_language_from_name` (function), lines 117401-117419, exports `_code_language_from_name`
+- order 1297: `_code_is_test_path` (function), lines 117420-117424, exports `_code_is_test_path`
+- order 1301: `_CallCollector` (class), lines 117467-117481, exports `_CallCollector`
+- order 1302: `_ALGO_COMPLEXITY_RE` (assignment), lines 117482-117484, exports `_ALGO_COMPLEXITY_RE`
+- order 1303: `_ALGO_STEP_RE` (assignment), lines 117485-117485, exports `_ALGO_STEP_RE`
+- order 1304: `_ALGO_MATH_VARS` (assignment), lines 117486-117486, exports `_ALGO_MATH_VARS`
+- order 1305: `_ALGO_DOC_KEYWORDS` (assignment), lines 117487-117487, exports `_ALGO_DOC_KEYWORDS`
+- order 1306: `_detect_algo_chunk` (function), lines 117488-117513, exports `_detect_algo_chunk`
+- order 1307: `CodeContentParser` (class), lines 117514-118080, exports `CodeContentParser`
+- order 1308: `RAGContentParser` (class), lines 118081-118596, exports `RAGContentParser`
 
 ### `rag/store.py`
 
-- order 1310: `RAGLibraryStore` (class), lines 120246-120884, exports `RAGLibraryStore`
-- order 1311: `WikiStore` (class), lines 120885-121440, exports `WikiStore`
-- order 1312: `UserMemoryStore` (class), lines 121441-122118, exports `UserMemoryStore`
-- order 1313: `UserInteractionOptimizer` (class), lines 122119-122187, exports `UserInteractionOptimizer`
-- order 1314: `UserIntentProfiler` (class), lines 122188-122229, exports `UserIntentProfiler`
-- order 1315: `WorkflowMemoryStore` (class), lines 122230-122630, exports `WorkflowMemoryStore`
-- order 1319: `CodeLibraryStore` (class), lines 124021-124311, exports `CodeLibraryStore`
+- order 1310: `RAGLibraryStore` (class), lines 120292-120930, exports `RAGLibraryStore`
+- order 1311: `WikiStore` (class), lines 120931-121486, exports `WikiStore`
+- order 1312: `UserMemoryStore` (class), lines 121487-122164, exports `UserMemoryStore`
+- order 1313: `UserInteractionOptimizer` (class), lines 122165-122233, exports `UserInteractionOptimizer`
+- order 1314: `UserIntentProfiler` (class), lines 122234-122275, exports `UserIntentProfiler`
+- order 1315: `WorkflowMemoryStore` (class), lines 122276-122676, exports `WorkflowMemoryStore`
+- order 1319: `CodeLibraryStore` (class), lines 124067-124357, exports `CodeLibraryStore`
 
 ### `rag/web_search.py`
 
@@ -1494,29 +1494,29 @@ Code_Structure/
 - order 893: `_bounded_ui_drop_oldest` (function), lines 10790-10800, exports `_bounded_ui_drop_oldest`
 - order 894: `_enforce_ui_payload_budget` (function), lines 10801-10848, exports `_enforce_ui_payload_budget`
 - order 895: `_apply_lite_snapshot_bounds` (function), lines 10849-10916, exports `_apply_lite_snapshot_bounds`
-- order 1365: `AgentHTTPServer` (class), lines 142140-142179, exports `AgentHTTPServer`
-- order 1368: `Handler` (class), lines 143399-145412, exports `Handler`
-- order 1371: `SkillsReviewHandler` (class), lines 146221-146334, exports `SkillsReviewHandler`
-- order 1375: `CollaborationHandler` (class), lines 148392-148863, exports `CollaborationHandler`
+- order 1365: `AgentHTTPServer` (class), lines 142186-142225, exports `AgentHTTPServer`
+- order 1368: `Handler` (class), lines 143445-145458, exports `Handler`
+- order 1371: `SkillsReviewHandler` (class), lines 146267-146380, exports `SkillsReviewHandler`
+- order 1375: `CollaborationHandler` (class), lines 148438-148909, exports `CollaborationHandler`
 
 ### `server/rag_admin.py`
 
-- order 1370: `_RagAdminAuthMixin` (class), lines 146063-146220, exports `_RagAdminAuthMixin`
-- order 1372: `RagAdminHandler` (class), lines 146335-146535, exports `RagAdminHandler`
-- order 1373: `CodeAdminHandler` (class), lines 146536-146734, exports `CodeAdminHandler`
+- order 1370: `_RagAdminAuthMixin` (class), lines 146109-146266, exports `_RagAdminAuthMixin`
+- order 1372: `RagAdminHandler` (class), lines 146381-146581, exports `RagAdminHandler`
+- order 1373: `CodeAdminHandler` (class), lines 146582-146780, exports `CodeAdminHandler`
 
 ### `server/skills.py`
 
-- order 1369: `SkillsHandler` (class), lines 145413-146062, exports `SkillsHandler`
+- order 1369: `SkillsHandler` (class), lines 145459-146108, exports `SkillsHandler`
 
 ### `session/manager.py`
 
 - order 796: `SessionCreationLimitExceeded` (class), lines 8964-8969, exports `SessionCreationLimitExceeded`
-- order 1227: `SessionManager` (class), lines 100251-102898, exports `SessionManager`
+- order 1227: `SessionManager` (class), lines 100297-102944, exports `SessionManager`
 
 ### `session/state.py`
 
-- order 1226: `SessionState` (class), lines 33900-100250, exports `SessionState`
+- order 1226: `SessionState` (class), lines 33900-100296, exports `SessionState`
 
 ### `skills/embedded.py`
 
@@ -1568,11 +1568,11 @@ Code_Structure/
 
 ### `skills/studio.py`
 
-- order 1348: `SkillsStudioError` (class), lines 128264-128273, exports `SkillsStudioError`
-- order 1349: `_studio_slug` (function), lines 128274-128289, exports `_studio_slug`
-- order 1350: `_studio_hash` (function), lines 128290-128293, exports `_studio_hash`
-- order 1351: `_studio_cookie_value` (function), lines 128294-128303, exports `_studio_cookie_value`
-- order 1352: `SkillsStudioStore` (class), lines 128304-130161, exports `SkillsStudioStore`
+- order 1348: `SkillsStudioError` (class), lines 128310-128319, exports `SkillsStudioError`
+- order 1349: `_studio_slug` (function), lines 128320-128335, exports `_studio_slug`
+- order 1350: `_studio_hash` (function), lines 128336-128339, exports `_studio_hash`
+- order 1351: `_studio_cookie_value` (function), lines 128340-128349, exports `_studio_cookie_value`
+- order 1352: `SkillsStudioStore` (class), lines 128350-130207, exports `SkillsStudioStore`
 
 ### `utils/compress.py`
 
@@ -1691,7 +1691,7 @@ Code_Structure/
 
 - order 70: `_ClosingSQLiteConnection` (class), lines 76-85, exports `_ClosingSQLiteConnection`
 - order 71: `_connect_sqlite` (function), lines 86-119, exports `_connect_sqlite`
-- order 1377: `sqlite_failure_diagnostics` (function), lines 149084-149168, exports `sqlite_failure_diagnostics`
+- order 1377: `sqlite_failure_diagnostics` (function), lines 149130-149214, exports `sqlite_failure_diagnostics`
 
 ### `utils/text.py`
 
@@ -1734,37 +1734,37 @@ Code_Structure/
 
 ### `web/admin_assets.py`
 
-- order 1249: `ADMIN_INDEX_HTML` (constant), lines 110364-110691, exports `ADMIN_INDEX_HTML`
-- order 1250: `ADMIN_INDEX_HTML` (constant), lines 110692-110692, exports `ADMIN_INDEX_HTML`
-- order 1251: `ADMIN_CSS` (constant), lines 110693-110857, exports `ADMIN_CSS`
-- order 1252: `ADMIN_JS` (constant), lines 110858-111389, exports `ADMIN_JS`
+- order 1249: `ADMIN_INDEX_HTML` (constant), lines 110410-110737, exports `ADMIN_INDEX_HTML`
+- order 1250: `ADMIN_INDEX_HTML` (constant), lines 110738-110738, exports `ADMIN_INDEX_HTML`
+- order 1251: `ADMIN_CSS` (constant), lines 110739-110903, exports `ADMIN_CSS`
+- order 1252: `ADMIN_JS` (constant), lines 110904-111435, exports `ADMIN_JS`
 
 ### `web/assets.py`
 
-- order 1236: `INDEX_HTML` (constant), lines 103007-103389, exports `INDEX_HTML`
-- order 1237: `INDEX_HTML` (constant), lines 103390-103390, exports `INDEX_HTML`
-- order 1238: `APP_CSS` (constant), lines 103391-104342, exports `APP_CSS`
-- order 1239: `APP_JS` (constant), lines 104343-109303, exports `APP_JS`
-- order 1240: `APP_JS` (constant), lines 109304-109743, exports `APP_JS`
-- order 1241: `APP_JS` (constant), lines 109744-109852, exports `APP_JS`
-- order 1242: `APP_CSS` (constant), lines 109853-109899, exports `APP_CSS`
-- order 1243: `APP_CSS` (constant), lines 109900-109918, exports `APP_CSS`
-- order 1244: `APP_TS` (constant), lines 109919-109958, exports `APP_TS`
+- order 1236: `INDEX_HTML` (constant), lines 103053-103435, exports `INDEX_HTML`
+- order 1237: `INDEX_HTML` (constant), lines 103436-103436, exports `INDEX_HTML`
+- order 1238: `APP_CSS` (constant), lines 103437-104388, exports `APP_CSS`
+- order 1239: `APP_JS` (constant), lines 104389-109349, exports `APP_JS`
+- order 1240: `APP_JS` (constant), lines 109350-109789, exports `APP_JS`
+- order 1241: `APP_JS` (constant), lines 109790-109898, exports `APP_JS`
+- order 1242: `APP_CSS` (constant), lines 109899-109945, exports `APP_CSS`
+- order 1243: `APP_CSS` (constant), lines 109946-109964, exports `APP_CSS`
+- order 1244: `APP_TS` (constant), lines 109965-110004, exports `APP_TS`
 
 ### `web/logos.py`
 
-- order 1228: `SERVICE_LOGOS` (constant), lines 102899-102961, exports `SERVICE_LOGOS`
-- order 1229: `service_logo_svg` (function), lines 102962-102978, exports `service_logo_svg`
-- order 1230: `service_favicon_link` (function), lines 102979-102984, exports `service_favicon_link`
-- order 1231: `_SERVICE_LOGO_MARKER_RE` (assignment), lines 102985-102987, exports `_SERVICE_LOGO_MARKER_RE`
-- order 1232: `_SERVICE_LOGO_SVG_RE` (assignment), lines 102988-102988, exports `_SERVICE_LOGO_SVG_RE`
-- order 1233: `_SERVICE_FAVICON_RE` (assignment), lines 102989-102989, exports `_SERVICE_FAVICON_RE`
-- order 1234: `embed_service_logos` (function), lines 102990-103000, exports `embed_service_logos`
-- order 1235: `rebrand_service_logos` (function), lines 103001-103006, exports `rebrand_service_logos`
+- order 1228: `SERVICE_LOGOS` (constant), lines 102945-103007, exports `SERVICE_LOGOS`
+- order 1229: `service_logo_svg` (function), lines 103008-103024, exports `service_logo_svg`
+- order 1230: `service_favicon_link` (function), lines 103025-103030, exports `service_favicon_link`
+- order 1231: `_SERVICE_LOGO_MARKER_RE` (assignment), lines 103031-103033, exports `_SERVICE_LOGO_MARKER_RE`
+- order 1232: `_SERVICE_LOGO_SVG_RE` (assignment), lines 103034-103034, exports `_SERVICE_LOGO_SVG_RE`
+- order 1233: `_SERVICE_FAVICON_RE` (assignment), lines 103035-103035, exports `_SERVICE_FAVICON_RE`
+- order 1234: `embed_service_logos` (function), lines 103036-103046, exports `embed_service_logos`
+- order 1235: `rebrand_service_logos` (function), lines 103047-103052, exports `rebrand_service_logos`
 
 ### `web/skills_assets.py`
 
-- order 1245: `SKILLS_INDEX_HTML` (constant), lines 109959-110115, exports `SKILLS_INDEX_HTML`
-- order 1246: `SKILLS_INDEX_HTML` (constant), lines 110116-110116, exports `SKILLS_INDEX_HTML`
-- order 1247: `SKILLS_EXTRA_CSS` (constant), lines 110117-110217, exports `SKILLS_EXTRA_CSS`
-- order 1248: `SKILLS_APP_JS` (constant), lines 110218-110363, exports `SKILLS_APP_JS`
+- order 1245: `SKILLS_INDEX_HTML` (constant), lines 110005-110161, exports `SKILLS_INDEX_HTML`
+- order 1246: `SKILLS_INDEX_HTML` (constant), lines 110162-110162, exports `SKILLS_INDEX_HTML`
+- order 1247: `SKILLS_EXTRA_CSS` (constant), lines 110163-110263, exports `SKILLS_EXTRA_CSS`
+- order 1248: `SKILLS_APP_JS` (constant), lines 110264-110409, exports `SKILLS_APP_JS`

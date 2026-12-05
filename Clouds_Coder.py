@@ -86911,17 +86911,24 @@ body{padding:18px}
             "Pending workflows: " + json_dumps(gaps)
         )
 
-    def _todo_preparation_guard(self, source: dict, *, role: str, existing_rows: list[dict], board: dict) -> str:
+    def _todo_preparation_guard(
+        self, source: dict, *, role: str, existing_rows: list[dict], board: dict, for_plan: bool = False,
+    ) -> str:
         """Require a concise model decision, never infer readiness from a read count.
 
         The execution model supplies the decision in the same call as the first
         Todo graph. This adds no independent planning request and stores no
-        private reasoning. A material gap keeps observation/clarification open.
+        private reasoning. Plan research supplies a separate decision and may
+        only finish after resolving gaps that affect the plan.
         """
-        if not bool(getattr(self, "_task_preparation_required", False)) or self._runtime_task_level_for_todo_policy() < 1:
+        if not for_plan and (
+            not bool(getattr(self, "_task_preparation_required", False)) or self._runtime_task_level_for_todo_policy() < 1
+        ):
             return ""
         goal = str(self._authoritative_user_goal_for_model() or board.get("original_goal", "") or "").strip()
         if not goal or self._blackboard_is_terminal_completion(board):
+            if for_plan:
+                return self._plan_control_feedback("task_preparation_pending", "Identify the active user goal before closing plan research.")
             return ""
         owner = self._sanitize_agent_role(role)
         if any(str(row.get("owner", "") or "") in {"", owner} for row in existing_rows if isinstance(row, dict)):
@@ -86932,6 +86939,8 @@ body{padding:18px}
         if isinstance(preparation, str):
             preparation = extract_json_object_from_text(preparation, {})
         if not isinstance(preparation, dict):
+            if for_plan:
+                return self._plan_control_feedback("task_preparation_required", "Submit an assess_task_preparation decision grounded in the goal, current evidence, and selected workflows.")
             return self._plan_control_feedback(
                 "task_preparation_required",
                 "Before initializing Todos, understand the actual goal and current state, consider available skills, "
@@ -86946,13 +86955,14 @@ body{padding:18px}
         else:
             skill_decision = skills.strip() if isinstance(skills, str) else ""
         ready = self._optional_bool_value(preparation.get("ready"))
-        missing = preparation.get("missing", [])
+        missing = preparation.get("missing", None if for_plan else [])
         basis = str(preparation.get("basis", "") or "").strip()
         if not basis:
             # Provenance is observable without filling in the model's account
             # of the goal, current state, or readiness.
             basis = "user_context"
-            for row in reversed(getattr(self, "messages", [])[-80:]):
+            context = self._agent_context(owner) if for_plan else getattr(self, "messages", [])
+            for row in reversed(context[-80:]):
                 if row.get("role") == "user" and not self._is_runtime_internal_message(row):
                     break
                 if row.get("role") == "tool" and row.get("result_ok") is True and self._single_no_plan_todo_is_perception_result(
@@ -86970,13 +86980,22 @@ body{padding:18px}
         if basis not in {"user_context", "observed_context", "continuation"}:
             invalid.append("basis must be user_context, observed_context, or continuation")
         if invalid:
+            guidance = (
+                " Resolve the missing context before reassessing."
+                if for_plan else
+                " Keep the proposed items if they still fit. Do not repeat an unchanged request; use a focused read if the missing assessment needs evidence."
+            )
             return self._plan_control_feedback(
-                "task_preparation_invalid", "Correct preparation: " + "; ".join(invalid)
-                + ". Keep the proposed items if they still fit. Do not repeat an unchanged request; use a focused read if the missing assessment needs evidence.",
+                "task_preparation_invalid", "Correct preparation: " + "; ".join(invalid) + "." + guidance,
             )
         if not isinstance(missing, list) or not all(isinstance(item, str) for item in missing):
             return self._plan_control_feedback("task_preparation_invalid", "preparation.missing must be a list of actual unresolved context gaps.")
         missing = [item.strip() for item in missing if item.strip()]
+        if for_plan and (ready is not True or missing):
+            return self._plan_control_feedback(
+                "task_preparation_pending",
+                "Resolve gaps that affect the plan with focused research or ask_user before reassessing. " + json_dumps(missing),
+            )
         goal_digest = hashlib.sha256(goal.encode("utf-8", errors="backslashreplace")).hexdigest()
         if str(getattr(self, "todo_preparation_gap_goal", "") or "") != goal_digest:
             self.todo_preparation_gap_goal = goal_digest
@@ -86999,9 +87018,10 @@ body{padding:18px}
             open_gaps = missing or ["preparation reported ready=false without naming a gap"]
         gaps = self._selected_skill_reading_gaps(owner)
         if gaps:
+            retry = "Reassess plan preparation after reviewing the workflow. " if for_plan else "Reassess preparation before retrying TodoWrite. "
             return self._plan_control_feedback(
                 "selected_skill_reading_required", "Use read_file mode='full' on the exact workflow path below, "
-                "or mode='window' for the remaining lines. Reassess preparation before retrying TodoWrite. " + json_dumps(gaps),
+                "or mode='window' for the remaining lines. " + retry + json_dumps(gaps),
             )
         step = self._get_active_plan_step(board) or {}
         record = {"goal": trim(goal_summary, 1000), "state": trim(state_summary, 1600),
@@ -93022,11 +93042,20 @@ body{padding:18px}
         research_sig = self._plan_mode_research_signature()
         preparation_ready = False
         research_round_limit = max(1, int(getattr(self, "runtime_round_budget", 0) or self.max_agent_rounds))
-        for r in range(research_round_limit):
+        # Give Explorer time to assess the last tool results, perform a focused
+        # follow-up if needed, and submit the decision after seeing that result.
+        handoff_round_limit = 3
+        handoff_rounds = 0
+        for r in range(research_round_limit + handoff_round_limit):
             if self.cancel_requested:
                 return {"status": "interrupted"}
             self._inject_pending_user_inputs()
-            step = self._plan_mode_explorer_turn(pinned_selection, round_idx=r)
+            closing = r >= research_round_limit or stale_rounds >= PLAN_MODE_EXPLORER_STALE_ROUNDS
+            if closing:
+                if handoff_rounds == 0:
+                    self._emit("status", {"summary": "plan-mode: checking research readiness from collected evidence"})
+                handoff_rounds += 1
+            step = self._plan_mode_explorer_turn(pinned_selection, round_idx=r, close_preparation=closing)
             status = str(step.get("status", "") or "")
             if status == "interrupted":
                 return {"status": "interrupted"}
@@ -93037,15 +93066,16 @@ body{padding:18px}
                 break
             if status in {"ok", "findings-only", "no-tools"}:
                 self._plan_mode_update_findings(step)
+            if closing:
+                if handoff_rounds >= handoff_round_limit:
+                    break
+                continue
             new_sig = self._plan_mode_research_signature()
             if new_sig != research_sig:
                 stale_rounds = 0
                 research_sig = new_sig
             else:
                 stale_rounds += 1
-            if stale_rounds >= PLAN_MODE_EXPLORER_STALE_ROUNDS:
-                self._emit("status", {"summary": "plan-mode: preparation has not demonstrated readiness; preserving research"})
-                break
 
         if not preparation_ready:
             bb = self._ensure_blackboard()
@@ -93116,7 +93146,7 @@ body{padding:18px}
         bb = self._ensure_blackboard()
         if not isinstance(bb.get("plan"), dict):
             bb["plan"] = {"phase": "awaiting_choice", "findings": []}
-        bb["status"] = "AWAITING_PLAN_CHOICE"
+        bb["status"] = "PLANNING"
         bb["plan"]["phase"] = "awaiting_choice"
         bb["plan"]["proposal"] = proposal
         self.blackboard = bb
@@ -93207,7 +93237,7 @@ body{padding:18px}
             f"6. Assess risks and note only ambiguities that materially require user input\n"
             f"7. DO NOT write, edit, or create any files. Read-only analysis only. Stop once new reads no longer change the proposed execution path.\n"
             f"8. Write only decision-relevant findings to the blackboard under 'plan_findings'. Include relevant paths/APIs, constraints, validation commands, and any loaded-skill workflow requirements. Omit empty sections and generic inventories.\n"
-            f"When the goal, necessary current state and complete selected workflows are understood, call assess_task_preparation with brief goal/state/skills summaries, basis, ready=true and missing=[]. This is the only signal to finish research. No read quota or round count implies readiness. If material user choices are missing, call ask_user and wait; otherwise continue focused observations. User-provided or recalled context can suffice without new reads.\n"
+            f"After each observation, decide whether it changes the plan. When the goal, necessary current state and complete selected workflows are understood, call assess_task_preparation with brief goal/state/skills summaries, ready=true and missing=[]. Include basis when it helps describe the source. No read quota or round count implies readiness. If material user choices are missing, call ask_user and wait; otherwise continue focused observations. User-provided or recalled context can suffice without new reads.\n"
             f"9. For coding tasks, identify the test strategy:\n"
             f"   - What build/compilation commands are available? (Makefile, npm, cargo, cmake, etc.)\n"
             f"   - What test frameworks/suites exist? (pytest, jest, go test, etc.)\n"
@@ -93226,8 +93256,8 @@ body{padding:18px}
             "content": (
             "You are Explorer in plan-mode (read-only research). "
             "Analyze the codebase to understand the task scope. "
-            "Do NOT modify any files. Use read_file, bash (read-only commands), "
-            "list_skills, load_skill, and blackboard tools only. "
+            "Do NOT modify workspace files. Use the supplied research tools for observations, "
+            "assess_task_preparation for the research decision, and ask_user when only the user can supply missing information. "
             "When reading files, choose the shape that matches the question: mode='window' for file:line, mode='symbol' for named code, mode='search' for keywords/errors, mode='overview' for structure, and mode='full' only when exact broad context is required. "
             "When reading blackboard or archived context, use mode='summary' first, then mode='search' or mode='window' for focused evidence. "
             f"{skills_block}"
@@ -93245,7 +93275,7 @@ body{padding:18px}
             "agent_role": "explorer",
         }, mirror_to_global=False)
 
-    def _plan_mode_explorer_turn(self, pinned_selection: str, round_idx: int) -> dict:
+    def _plan_mode_explorer_turn(self, pinned_selection: str, round_idx: int, *, close_preparation: bool = False) -> dict:
         ctx = self._agent_context("explorer")
         if not ctx:
             return {"status": "skip", "reason": "empty-context"}
@@ -93258,22 +93288,26 @@ body{padding:18px}
             name = str(fn.get("name", "")).strip()
             if name in PLAN_MODE_RESEARCH_TOOL_ALLOWLIST or name.startswith(MCP_TOOL_PREFIX):
                 filtered_tools.append(tool)
-        preparation_schema = next(
-            tool["function"]["parameters"]["properties"]["preparation"]
-            for tool in self._available_tools() if tool.get("function", {}).get("name") == "TodoWrite"
-        )
+        preparation_schema = TOOL_SPEC_BY_NAME["TodoWrite"]["function"]["parameters"]["properties"]["preparation"]
         filtered_tools.append(tool_def(
-            "assess_task_preparation", "Finish research only when the actual task and selected complete workflows are understood; otherwise keep observing or ask_user.",
-            preparation_schema["properties"], ["goal", "state", "skills", "basis", "ready", "missing"],
+            "assess_task_preparation", "Report whether the collected evidence and complete selected workflows support an executable plan. List any gaps that would change the plan.",
+            preparation_schema["properties"], ["goal", "state", "skills", "ready", "missing"],
         ))
-        if not filtered_tools:
-            filtered_tools = self._tools_for_agent("explorer")
         with self.lock:
             self.current_phase = f"plan-mode:explorer:round-{round_idx}"
             self.current_tool_name = ""
             self.active_agent_role = "explorer"
         self._apply_auto_compact_if_needed("auto:plan-explorer", role="explorer")
         ctx = self._agent_context("explorer")
+        if close_preparation:
+            ctx = [*ctx, self._runtime_control_message(
+                "PLAN RESEARCH HANDOFF: Review the evidence already collected, including the latest tool results. "
+                "If you have enough to choose a grounded plan, call assess_task_preparation on its own with ready=true and missing=[]. "
+                "If a specific observation can resolve a material gap, make just that focused read or check. "
+                "Use ask_user if only the user can resolve the gap. If you cannot resolve it, call assess_task_preparation "
+                "with ready=false and name the missing evidence. Only an accepted readiness decision starts plan synthesis.",
+                control_tag="plan_research_handoff", ui_visible=False,
+            )]
         # Build skills awareness block (same as sync/single mode)
         skills_block = self._skills_awareness_block(for_role="explorer")
         shell_guidance_note = self._shell_failure_guidance_prompt_block()
@@ -93283,6 +93317,8 @@ body{padding:18px}
             system=(
                 "You are Explorer in plan-mode research. Read-only analysis. "
                 "Do NOT create, write, or edit files. "
+                "Once you have the evidence needed to plan and have reviewed selected workflows, call assess_task_preparation on its own. "
+                "Use ask_user to resolve choices that require the user's input. "
                 f"{self._public_progress_prompt_instruction()}"
                 f"Workspace: \"{self.files_root}\" ($SESSION_ROOT). "
                 "When reading files, choose the shape that matches the question: mode='window' for file:line, mode='symbol' for named code, mode='search' for keywords/errors, mode='overview' for structure, and mode='full' only when exact broad context is required. "
@@ -93396,7 +93432,14 @@ body{padding:18px}
                     continue
             try:
                 if fn_name == "assess_task_preparation":
-                    feedback = self._todo_preparation_guard({"preparation": fn_args}, role="explorer", existing_rows=[], board=self._ensure_blackboard())
+                    if len(tool_calls) == 1:
+                        feedback = self._todo_preparation_guard(
+                            {"preparation": fn_args}, role="explorer", existing_rows=[], board=self._ensure_blackboard(), for_plan=True,
+                        )
+                    else:
+                        feedback = self._plan_control_feedback(
+                            "task_preparation_pending", "Review the other tool results, then submit the preparation decision on its own.",
+                        )
                     preparation_ready = not feedback
                     raw_output = feedback or "Task preparation ready; synthesize from the verified context and findings."
                 else:
@@ -93409,6 +93452,7 @@ body{padding:18px}
             except Exception as exc:
                 raw_output = f"Error: {exc}"
             result_content = str(raw_output or "")
+            result_ok = bool(result_content and not result_content.startswith(("Control[", "Error:")))
             if result_content and not result_content.startswith("Error:"):
                 evidence_rows.append(
                     trim(
@@ -93420,6 +93464,8 @@ body{padding:18px}
             self._append_agent_context_message("explorer", {
                 "role": "tool",
                 "tool_call_id": tc["id"],
+                "name": fn_name,
+                "result_ok": result_ok,
                 "content": self._tool_result_context_content(
                     fn_name,
                     fn_args if isinstance(fn_args, dict) else {},

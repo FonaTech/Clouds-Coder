@@ -1,5 +1,27 @@
 # CI 验证记录
 
+## 2026.12.5 L3/L4 Plan 增量
+
+验证源码 SHA-256 为 `b1f4ab65857b321af606f9704ce1e590963901f0045103a8b5b3ab3e4fb82f68`。在 macOS 上将修复覆盖到 2026.12.5 发布包后运行 CI 测试。
+
+| Python | 测试结果 |
+| --- | --- |
+| 3.9 | 1245 passed, 11 skipped |
+| 3.10 | 1245 passed, 11 skipped, 501 subtests passed |
+| 3.11 | 1245 passed, 11 skipped, 501 subtests passed |
+| 3.12 | 1245 passed, 11 skipped, 501 subtests passed |
+| 3.13 | 1245 passed, 11 skipped, 501 subtests passed |
+
+Ruff、阻断级 Flake8 和拆分包独立启动检查通过。Python 3.12 构建的 wheel 和 sdist 通过 Twine 严格校验。
+
+OpenAI 兼容 HTTP 模拟器按默认研究轮次回放 L3 的 16 轮和 L4 的 24 轮。旧版在两级都停在研究阶段。修复版各完成一次准备判断和方案生成，写入 `plan.md` 并等待用户选择。
+
+Python 3.13 的 Conda 环境曾在 SQLite 集成测试中停滞。随后分进程运行，14 个 HTTP 集成用例与其余用例均完成。各版本跳过了发布包缺少的 11 项历史源码快照测试。
+
+本次 CI 在本地运行。
+
+---
+
 GitHub 比对基线 `5b4c8b1dc49be75ad022b46ca4128ff514ed2a67`。[#298 的 Python 3.11 作业](https://github.com/FonaTech/Clouds-Coder/actions/runs/47467739559/job/145508621755) 在测试临时目录清理时失败。该运行的 Python 3.10、3.13 通过，3.12 被取消。
 
 ## 本地修复版 2026.12.5
