@@ -287,7 +287,7 @@ CODES_ROOT = WORKDIR / "Codes"
 # split-source: order=162 original-lines=5268-5268 hash=29dd970e5b14e924
 LLM_CONFIG_PATH = WORKDIR / "LLM.config.json"
 
-# split-source: order=857 original-lines=9956-9970 hash=1c8289e3f7ac60a2
+# split-source: order=858 original-lines=9965-9979 hash=1c8289e3f7ac60a2
 
 def detect_repo_root(cwd: Path) -> Path | None:
     try:
@@ -304,6 +304,6 @@ def detect_repo_root(cwd: Path) -> Path | None:
     except Exception:
         return None
 
-# split-source: order=858 original-lines=9971-9972 hash=abb03f0e9fd37533
+# split-source: order=859 original-lines=9980-9981 hash=abb03f0e9fd37533
 
 REPO_ROOT = detect_repo_root(WORKDIR) or WORKDIR

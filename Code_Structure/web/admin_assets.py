@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1249 original-lines=110364-110691 hash=905990fa92ea84c7
+# split-source: order=1250 original-lines=110517-110844 hash=905990fa92ea84c7
 
 ADMIN_INDEX_HTML = """<!doctype html>
 <html lang="zh-CN">
@@ -335,10 +335,10 @@ ADMIN_INDEX_HTML = """<!doctype html>
 </html>
 """
 
-# split-source: order=1250 original-lines=110692-110692 hash=70f1e486e9ea171c
+# split-source: order=1251 original-lines=110845-110845 hash=70f1e486e9ea171c
 ADMIN_INDEX_HTML = embed_service_logos(ADMIN_INDEX_HTML)
 
-# split-source: order=1251 original-lines=110693-110857 hash=cb197792d39b909b
+# split-source: order=1252 original-lines=110846-111010 hash=cb197792d39b909b
 
 ADMIN_CSS = """
 :root{--bg:#f3f6fb;--surface:#fff;--surface2:#f7f9fc;--text:#172033;--muted:#667085;--line:#dce3ee;--brand:#2563eb;--brand2:#0f9f8f;--danger:#b42318;--warn:#b54708;--shadow:0 18px 44px rgba(27,39,71,.09)}
@@ -505,7 +505,7 @@ th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.
 @media(max-width:720px){.admin-shell{padding:14px}.admin-header,.section-head,.collab-detail-head,.collab-service-bar{flex-direction:column;align-items:stretch}.header-actions{justify-content:flex-start}.metric-grid{grid-template-columns:repeat(2,1fr)}.two-column,.chart-grid{grid-template-columns:1fr}.config-grid,.process-toolbar,.evolution-form-grid{grid-template-columns:1fr}.evolution-span{grid-column:auto}.admin-nav{overflow:auto}.admin-nav .nav-tab{flex:0 0 auto;white-space:nowrap}.action-bar button{flex:1 1 145px}.user-tracking-head{align-items:stretch}.user-filter{align-items:stretch;flex-direction:column}.focus-user-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-host{min-height:215px}.collab-filter-row,.collab-member-filter{grid-template-columns:1fr}.collab-service-actions{justify-content:flex-start}.collab-service-actions>*{flex:1 1 180px;text-align:center}}
 """
 
-# split-source: order=1252 original-lines=110858-111389 hash=0669619e94be96a8
+# split-source: order=1253 original-lines=111011-111542 hash=0669619e94be96a8
 
 ADMIN_JS = r"""
 const ADMIN_LANGUAGE_CODES=['zh-CN','zh-TW','ja','en'];

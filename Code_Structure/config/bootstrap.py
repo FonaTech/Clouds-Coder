@@ -1383,14 +1383,14 @@ def _ensure_liquid_kernel_sqlite_lifecycle(registry_class) -> None:
     registry_class._connect = managed_connect
     registry_class.SQLITE_CONNECTIONS_CLOSE_ON_EXIT = True
 
-# split-source: order=1051 original-lines=17299-17303 hash=5cd9aacc032a0f5b
+# split-source: order=1052 original-lines=17308-17312 hash=5cd9aacc032a0f5b
 
 
 def _liquid_kernel_history_present(runtime_root: Path) -> bool:
     root = Path(runtime_root)
     return root.is_dir() and any((root / name).exists() for name in ("registry.sqlite", "active.json", "artifacts"))
 
-# split-source: order=1052 original-lines=17304-17333 hash=af942e21e79e26a3
+# split-source: order=1053 original-lines=17313-17342 hash=af942e21e79e26a3
 
 
 def prepare_liquid_kernel_runtime(runtime_root: Path, startup_policy: object = "inherit") -> dict:
@@ -1422,7 +1422,7 @@ def prepare_liquid_kernel_runtime(runtime_root: Path, startup_policy: object = "
         pass
     return status
 
-# split-source: order=1053 original-lines=17334-17347 hash=bc332d47a0e9051a
+# split-source: order=1054 original-lines=17343-17356 hash=bc332d47a0e9051a
 
 
 def _persist_liquid_kernel_bootstrap(runtime_root: Path, status: dict) -> dict:

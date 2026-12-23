@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1370 original-lines=146063-146220 hash=854829282d494ae6
+# split-source: order=1371 original-lines=146216-146373 hash=854829282d494ae6
 
 
 class _RagAdminAuthMixin:
@@ -165,7 +165,7 @@ class _RagAdminAuthMixin:
             )
         return True
 
-# split-source: order=1372 original-lines=146335-146535 hash=f94df43f580e59d4
+# split-source: order=1373 original-lines=146488-146688 hash=f94df43f580e59d4
 
 
 class RagAdminHandler(_RagAdminAuthMixin, BaseHTTPRequestHandler):
@@ -368,7 +368,7 @@ class RagAdminHandler(_RagAdminAuthMixin, BaseHTTPRequestHandler):
                 return self._send_json({"error": str(exc)}, status=400)
         return self._send_json({"error": "not found"}, status=404)
 
-# split-source: order=1373 original-lines=146536-146734 hash=6e5644e269e55ae3
+# split-source: order=1374 original-lines=146689-146887 hash=6e5644e269e55ae3
 
 
 class CodeAdminHandler(_RagAdminAuthMixin, BaseHTTPRequestHandler):

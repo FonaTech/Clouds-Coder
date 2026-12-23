@@ -2,7 +2,7 @@
 
 ## Overview
 
-- Source snapshot: `Clouds_Coder.py` (1382 top-level statements)
+- Source snapshot: `Clouds_Coder.py` (1383 top-level statements)
 - Generated source modules: 69
 - Unclassified statements: 0
 - Execution model: real source fragments initialized in original top-level order
@@ -109,74 +109,74 @@ Code_Structure/
 | Module | Statements | Exported names | Dependencies | Original line span |
 | --- | ---: | ---: | --- | --- |
 | `_imports.py` | 76 | 94 | — | 1–4910 |
-| `admin/auth.py` | 3 | 3 | `admin/constants.py`, `utils/misc.py`, `utils/sqlite.py` | 16792–17634 |
-| `admin/config.py` | 9 | 9 | `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/constants.py`, `llm/gate.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 18382–18915 |
-| `admin/constants.py` | 17 | 16 | `web/logos.py` | 4917–130218 |
-| `agent/background.py` | 1 | 1 | `agent/process.py`, `config/constants.py`, `ide/sandbox.py`, `utils/misc.py`, `utils/text.py` | 26450–27075 |
-| `agent/bus.py` | 1 | 1 | `config/constants.py`, `utils/crypto.py`, `utils/misc.py` | 27076–27141 |
-| `agent/context.py` | 2 | 2 | `agent/tools.py` | 5655–14309 |
-| `agent/errors.py` | 1 | 1 | — | 13994–13997 |
-| `agent/events.py` | 1 | 1 | — | 19642–19696 |
-| `agent/evidence.py` | 2 | 2 | `utils/sqlite.py` | 33560–33899 |
-| `agent/process.py` | 9 | 9 | `ide/sandbox.py`, `utils/errors.py`, `utils/misc.py`, `utils/text.py` | 6003–26449 |
-| `agent/tasks.py` | 1 | 1 | `utils/crypto.py`, `utils/json_utils.py`, `utils/misc.py` | 25949–26083 |
-| `agent/todo.py` | 1 | 1 | `config/constants.py`, `config/settings.py`, `utils/misc.py`, `utils/text.py` | 19697–20123 |
-| `agent/tools.py` | 17 | 21 | `config/constants.py`, `config/settings.py`, `utils/text.py` | 19521–33027 |
-| `agent/worktree.py` | 1 | 1 | `agent/process.py`, `agent/tasks.py`, `config/constants.py`, `utils/crypto.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 27142–27354 |
-| `app/context.py` | 1 | 1 | `admin/auth.py`, `admin/config.py`, `admin/constants.py`, `agent/process.py`, `agent/tools.py`, `app/services.py`, `collaboration/core.py`, `config/bootstrap.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/assets.py`, `ide/auth.py`, `ide/errors.py`, `ide/events.py`, `ide/preview.py`, `ide/sandbox.py`, `ide/toolchains.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/driver.py`, `rag/assets.py`, `rag/constants.py`, `rag/ingestion.py`, `rag/parsers.py`, `rag/store.py`, `server/http.py`, `session/manager.py`, `session/state.py`, `skills/provisioning.py`, `skills/store.py`, `skills/studio.py`, `utils/crypto.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py`, `web/assets.py`, `web/skills_assets.py` | 130284–142185 |
-| `app/main.py` | 2 | 1 | `admin/config.py`, `admin/constants.py`, `agent/tools.py`, `app/context.py`, `collaboration/watcher.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/handler.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/constants.py`, `mcp/service.py`, `rag/constants.py`, `server/http.py`, `server/rag_admin.py`, `server/skills.py`, `skills/provisioning.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 149308–151370 |
-| `app/services.py` | 2 | 2 | `admin/constants.py`, `config/settings.py`, `skills/embedded.py`, `skills/store.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 142226–143444 |
+| `admin/auth.py` | 3 | 3 | `admin/constants.py`, `utils/misc.py`, `utils/sqlite.py` | 16801–17643 |
+| `admin/config.py` | 9 | 9 | `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/constants.py`, `llm/gate.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 18391–18924 |
+| `admin/constants.py` | 17 | 16 | `web/logos.py` | 4917–130325 |
+| `agent/background.py` | 1 | 1 | `agent/process.py`, `config/constants.py`, `ide/sandbox.py`, `utils/misc.py`, `utils/text.py` | 26459–27084 |
+| `agent/bus.py` | 1 | 1 | `config/constants.py`, `utils/crypto.py`, `utils/misc.py` | 27085–27150 |
+| `agent/context.py` | 2 | 2 | `agent/tools.py` | 5655–14318 |
+| `agent/errors.py` | 1 | 1 | — | 14003–14006 |
+| `agent/events.py` | 1 | 1 | — | 19651–19705 |
+| `agent/evidence.py` | 2 | 2 | `utils/sqlite.py` | 33621–33960 |
+| `agent/process.py` | 9 | 9 | `ide/sandbox.py`, `utils/errors.py`, `utils/misc.py`, `utils/text.py` | 6003–26458 |
+| `agent/tasks.py` | 1 | 1 | `utils/crypto.py`, `utils/json_utils.py`, `utils/misc.py` | 25958–26092 |
+| `agent/todo.py` | 1 | 1 | `config/constants.py`, `config/settings.py`, `utils/misc.py`, `utils/text.py` | 19706–20132 |
+| `agent/tools.py` | 17 | 21 | `config/constants.py`, `config/settings.py`, `utils/text.py` | 19530–33088 |
+| `agent/worktree.py` | 1 | 1 | `agent/process.py`, `agent/tasks.py`, `config/constants.py`, `utils/crypto.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 27151–27363 |
+| `app/context.py` | 1 | 1 | `admin/auth.py`, `admin/config.py`, `admin/constants.py`, `agent/process.py`, `agent/tools.py`, `app/services.py`, `collaboration/core.py`, `config/bootstrap.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/assets.py`, `ide/auth.py`, `ide/errors.py`, `ide/events.py`, `ide/preview.py`, `ide/sandbox.py`, `ide/toolchains.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/driver.py`, `rag/assets.py`, `rag/constants.py`, `rag/ingestion.py`, `rag/parsers.py`, `rag/store.py`, `server/http.py`, `session/manager.py`, `session/state.py`, `skills/provisioning.py`, `skills/store.py`, `skills/studio.py`, `utils/crypto.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py`, `web/assets.py`, `web/skills_assets.py` | 130391–142292 |
+| `app/main.py` | 2 | 1 | `admin/config.py`, `admin/constants.py`, `agent/tools.py`, `app/context.py`, `collaboration/watcher.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/handler.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/constants.py`, `mcp/service.py`, `rag/constants.py`, `server/http.py`, `server/rag_admin.py`, `server/skills.py`, `skills/provisioning.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 149415–151477 |
+| `app/services.py` | 2 | 2 | `admin/constants.py`, `config/settings.py`, `skills/embedded.py`, `skills/store.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 142333–143551 |
 | `collaboration/core.py` | 23 | 23 | `config/constants.py`, `utils/sqlite.py` | 1529–4770 |
-| `collaboration/watcher.py` | 2 | 2 | `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 149215–149307 |
-| `config/bootstrap.py` | 7 | 7 | `config/constants.py`, `config/settings.py`, `utils/json_utils.py`, `utils/misc.py` | 126–17347 |
-| `config/constants.py` | 555 | 549 | `config/bootstrap.py`, `rag/constants.py`, `web/logos.py` | 1480–130213 |
-| `config/paths.py` | 13 | 13 | `agent/process.py`, `utils/crypto.py`, `utils/text.py` | 4916–9972 |
-| `config/settings.py` | 79 | 79 | `agent/tools.py`, `config/constants.py`, `config/paths.py`, `ide/preview.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `rag/constants.py`, `skills/provisioning.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 7597–32215 |
-| `ide/assets.py` | 11 | 3 | `web/logos.py` | 127077–128284 |
-| `ide/auth.py` | 2 | 2 | `admin/auth.py`, `admin/constants.py`, `config/constants.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 17635–18366 |
-| `ide/errors.py` | 2 | 2 | — | 18367–18381 |
-| `ide/events.py` | 1 | 1 | `config/constants.py`, `utils/text.py` | 10937–10999 |
-| `ide/handler.py` | 1 | 1 | `admin/auth.py`, `app/context.py`, `collaboration/core.py`, `config/constants.py`, `config/settings.py`, `ide/auth.py`, `ide/errors.py`, `ide/events.py`, `session/manager.py`, `session/state.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 146781–148437 |
-| `ide/preview.py` | 12 | 12 | `config/constants.py`, `utils/text.py` | 19201–19641 |
-| `ide/sandbox.py` | 21 | 21 | `agent/process.py`, `utils/misc.py` | 9794–33559 |
-| `ide/toolchains.py` | 7 | 7 | — | 6391–130283 |
-| `llm/client.py` | 2 | 2 | `agent/context.py`, `agent/tools.py`, `config/constants.py`, `config/settings.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 28745–32121 |
-| `llm/constants.py` | 24 | 24 | — | 4914–14680 |
-| `llm/gate.py` | 22 | 22 | `config/constants.py`, `config/settings.py`, `llm/client.py`, `utils/misc.py`, `utils/text.py` | 5797–29222 |
-| `llm/utils.py` | 52 | 52 | `agent/context.py`, `agent/process.py`, `config/settings.py`, `llm/constants.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 13910–15797 |
-| `mcp/constants.py` | 8 | 8 | — | 5286–27390 |
-| `mcp/driver.py` | 13 | 13 | `mcp/constants.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 27391–28744 |
-| `mcp/service.py` | 1 | 1 | `app/context.py`, `config/constants.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py`, `web/logos.py` | 148910–149129 |
-| `rag/assets.py` | 8 | 6 | `web/logos.py` | 124446–127076 |
-| `rag/constants.py` | 77 | 77 | — | 5282–117400 |
-| `rag/index.py` | 5 | 5 | `config/constants.py`, `rag/constants.py`, `rag/ingestion.py`, `rag/parsers.py`, `utils/misc.py`, `utils/text.py` | 117425–124066 |
-| `rag/ingestion.py` | 13 | 13 | `config/constants.py`, `config/settings.py`, `rag/constants.py`, `rag/parsers.py`, `rag/store.py`, `session/state.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 116747–124445 |
-| `rag/parsers.py` | 31 | 31 | `agent/process.py`, `config/constants.py`, `rag/constants.py`, `rag/ingestion.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/text.py` | 116370–118596 |
-| `rag/store.py` | 7 | 7 | `config/constants.py`, `config/settings.py`, `ide/preview.py`, `rag/constants.py`, `rag/index.py`, `rag/ingestion.py`, `rag/parsers.py`, `skills/provisioning.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 120292–124357 |
-| `rag/web_search.py` | 15 | 15 | `config/constants.py`, `config/paths.py`, `rag/constants.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 11034–13192 |
-| `server/http.py` | 17 | 17 | `admin/auth.py`, `admin/config.py`, `admin/constants.py`, `agent/process.py`, `app/context.py`, `collaboration/core.py`, `collaboration/watcher.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/auth.py`, `ide/handler.py`, `ide/preview.py`, `llm/gate.py`, `llm/utils.py`, `server/rag_admin.py`, `session/manager.py`, `session/state.py`, `skills/studio.py`, `utils/errors.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py`, `web/admin_assets.py`, `web/logos.py` | 7760–148909 |
-| `server/rag_admin.py` | 3 | 3 | `admin/auth.py`, `app/context.py`, `config/constants.py`, `rag/constants.py`, `utils/http.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 146109–146780 |
-| `server/skills.py` | 1 | 1 | `admin/auth.py`, `app/context.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/gate.py`, `session/manager.py`, `skills/provisioning.py`, `skills/studio.py`, `utils/http.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 145459–146108 |
-| `session/manager.py` | 2 | 2 | `agent/process.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `rag/store.py`, `session/state.py`, `skills/store.py`, `utils/crypto.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 8964–102944 |
-| `session/state.py` | 1 | 1 | `admin/constants.py`, `agent/background.py`, `agent/bus.py`, `agent/context.py`, `agent/errors.py`, `agent/events.py`, `agent/evidence.py`, `agent/process.py`, `agent/tasks.py`, `agent/todo.py`, `agent/tools.py`, `agent/worktree.py`, `collaboration/core.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/events.py`, `ide/preview.py`, `ide/sandbox.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/constants.py`, `mcp/driver.py`, `rag/constants.py`, `rag/parsers.py`, `rag/web_search.py`, `server/http.py`, `skills/provisioning.py`, `skills/store.py`, `utils/compress.py`, `utils/crypto.py`, `utils/errors.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 33900–100296 |
-| `skills/embedded.py` | 10 | 10 | — | 20124–23923 |
-| `skills/provisioning.py` | 26 | 26 | `config/paths.py`, `skills/embedded.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py` | 20150–23886 |
-| `skills/store.py` | 3 | 3 | `config/constants.py`, `config/settings.py`, `llm/utils.py`, `skills/embedded.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 6410–25948 |
-| `skills/studio.py` | 5 | 5 | `agent/process.py`, `collaboration/core.py`, `config/constants.py`, `config/settings.py`, `ide/sandbox.py`, `llm/client.py`, `llm/constants.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 128310–130207 |
-| `utils/compress.py` | 2 | 2 | — | 13357–13373 |
-| `utils/crypto.py` | 1 | 1 | `utils/json_utils.py` | 16825–16978 |
-| `utils/errors.py` | 2 | 2 | — | 13990–26089 |
-| `utils/files.py` | 29 | 29 | `config/constants.py`, `config/paths.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 7516–18870 |
-| `utils/http.py` | 7 | 7 | `utils/json_utils.py`, `utils/text.py` | 4911–9948 |
-| `utils/json_utils.py` | 17 | 17 | `utils/text.py` | 5281–17289 |
-| `utils/media.py` | 6 | 6 | — | 7134–9363 |
-| `utils/misc.py` | 25 | 25 | `config/constants.py` | 9364–20225 |
-| `utils/sqlite.py` | 3 | 3 | — | 76–149214 |
-| `utils/text.py` | 36 | 36 | `config/constants.py` | 5269–19200 |
-| `web/admin_assets.py` | 4 | 3 | `web/logos.py` | 110410–111435 |
-| `web/assets.py` | 9 | 4 | `web/logos.py` | 103053–110004 |
-| `web/logos.py` | 8 | 8 | — | 102945–103052 |
-| `web/skills_assets.py` | 4 | 3 | `web/logos.py` | 110005–110409 |
+| `collaboration/watcher.py` | 2 | 2 | `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 149322–149414 |
+| `config/bootstrap.py` | 7 | 7 | `config/constants.py`, `config/settings.py`, `utils/json_utils.py`, `utils/misc.py` | 126–17356 |
+| `config/constants.py` | 556 | 550 | `config/bootstrap.py`, `rag/constants.py`, `web/logos.py` | 1480–130320 |
+| `config/paths.py` | 13 | 13 | `agent/process.py`, `utils/crypto.py`, `utils/text.py` | 4916–9981 |
+| `config/settings.py` | 79 | 79 | `agent/tools.py`, `config/constants.py`, `config/paths.py`, `ide/preview.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `rag/constants.py`, `skills/provisioning.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 7601–32273 |
+| `ide/assets.py` | 11 | 3 | `web/logos.py` | 127184–128391 |
+| `ide/auth.py` | 2 | 2 | `admin/auth.py`, `admin/constants.py`, `config/constants.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 17644–18375 |
+| `ide/errors.py` | 2 | 2 | — | 18376–18390 |
+| `ide/events.py` | 1 | 1 | `config/constants.py`, `utils/text.py` | 10946–11008 |
+| `ide/handler.py` | 1 | 1 | `admin/auth.py`, `app/context.py`, `collaboration/core.py`, `config/constants.py`, `config/settings.py`, `ide/auth.py`, `ide/errors.py`, `ide/events.py`, `session/manager.py`, `session/state.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 146888–148544 |
+| `ide/preview.py` | 12 | 12 | `config/constants.py`, `utils/text.py` | 19210–19650 |
+| `ide/sandbox.py` | 21 | 21 | `agent/process.py`, `utils/misc.py` | 9803–33620 |
+| `ide/toolchains.py` | 7 | 7 | — | 6395–130390 |
+| `llm/client.py` | 2 | 2 | `agent/context.py`, `agent/tools.py`, `config/constants.py`, `config/settings.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 28754–32179 |
+| `llm/constants.py` | 24 | 24 | — | 4914–14689 |
+| `llm/gate.py` | 22 | 22 | `config/constants.py`, `config/settings.py`, `llm/client.py`, `utils/misc.py`, `utils/text.py` | 5797–29231 |
+| `llm/utils.py` | 52 | 52 | `agent/context.py`, `agent/process.py`, `config/settings.py`, `llm/constants.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 13919–15806 |
+| `mcp/constants.py` | 8 | 8 | — | 5286–27399 |
+| `mcp/driver.py` | 13 | 13 | `mcp/constants.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 27400–28753 |
+| `mcp/service.py` | 1 | 1 | `app/context.py`, `config/constants.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py`, `web/logos.py` | 149017–149236 |
+| `rag/assets.py` | 8 | 6 | `web/logos.py` | 124553–127183 |
+| `rag/constants.py` | 77 | 77 | — | 5282–117507 |
+| `rag/index.py` | 5 | 5 | `config/constants.py`, `rag/constants.py`, `rag/ingestion.py`, `rag/parsers.py`, `utils/misc.py`, `utils/text.py` | 117532–124173 |
+| `rag/ingestion.py` | 13 | 13 | `config/constants.py`, `config/settings.py`, `rag/constants.py`, `rag/parsers.py`, `rag/store.py`, `session/state.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 116854–124552 |
+| `rag/parsers.py` | 31 | 31 | `agent/process.py`, `config/constants.py`, `rag/constants.py`, `rag/ingestion.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/text.py` | 116477–118703 |
+| `rag/store.py` | 7 | 7 | `config/constants.py`, `config/settings.py`, `ide/preview.py`, `rag/constants.py`, `rag/index.py`, `rag/ingestion.py`, `rag/parsers.py`, `skills/provisioning.py`, `utils/files.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 120399–124464 |
+| `rag/web_search.py` | 15 | 15 | `config/constants.py`, `config/paths.py`, `rag/constants.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 11043–13201 |
+| `server/http.py` | 17 | 17 | `admin/auth.py`, `admin/config.py`, `admin/constants.py`, `agent/process.py`, `app/context.py`, `collaboration/core.py`, `collaboration/watcher.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/auth.py`, `ide/handler.py`, `ide/preview.py`, `llm/gate.py`, `llm/utils.py`, `server/rag_admin.py`, `session/manager.py`, `session/state.py`, `skills/studio.py`, `utils/errors.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py`, `web/admin_assets.py`, `web/logos.py` | 7764–149016 |
+| `server/rag_admin.py` | 3 | 3 | `admin/auth.py`, `app/context.py`, `config/constants.py`, `rag/constants.py`, `utils/http.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 146216–146887 |
+| `server/skills.py` | 1 | 1 | `admin/auth.py`, `app/context.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/gate.py`, `session/manager.py`, `skills/provisioning.py`, `skills/studio.py`, `utils/http.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 145566–146215 |
+| `session/manager.py` | 2 | 2 | `agent/process.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `rag/store.py`, `session/state.py`, `skills/store.py`, `utils/crypto.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 8968–103051 |
+| `session/state.py` | 1 | 1 | `admin/constants.py`, `agent/background.py`, `agent/bus.py`, `agent/context.py`, `agent/errors.py`, `agent/events.py`, `agent/evidence.py`, `agent/process.py`, `agent/tasks.py`, `agent/todo.py`, `agent/tools.py`, `agent/worktree.py`, `collaboration/core.py`, `config/constants.py`, `config/paths.py`, `config/settings.py`, `ide/events.py`, `ide/preview.py`, `ide/sandbox.py`, `llm/client.py`, `llm/constants.py`, `llm/gate.py`, `llm/utils.py`, `mcp/constants.py`, `mcp/driver.py`, `rag/constants.py`, `rag/parsers.py`, `rag/web_search.py`, `server/http.py`, `skills/provisioning.py`, `skills/store.py`, `utils/compress.py`, `utils/crypto.py`, `utils/errors.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/media.py`, `utils/misc.py`, `utils/text.py` | 33961–100403 |
+| `skills/embedded.py` | 10 | 10 | — | 20133–23932 |
+| `skills/provisioning.py` | 26 | 26 | `config/paths.py`, `skills/embedded.py`, `utils/files.py`, `utils/json_utils.py`, `utils/misc.py` | 20159–23895 |
+| `skills/store.py` | 3 | 3 | `config/constants.py`, `config/settings.py`, `llm/utils.py`, `skills/embedded.py`, `utils/files.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 6414–25957 |
+| `skills/studio.py` | 5 | 5 | `agent/process.py`, `collaboration/core.py`, `config/constants.py`, `config/settings.py`, `ide/sandbox.py`, `llm/client.py`, `llm/constants.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/sqlite.py`, `utils/text.py` | 128417–130314 |
+| `utils/compress.py` | 2 | 2 | — | 13366–13382 |
+| `utils/crypto.py` | 1 | 1 | `utils/json_utils.py` | 16834–16987 |
+| `utils/errors.py` | 2 | 2 | — | 13999–26098 |
+| `utils/files.py` | 29 | 29 | `config/constants.py`, `config/paths.py`, `utils/http.py`, `utils/json_utils.py`, `utils/misc.py`, `utils/text.py` | 7520–18879 |
+| `utils/http.py` | 7 | 7 | `utils/json_utils.py`, `utils/text.py` | 4911–9957 |
+| `utils/json_utils.py` | 17 | 17 | `utils/text.py` | 5281–17298 |
+| `utils/media.py` | 6 | 6 | — | 7138–9367 |
+| `utils/misc.py` | 25 | 25 | `config/constants.py` | 9368–20234 |
+| `utils/sqlite.py` | 3 | 3 | — | 76–149321 |
+| `utils/text.py` | 36 | 36 | `config/constants.py` | 5269–19209 |
+| `web/admin_assets.py` | 4 | 3 | `web/logos.py` | 110517–111542 |
+| `web/assets.py` | 9 | 4 | `web/logos.py` | 103160–110111 |
+| `web/logos.py` | 8 | 8 | — | 103052–103159 |
+| `web/skills_assets.py` | 4 | 3 | `web/logos.py` | 110112–110516 |
 
 ## Source Mapping
 
@@ -261,21 +261,21 @@ Code_Structure/
 
 ### `admin/auth.py`
 
-- order 1040: `trusted_client_ip` (function), lines 16792-16824, exports `trusted_client_ip`
-- order 1054: `AdminAuthError` (class), lines 17348-17355, exports `AdminAuthError`
-- order 1055: `AdminAuthStore` (class), lines 17356-17634, exports `AdminAuthStore`
+- order 1041: `trusted_client_ip` (function), lines 16801-16833, exports `trusted_client_ip`
+- order 1055: `AdminAuthError` (class), lines 17357-17364, exports `AdminAuthError`
+- order 1056: `AdminAuthStore` (class), lines 17365-17643, exports `AdminAuthStore`
 
 ### `admin/config.py`
 
-- order 1060: `_admin_config_schema` (function), lines 18382-18506, exports `_admin_config_schema`
-- order 1061: `_admin_factory_config` (function), lines 18507-18510, exports `_admin_factory_config`
-- order 1062: `_admin_upgrade_stored_config` (function), lines 18511-18527, exports `_admin_upgrade_stored_config`
-- order 1063: `_admin_coerce_config` (function), lines 18528-18683, exports `_admin_coerce_config`
-- order 1064: `_admin_config_to_argv` (function), lines 18684-18724, exports `_admin_config_to_argv`
-- order 1065: `_admin_restart_probe_url` (function), lines 18725-18740, exports `_admin_restart_probe_url`
-- order 1066: `_admin_supervised_restart` (function), lines 18741-18852, exports `_admin_supervised_restart`
-- order 1068: `_admin_argparse_defaults` (function), lines 18871-18894, exports `_admin_argparse_defaults`
-- order 1069: `_admin_config_from_namespace` (function), lines 18895-18915, exports `_admin_config_from_namespace`
+- order 1061: `_admin_config_schema` (function), lines 18391-18515, exports `_admin_config_schema`
+- order 1062: `_admin_factory_config` (function), lines 18516-18519, exports `_admin_factory_config`
+- order 1063: `_admin_upgrade_stored_config` (function), lines 18520-18536, exports `_admin_upgrade_stored_config`
+- order 1064: `_admin_coerce_config` (function), lines 18537-18692, exports `_admin_coerce_config`
+- order 1065: `_admin_config_to_argv` (function), lines 18693-18733, exports `_admin_config_to_argv`
+- order 1066: `_admin_restart_probe_url` (function), lines 18734-18749, exports `_admin_restart_probe_url`
+- order 1067: `_admin_supervised_restart` (function), lines 18750-18861, exports `_admin_supervised_restart`
+- order 1069: `_admin_argparse_defaults` (function), lines 18880-18903, exports `_admin_argparse_defaults`
+- order 1070: `_admin_config_from_namespace` (function), lines 18904-18924, exports `_admin_config_from_namespace`
 
 ### `admin/constants.py`
 
@@ -292,94 +292,94 @@ Code_Structure/
 - order 148: `ADMIN_AUTH_SESSION_TTL_SECONDS` (constant), lines 4973-4973, exports `ADMIN_AUTH_SESSION_TTL_SECONDS`
 - order 149: `ADMIN_AUTH_PASSWORD_ITERATIONS` (constant), lines 4974-4974, exports `ADMIN_AUTH_PASSWORD_ITERATIONS`
 - order 150: `ADMIN_AUTH_MAX_ACTIVE_SESSIONS` (constant), lines 4975-4975, exports `ADMIN_AUTH_MAX_ACTIVE_SESSIONS`
-- order 1357: `ADMIN_SKILLS_REVIEW_HTML` (constant), lines 130214-130215, exports `ADMIN_SKILLS_REVIEW_HTML`
-- order 1358: `ADMIN_SKILLS_REVIEW_HTML` (constant), lines 130216-130216, exports `ADMIN_SKILLS_REVIEW_HTML`
-- order 1359: `ADMIN_SKILLS_REVIEW_CSS` (constant), lines 130217-130217, exports `ADMIN_SKILLS_REVIEW_CSS`
-- order 1360: `ADMIN_SKILLS_REVIEW_JS` (constant), lines 130218-130218, exports `ADMIN_SKILLS_REVIEW_JS`
+- order 1358: `ADMIN_SKILLS_REVIEW_HTML` (constant), lines 130321-130322, exports `ADMIN_SKILLS_REVIEW_HTML`
+- order 1359: `ADMIN_SKILLS_REVIEW_HTML` (constant), lines 130323-130323, exports `ADMIN_SKILLS_REVIEW_HTML`
+- order 1360: `ADMIN_SKILLS_REVIEW_CSS` (constant), lines 130324-130324, exports `ADMIN_SKILLS_REVIEW_CSS`
+- order 1361: `ADMIN_SKILLS_REVIEW_JS` (constant), lines 130325-130325, exports `ADMIN_SKILLS_REVIEW_JS`
 
 ### `agent/background.py`
 
-- order 1141: `BackgroundManager` (class), lines 26450-27075, exports `BackgroundManager`
+- order 1142: `BackgroundManager` (class), lines 26459-27084, exports `BackgroundManager`
 
 ### `agent/bus.py`
 
-- order 1142: `MessageBus` (class), lines 27076-27141, exports `MessageBus`
+- order 1143: `MessageBus` (class), lines 27085-27150, exports `MessageBus`
 
 ### `agent/context.py`
 
 - order 346: `_READ_DISPATCH_CONTEXT` (assignment), lines 5655-5658, exports `_READ_DISPATCH_CONTEXT`
-- order 962: `compact_successful_write_history` (function), lines 14306-14309, exports `compact_successful_write_history`
+- order 963: `compact_successful_write_history` (function), lines 14315-14318, exports `compact_successful_write_history`
 
 ### `agent/errors.py`
 
-- order 947: `CircuitBreakerTriggered` (class), lines 13994-13997, exports `CircuitBreakerTriggered`
+- order 948: `CircuitBreakerTriggered` (class), lines 14003-14006, exports `CircuitBreakerTriggered`
 
 ### `agent/events.py`
 
-- order 1097: `EventHub` (class), lines 19642-19696, exports `EventHub`
+- order 1098: `EventHub` (class), lines 19651-19705, exports `EventHub`
 
 ### `agent/evidence.py`
 
-- order 1224: `EvidenceRetrievalController` (class), lines 33560-33896, exports `EvidenceRetrievalController`
-- order 1225: `_EVIDENCE_CONTROLLER_INIT_LOCK` (assignment), lines 33897-33899, exports `_EVIDENCE_CONTROLLER_INIT_LOCK`
+- order 1225: `EvidenceRetrievalController` (class), lines 33621-33957, exports `EvidenceRetrievalController`
+- order 1226: `_EVIDENCE_CONTROLLER_INIT_LOCK` (assignment), lines 33958-33960, exports `_EVIDENCE_CONTROLLER_INIT_LOCK`
 
 ### `agent/process.py`
 
 - order 463: `_TOOL_CANCEL_LOCAL` (assignment), lines 6003-6006, exports `_TOOL_CANCEL_LOCAL`
 - order 464: `_TOOL_ORPHAN_LOCK` (assignment), lines 6007-6007, exports `_TOOL_ORPHAN_LOCK`
-- order 845: `subprocess_text_encodings` (function), lines 9812-9833, exports `subprocess_text_encodings`
-- order 846: `decode_subprocess_bytes` (function), lines 9834-9860, exports `decode_subprocess_bytes`
-- order 847: `run_subprocess_text` (function), lines 9861-9883, exports `run_subprocess_text`
-- order 848: `windows_utf8_shell_command` (function), lines 9884-9890, exports `windows_utf8_shell_command`
-- order 849: `shell_process_invocation` (function), lines 9891-9901, exports `shell_process_invocation`
-- order 850: `join_shell_task_command` (function), lines 9902-9913, exports `join_shell_task_command`
-- order 1140: `UserProcessManager` (class), lines 26090-26449, exports `UserProcessManager`
+- order 846: `subprocess_text_encodings` (function), lines 9821-9842, exports `subprocess_text_encodings`
+- order 847: `decode_subprocess_bytes` (function), lines 9843-9869, exports `decode_subprocess_bytes`
+- order 848: `run_subprocess_text` (function), lines 9870-9892, exports `run_subprocess_text`
+- order 849: `windows_utf8_shell_command` (function), lines 9893-9899, exports `windows_utf8_shell_command`
+- order 850: `shell_process_invocation` (function), lines 9900-9910, exports `shell_process_invocation`
+- order 851: `join_shell_task_command` (function), lines 9911-9922, exports `join_shell_task_command`
+- order 1141: `UserProcessManager` (class), lines 26099-26458, exports `UserProcessManager`
 
 ### `agent/tasks.py`
 
-- order 1138: `TaskManager` (class), lines 25949-26083, exports `TaskManager`
+- order 1139: `TaskManager` (class), lines 25958-26092, exports `TaskManager`
 
 ### `agent/todo.py`
 
-- order 1098: `TodoManager` (class), lines 19697-20123, exports `TodoManager`
+- order 1099: `TodoManager` (class), lines 19706-20132, exports `TodoManager`
 
 ### `agent/tools.py`
 
-- order 1092: `_ask_user_option_rows` (function), lines 19521-19554, exports `_ask_user_option_rows`
-- order 1093: `_ask_user_option_value` (function), lines 19555-19560, exports `_ask_user_option_value`
-- order 1185: `tool_def` (function), lines 32122-32135, exports `tool_def`
-- order 1190: `bash_operation_is_observation` (function), lines 32216-32219, exports `bash_operation_is_observation`
-- order 1191: `bash_operation_is_marked_observation` (function), lines 32220-32224, exports `bash_operation_is_marked_observation`
-- order 1192: `TOOLS` (constant), lines 32225-32863, exports `TOOLS`
-- order 1193: `TOOL_REQUIRED_ARGS` (constant), lines 32864-32865, exports `TOOL_REQUIRED_ARGS`
-- order 1194: `TOOL_SPEC_BY_NAME` (constant), lines 32866-32866, exports `TOOL_SPEC_BY_NAME`
-- order 1195: `_for_32867` (statement), lines 32867-32876, exports `_tool`, `_fn`, `_name`, `_required`
-- order 1196: `TOOL_NAME_FUZZY_MAP` (constant), lines 32877-32878, exports `TOOL_NAME_FUZZY_MAP`
-- order 1197: `_for_32879` (statement), lines 32879-32882, exports `_name`, `_key`
-- order 1198: `_for_32884` (statement), lines 32883-32900, exports `_alias`, `_target`
-- order 1199: `is_todo_resume_tool_name` (function), lines 32901-32917, exports `is_todo_resume_tool_name`
-- order 1200: `canonicalize_tool_name` (function), lines 32918-32936, exports `canonicalize_tool_name`
-- order 1201: `filter_tool_specs_for_runtime` (function), lines 32937-32952, exports `filter_tool_specs_for_runtime`
-- order 1202: `DEVELOPER_TOOL_DROP` (constant), lines 32953-32963, exports `DEVELOPER_TOOL_DROP`
-- order 1203: `AGENT_TOOL_ALLOWLIST` (constant), lines 32964-33027, exports `AGENT_TOOL_ALLOWLIST`
+- order 1093: `_ask_user_option_rows` (function), lines 19530-19563, exports `_ask_user_option_rows`
+- order 1094: `_ask_user_option_value` (function), lines 19564-19569, exports `_ask_user_option_value`
+- order 1186: `tool_def` (function), lines 32180-32193, exports `tool_def`
+- order 1191: `bash_operation_is_observation` (function), lines 32274-32277, exports `bash_operation_is_observation`
+- order 1192: `bash_operation_is_marked_observation` (function), lines 32278-32282, exports `bash_operation_is_marked_observation`
+- order 1193: `TOOLS` (constant), lines 32283-32924, exports `TOOLS`
+- order 1194: `TOOL_REQUIRED_ARGS` (constant), lines 32925-32926, exports `TOOL_REQUIRED_ARGS`
+- order 1195: `TOOL_SPEC_BY_NAME` (constant), lines 32927-32927, exports `TOOL_SPEC_BY_NAME`
+- order 1196: `_for_32928` (statement), lines 32928-32937, exports `_tool`, `_fn`, `_name`, `_required`
+- order 1197: `TOOL_NAME_FUZZY_MAP` (constant), lines 32938-32939, exports `TOOL_NAME_FUZZY_MAP`
+- order 1198: `_for_32940` (statement), lines 32940-32943, exports `_name`, `_key`
+- order 1199: `_for_32945` (statement), lines 32944-32961, exports `_alias`, `_target`
+- order 1200: `is_todo_resume_tool_name` (function), lines 32962-32978, exports `is_todo_resume_tool_name`
+- order 1201: `canonicalize_tool_name` (function), lines 32979-32997, exports `canonicalize_tool_name`
+- order 1202: `filter_tool_specs_for_runtime` (function), lines 32998-33013, exports `filter_tool_specs_for_runtime`
+- order 1203: `DEVELOPER_TOOL_DROP` (constant), lines 33014-33024, exports `DEVELOPER_TOOL_DROP`
+- order 1204: `AGENT_TOOL_ALLOWLIST` (constant), lines 33025-33088, exports `AGENT_TOOL_ALLOWLIST`
 
 ### `agent/worktree.py`
 
-- order 1143: `WorktreeManager` (class), lines 27142-27354, exports `WorktreeManager`
+- order 1144: `WorktreeManager` (class), lines 27151-27363, exports `WorktreeManager`
 
 ### `app/context.py`
 
-- order 1364: `AppContext` (class), lines 130284-142185, exports `AppContext`
+- order 1365: `AppContext` (class), lines 130391-142292, exports `AppContext`
 
 ### `app/main.py`
 
-- order 1380: `main` (function), lines 149308-151367, exports `main`
-- order 1381: `_main_guard_151369` (main_guard), lines 151368-151370, exports —
+- order 1381: `main` (function), lines 149415-151474, exports `main`
+- order 1382: `_main_guard_151476` (main_guard), lines 151475-151477, exports —
 
 ### `app/services.py`
 
-- order 1366: `TelemetryStore` (class), lines 142226-142634, exports `TelemetryStore`
-- order 1367: `ApplicationRegistry` (class), lines 142635-143444, exports `ApplicationRegistry`
+- order 1367: `TelemetryStore` (class), lines 142333-142741, exports `TelemetryStore`
+- order 1368: `ApplicationRegistry` (class), lines 142742-143551, exports `ApplicationRegistry`
 
 ### `collaboration/core.py`
 
@@ -409,8 +409,8 @@ Code_Structure/
 
 ### `collaboration/watcher.py`
 
-- order 1378: `collaboration_file_watcher_loop` (function), lines 149215-149289, exports `collaboration_file_watcher_loop`
-- order 1379: `collaboration_watcher_health` (function), lines 149290-149307, exports `collaboration_watcher_health`
+- order 1379: `collaboration_file_watcher_loop` (function), lines 149322-149396, exports `collaboration_file_watcher_loop`
+- order 1380: `collaboration_watcher_health` (function), lines 149397-149414, exports `collaboration_watcher_health`
 
 ### `config/bootstrap.py`
 
@@ -418,9 +418,9 @@ Code_Structure/
 - order 74: `sync_embedded_liquid_kernel_bundle` (function), lines 1363-1386, exports `sync_embedded_liquid_kernel_bundle`
 - order 75: `_ensure_embedded_liquid_kernel_package` (function), lines 1387-1479, exports `_ensure_embedded_liquid_kernel_package`
 - order 78: `_ensure_liquid_kernel_sqlite_lifecycle` (function), lines 1488-1503, exports `_ensure_liquid_kernel_sqlite_lifecycle`
-- order 1051: `_liquid_kernel_history_present` (function), lines 17299-17303, exports `_liquid_kernel_history_present`
-- order 1052: `prepare_liquid_kernel_runtime` (function), lines 17304-17333, exports `prepare_liquid_kernel_runtime`
-- order 1053: `_persist_liquid_kernel_bootstrap` (function), lines 17334-17347, exports `_persist_liquid_kernel_bootstrap`
+- order 1052: `_liquid_kernel_history_present` (function), lines 17308-17312, exports `_liquid_kernel_history_present`
+- order 1053: `prepare_liquid_kernel_runtime` (function), lines 17313-17342, exports `prepare_liquid_kernel_runtime`
+- order 1054: `_persist_liquid_kernel_bootstrap` (function), lines 17343-17356, exports `_persist_liquid_kernel_bootstrap`
 
 ### `config/constants.py`
 
@@ -699,286 +699,287 @@ Code_Structure/
 - order 483: `FILE_BUFFER_MAX_FILES` (constant), lines 6065-6065, exports `FILE_BUFFER_MAX_FILES`
 - order 484: `AUTHORITATIVE_USER_GOAL_OPEN` (constant), lines 6066-6066, exports `AUTHORITATIVE_USER_GOAL_OPEN`
 - order 485: `AUTHORITATIVE_USER_GOAL_CLOSE` (constant), lines 6067-6067, exports `AUTHORITATIVE_USER_GOAL_CLOSE`
-- order 486: `AGENT_MSG_LIMIT_TIER0` (constant), lines 6068-6069, exports `AGENT_MSG_LIMIT_TIER0`
-- order 487: `AGENT_MSG_LIMIT_TIER1` (constant), lines 6070-6070, exports `AGENT_MSG_LIMIT_TIER1`
-- order 488: `AGENT_MSG_LIMIT_TIER2` (constant), lines 6071-6071, exports `AGENT_MSG_LIMIT_TIER2`
-- order 489: `AGENT_MSG_LIMIT_TIER3` (constant), lines 6072-6072, exports `AGENT_MSG_LIMIT_TIER3`
-- order 490: `AGENT_CTX_LIMIT_TIER0` (constant), lines 6073-6073, exports `AGENT_CTX_LIMIT_TIER0`
-- order 491: `AGENT_CTX_LIMIT_TIER1` (constant), lines 6074-6074, exports `AGENT_CTX_LIMIT_TIER1`
-- order 492: `AGENT_CTX_LIMIT_TIER2` (constant), lines 6075-6075, exports `AGENT_CTX_LIMIT_TIER2`
-- order 493: `AGENT_CTX_LIMIT_TIER3` (constant), lines 6076-6076, exports `AGENT_CTX_LIMIT_TIER3`
-- order 494: `MANAGER_CTX_LIMIT_TIER0` (constant), lines 6077-6077, exports `MANAGER_CTX_LIMIT_TIER0`
-- order 495: `MANAGER_CTX_LIMIT_TIER1` (constant), lines 6078-6078, exports `MANAGER_CTX_LIMIT_TIER1`
-- order 496: `MANAGER_CTX_LIMIT_TIER2` (constant), lines 6079-6079, exports `MANAGER_CTX_LIMIT_TIER2`
-- order 497: `MANAGER_CTX_LIMIT_TIER3` (constant), lines 6080-6080, exports `MANAGER_CTX_LIMIT_TIER3`
-- order 498: `MAX_CONTEXT_ARCHIVE_SEGMENTS` (constant), lines 6081-6081, exports `MAX_CONTEXT_ARCHIVE_SEGMENTS`
-- order 499: `MAX_USER_BUBBLE_LOG` (constant), lines 6082-6083, exports `MAX_USER_BUBBLE_LOG`
-- order 500: `UI_PINNED_USER_ROWS_LITE` (constant), lines 6084-6087, exports `UI_PINNED_USER_ROWS_LITE`
-- order 501: `UI_PINNED_USER_ROWS_FULL` (constant), lines 6088-6088, exports `UI_PINNED_USER_ROWS_FULL`
-- order 502: `UI_PINNED_USER_ROWS_BYTES` (constant), lines 6089-6089, exports `UI_PINNED_USER_ROWS_BYTES`
-- order 503: `UI_PINNED_USER_ROWS_IDE` (constant), lines 6090-6090, exports `UI_PINNED_USER_ROWS_IDE`
-- order 504: `UI_PINNED_USER_ROWS_IDE_BYTES` (constant), lines 6091-6091, exports `UI_PINNED_USER_ROWS_IDE_BYTES`
-- order 505: `UI_COMPACT_RESUME_ARCHIVED_MARKER` (constant), lines 6092-6093, exports `UI_COMPACT_RESUME_ARCHIVED_MARKER`
-- order 506: `GOAL_OBJECTIVE_MAX_CHARS` (constant), lines 6094-6097, exports `GOAL_OBJECTIVE_MAX_CHARS`
-- order 507: `GOAL_DEFAULT_MAX_TURNS` (constant), lines 6098-6100, exports `GOAL_DEFAULT_MAX_TURNS`
-- order 508: `GOAL_MAX_TURNS_LIMIT` (constant), lines 6101-6101, exports `GOAL_MAX_TURNS_LIMIT`
-- order 509: `GOAL_TOKEN_BUDGET_LIMIT` (constant), lines 6102-6102, exports `GOAL_TOKEN_BUDGET_LIMIT`
-- order 510: `GOAL_TIME_BUDGET_LIMIT_SECONDS` (constant), lines 6103-6103, exports `GOAL_TIME_BUDGET_LIMIT_SECONDS`
-- order 511: `GOAL_PREFERENCE_KEYS` (constant), lines 6104-6104, exports `GOAL_PREFERENCE_KEYS`
-- order 512: `GOAL_PROPOSAL_ACCEPT` (constant), lines 6105-6106, exports `GOAL_PROPOSAL_ACCEPT`
-- order 513: `GOAL_PROPOSAL_DECLINE` (constant), lines 6107-6107, exports `GOAL_PROPOSAL_DECLINE`
-- order 514: `GOAL_PROPOSAL_LABELS` (constant), lines 6108-6113, exports `GOAL_PROPOSAL_LABELS`
-- order 515: `GOAL_STATUSES` (constant), lines 6114-6114, exports `GOAL_STATUSES`
-- order 516: `GOAL_TERMINAL_STATUSES` (constant), lines 6115-6115, exports `GOAL_TERMINAL_STATUSES`
-- order 517: `GOAL_EVALUATOR_TIMEOUT_SECONDS` (constant), lines 6116-6116, exports `GOAL_EVALUATOR_TIMEOUT_SECONDS`
-- order 518: `GOAL_EVALUATOR_MAX_TOKENS` (constant), lines 6117-6117, exports `GOAL_EVALUATOR_MAX_TOKENS`
-- order 519: `GOAL_EVALUATOR_ATTEMPTS` (constant), lines 6118-6118, exports `GOAL_EVALUATOR_ATTEMPTS`
-- order 520: `GOAL_EVIDENCE_MAX_CHARS` (constant), lines 6119-6119, exports `GOAL_EVIDENCE_MAX_CHARS`
-- order 521: `GOAL_VERDICT_HISTORY_MAX` (constant), lines 6120-6120, exports `GOAL_VERDICT_HISTORY_MAX`
-- order 522: `GOAL_NO_PROGRESS_PAUSE_TURNS` (constant), lines 6121-6123, exports `GOAL_NO_PROGRESS_PAUSE_TURNS`
-- order 523: `GOAL_ERROR_PAUSE_TURNS` (constant), lines 6124-6124, exports `GOAL_ERROR_PAUSE_TURNS`
-- order 524: `GOAL_EVALUATION_FAILURE_PAUSE` (constant), lines 6125-6125, exports `GOAL_EVALUATION_FAILURE_PAUSE`
-- order 525: `GOAL_CONTINUATION_TAG` (constant), lines 6126-6126, exports `GOAL_CONTINUATION_TAG`
-- order 526: `MANAGER_INSTRUCTION_MAX_CHARS` (constant), lines 6127-6131, exports `MANAGER_INSTRUCTION_MAX_CHARS`
-- order 527: `MANAGER_MOMENTUM_MAX_SKIPS` (constant), lines 6132-6137, exports `MANAGER_MOMENTUM_MAX_SKIPS`
-- order 528: `MODEL_OUTPUT_RETRY_TIMES` (constant), lines 6138-6142, exports `MODEL_OUTPUT_RETRY_TIMES`
-- order 529: `ARBITER_TRIGGER_MIN_CONTENT_CHARS` (constant), lines 6143-6143, exports `ARBITER_TRIGGER_MIN_CONTENT_CHARS`
-- order 530: `ARBITER_VALID_PLANNING_STREAK_LIMIT` (constant), lines 6144-6144, exports `ARBITER_VALID_PLANNING_STREAK_LIMIT`
-- order 531: `ARBITER_DEFAULT_TIMEOUT_SECONDS` (constant), lines 6145-6145, exports `ARBITER_DEFAULT_TIMEOUT_SECONDS`
-- order 532: `ARBITER_DEFAULT_MAX_TOKENS` (constant), lines 6146-6146, exports `ARBITER_DEFAULT_MAX_TOKENS`
-- order 533: `ARBITER_DEFAULT_TEMPERATURE` (constant), lines 6147-6147, exports `ARBITER_DEFAULT_TEMPERATURE`
-- order 534: `LIVE_INPUT_DELAY_WRITE_ROUNDS` (constant), lines 6148-6148, exports `LIVE_INPUT_DELAY_WRITE_ROUNDS`
-- order 535: `LIVE_INPUT_DELAY_TOOL_ROUNDS` (constant), lines 6149-6149, exports `LIVE_INPUT_DELAY_TOOL_ROUNDS`
-- order 536: `LIVE_INPUT_DELAY_NORMAL_ROUNDS` (constant), lines 6150-6150, exports `LIVE_INPUT_DELAY_NORMAL_ROUNDS`
-- order 537: `LIVE_INPUT_MAX_INJECTIONS` (constant), lines 6151-6151, exports `LIVE_INPUT_MAX_INJECTIONS`
-- order 538: `LIVE_INPUT_REINJECT_INTERVAL` (constant), lines 6152-6152, exports `LIVE_INPUT_REINJECT_INTERVAL`
-- order 539: `LIVE_INPUT_WEIGHT_BASE_DELAYED` (constant), lines 6153-6153, exports `LIVE_INPUT_WEIGHT_BASE_DELAYED`
-- order 540: `LIVE_INPUT_WEIGHT_BASE_NORMAL` (constant), lines 6154-6154, exports `LIVE_INPUT_WEIGHT_BASE_NORMAL`
-- order 541: `LIVE_INPUT_WEIGHT_STEP_DELAYED` (constant), lines 6155-6155, exports `LIVE_INPUT_WEIGHT_STEP_DELAYED`
-- order 542: `LIVE_INPUT_WEIGHT_STEP_NORMAL` (constant), lines 6156-6156, exports `LIVE_INPUT_WEIGHT_STEP_NORMAL`
-- order 544: `BENIGN_SOCKET_DEBUG_LOG_ENABLED` (constant), lines 6163-6169, exports `BENIGN_SOCKET_DEBUG_LOG_ENABLED`
-- order 545: `BENIGN_SOCKET_LOG_INTERVAL_SECONDS` (constant), lines 6170-6170, exports `BENIGN_SOCKET_LOG_INTERVAL_SECONDS`
-- order 546: `FINAL_SUMMARY_MIN_CHARS` (constant), lines 6171-6171, exports `FINAL_SUMMARY_MIN_CHARS`
-- order 547: `FINAL_SUMMARY_STRICT_MIN_CHARS` (constant), lines 6172-6172, exports `FINAL_SUMMARY_STRICT_MIN_CHARS`
-- order 548: `RUNTIME_CONTROL_HINT_PREFIXES` (constant), lines 6173-6195, exports `RUNTIME_CONTROL_HINT_PREFIXES`
-- order 549: `UI_HIDDEN_RUNTIME_CONTROL_PREFIXES` (constant), lines 6196-6225, exports `UI_HIDDEN_RUNTIME_CONTROL_PREFIXES`
-- order 550: `UI_PROJECTED_RUNTIME_CONTROL_TAGS` (constant), lines 6226-6249, exports `UI_PROJECTED_RUNTIME_CONTROL_TAGS`
-- order 551: `UI_LEGACY_PROJECTED_RUNTIME_CONTROL_TAGS` (constant), lines 6250-6254, exports `UI_LEGACY_PROJECTED_RUNTIME_CONTROL_TAGS`
-- order 552: `RETRY_RUNTIME_HINT_PREFIXES` (constant), lines 6255-6269, exports `RETRY_RUNTIME_HINT_PREFIXES`
-- order 553: `EXECUTION_MODE_SINGLE` (constant), lines 6270-6270, exports `EXECUTION_MODE_SINGLE`
-- order 554: `EXECUTION_MODE_SEQUENTIAL` (constant), lines 6271-6271, exports `EXECUTION_MODE_SEQUENTIAL`
-- order 555: `EXECUTION_MODE_SYNC` (constant), lines 6272-6272, exports `EXECUTION_MODE_SYNC`
-- order 556: `EXECUTION_MODE_CHOICES` (constant), lines 6273-6277, exports `EXECUTION_MODE_CHOICES`
-- order 557: `AGENT_ROLES` (constant), lines 6278-6278, exports `AGENT_ROLES`
-- order 558: `AGENT_BUBBLE_ROLES` (constant), lines 6279-6279, exports `AGENT_BUBBLE_ROLES`
-- order 559: `AGENT_ROLE_LABELS` (constant), lines 6280-6286, exports `AGENT_ROLE_LABELS`
-- order 560: `AGENT_ROLE_BUBBLE_COLORS` (constant), lines 6287-6293, exports `AGENT_ROLE_BUBBLE_COLORS`
-- order 561: `BLACKBOARD_STATUSES` (constant), lines 6294-6304, exports `BLACKBOARD_STATUSES`
-- order 562: `TASK_COMPLEXITY_LEVELS` (constant), lines 6305-6305, exports `TASK_COMPLEXITY_LEVELS`
-- order 563: `TASK_COMPLEXITY_RANKS` (constant), lines 6306-6311, exports `TASK_COMPLEXITY_RANKS`
-- order 564: `TASK_PROFILE_TYPES` (constant), lines 6312-6318, exports `TASK_PROFILE_TYPES`
-- order 565: `TASK_LEVEL_CHOICES` (constant), lines 6319-6319, exports `TASK_LEVEL_CHOICES`
-- order 566: `TASK_SCALE_PREFERENCES` (constant), lines 6320-6320, exports `TASK_SCALE_PREFERENCES`
-- order 567: `SEMANTIC_CONFIDENCE_CHOICES` (constant), lines 6321-6321, exports `SEMANTIC_CONFIDENCE_CHOICES`
-- order 568: `L2_TODO_POLICY_CHOICES` (constant), lines 6322-6326, exports `L2_TODO_POLICY_CHOICES`
-- order 569: `DEFAULT_L2_TODO_POLICY` (constant), lines 6327-6327, exports `DEFAULT_L2_TODO_POLICY`
-- order 570: `TASK_LEVEL_POLICIES` (constant), lines 6328-6381, exports `TASK_LEVEL_POLICIES`
-- order 571: `MANAGER_ROUTE_TARGETS` (constant), lines 6382-6382, exports `MANAGER_ROUTE_TARGETS`
-- order 572: `BLACKBOARD_MAX_LOG_ENTRIES` (constant), lines 6383-6383, exports `BLACKBOARD_MAX_LOG_ENTRIES`
-- order 573: `BLACKBOARD_MAX_TEXT` (constant), lines 6384-6384, exports `BLACKBOARD_MAX_TEXT`
-- order 574: `BLACKBOARD_MEMORY_SHORT_MAX` (constant), lines 6385-6385, exports `BLACKBOARD_MEMORY_SHORT_MAX`
-- order 575: `BLACKBOARD_MEMORY_MID_MAX_STEPS` (constant), lines 6386-6386, exports `BLACKBOARD_MEMORY_MID_MAX_STEPS`
-- order 576: `BLACKBOARD_MEMORY_MID_ITEMS_PER_STEP` (constant), lines 6387-6387, exports `BLACKBOARD_MEMORY_MID_ITEMS_PER_STEP`
-- order 577: `BLACKBOARD_MEMORY_LONG_MAX` (constant), lines 6388-6388, exports `BLACKBOARD_MEMORY_LONG_MAX`
-- order 578: `BLACKBOARD_MEMORY_INDEX_MAX` (constant), lines 6389-6389, exports `BLACKBOARD_MEMORY_INDEX_MAX`
-- order 579: `SKILL_REFRESH_MIN_INTERVAL_SECONDS` (constant), lines 6390-6390, exports `SKILL_REFRESH_MIN_INTERVAL_SECONDS`
-- order 584: `SKILL_RECALL_CACHE_TTL_SECONDS` (constant), lines 6401-6401, exports `SKILL_RECALL_CACHE_TTL_SECONDS`
-- order 585: `SKILL_RECALL_CACHE_MAX_ENTRIES` (constant), lines 6402-6402, exports `SKILL_RECALL_CACHE_MAX_ENTRIES`
-- order 586: `SKILL_RECALL_GENERIC_TOKENS` (constant), lines 6403-6409, exports `SKILL_RECALL_GENERIC_TOKENS`
-- order 588: `SKILL_CATALOG_FULL_REFRESH_SECONDS` (constant), lines 6431-6434, exports `SKILL_CATALOG_FULL_REFRESH_SECONDS`
-- order 589: `SKILL_PROMPT_MAX_ITEMS` (constant), lines 6435-6435, exports `SKILL_PROMPT_MAX_ITEMS`
-- order 590: `SKILL_PROMPT_MAX_CHARS` (constant), lines 6436-6436, exports `SKILL_PROMPT_MAX_CHARS`
-- order 591: `SKILL_RUNTIME_CACHE_MAX_ENTRIES` (constant), lines 6437-6437, exports `SKILL_RUNTIME_CACHE_MAX_ENTRIES`
-- order 592: `SKILL_RUNTIME_CACHE_MAX_BYTES` (constant), lines 6438-6438, exports `SKILL_RUNTIME_CACHE_MAX_BYTES`
-- order 593: `SKILL_AUTOLOAD_SCORE_THRESHOLD` (constant), lines 6439-6442, exports `SKILL_AUTOLOAD_SCORE_THRESHOLD`
-- order 594: `SKILL_AUTOLOAD_CONFIDENCE_THRESHOLD` (constant), lines 6443-6443, exports `SKILL_AUTOLOAD_CONFIDENCE_THRESHOLD`
-- order 595: `SKILL_RUNTIME_EVALUATION_TTL_SECONDS` (constant), lines 6444-6444, exports `SKILL_RUNTIME_EVALUATION_TTL_SECONDS`
-- order 596: `SKILL_RUNTIME_EVALUATION_TIMEOUT_SECONDS` (constant), lines 6445-6445, exports `SKILL_RUNTIME_EVALUATION_TIMEOUT_SECONDS`
-- order 597: `ACCEPTANCE_VERIFY_TIMEOUT_SECONDS` (constant), lines 6446-6451, exports `ACCEPTANCE_VERIFY_TIMEOUT_SECONDS`
-- order 598: `SKILL_RUNTIME_UNLOAD_CONFIDENCE_THRESHOLD` (constant), lines 6452-6452, exports `SKILL_RUNTIME_UNLOAD_CONFIDENCE_THRESHOLD`
-- order 599: `SKILL_RUNTIME_KEY_TOOL_INTERVAL` (constant), lines 6453-6453, exports `SKILL_RUNTIME_KEY_TOOL_INTERVAL`
-- order 600: `SKILL_RUNTIME_EVENTS_MAX` (constant), lines 6454-6454, exports `SKILL_RUNTIME_EVENTS_MAX`
-- order 601: `SKILL_METADATA_CAPSULE_MAX_CHARS` (constant), lines 6455-6455, exports `SKILL_METADATA_CAPSULE_MAX_CHARS`
-- order 602: `SKILL_DEPENDENCY_MAX_DEPTH` (constant), lines 6456-6456, exports `SKILL_DEPENDENCY_MAX_DEPTH`
-- order 603: `AUTO_SKILLS_ROOT_CANDIDATES` (constant), lines 6457-6457, exports `AUTO_SKILLS_ROOT_CANDIDATES`
-- order 604: `SKILL_DEFAULT_ATTACHMENT_GLOBS` (constant), lines 6458-6488, exports `SKILL_DEFAULT_ATTACHMENT_GLOBS`
-- order 605: `SKILL_INLINE_ATTACHMENT_MAX_FILES` (constant), lines 6489-6489, exports `SKILL_INLINE_ATTACHMENT_MAX_FILES`
-- order 606: `SKILL_INLINE_ATTACHMENT_MAX_CHARS` (constant), lines 6490-6490, exports `SKILL_INLINE_ATTACHMENT_MAX_CHARS`
-- order 607: `SKILL_RESOURCE_MANIFEST_MAX_ITEMS` (constant), lines 6491-6491, exports `SKILL_RESOURCE_MANIFEST_MAX_ITEMS`
-- order 608: `SKILL_BODY_COMPACT_THRESHOLD_CHARS` (constant), lines 6492-6492, exports `SKILL_BODY_COMPACT_THRESHOLD_CHARS`
-- order 609: `SKILL_BODY_PREVIEW_CHARS` (constant), lines 6493-6493, exports `SKILL_BODY_PREVIEW_CHARS`
-- order 610: `SKILLS_VIRTUAL_PREFIX` (constant), lines 6494-6494, exports `SKILLS_VIRTUAL_PREFIX`
-- order 611: `SKILLS_EXTERNAL_MOUNT` (constant), lines 6495-6495, exports `SKILLS_EXTERNAL_MOUNT`
-- order 612: `PLAN_MODE_ENABLED_LEVELS` (constant), lines 6496-6496, exports `PLAN_MODE_ENABLED_LEVELS`
-- order 613: `PLAN_MODE_FORCED_LEVELS` (constant), lines 6497-6497, exports `PLAN_MODE_FORCED_LEVELS`
-- order 614: `PLAN_MODE_USER_CHOICES` (constant), lines 6498-6498, exports `PLAN_MODE_USER_CHOICES`
-- order 615: `TASK_PHASES` (constant), lines 6499-6500, exports `TASK_PHASES`
-- order 616: `TASK_PHASE_ROUTING` (constant), lines 6501-6508, exports `TASK_PHASE_ROUTING`
-- order 617: `COMPLEXITY_KEYWORDS` (constant), lines 6509-6515, exports `COMPLEXITY_KEYWORDS`
-- order 618: `USER_COMPLEXITY_SIMPLE_TOKENS` (constant), lines 6516-6520, exports `USER_COMPLEXITY_SIMPLE_TOKENS`
-- order 619: `USER_COMPLEXITY_MODERATE_TOKENS` (constant), lines 6521-6525, exports `USER_COMPLEXITY_MODERATE_TOKENS`
-- order 620: `USER_COMPLEXITY_COMPLEX_TOKENS` (constant), lines 6526-6530, exports `USER_COMPLEXITY_COMPLEX_TOKENS`
-- order 621: `USER_COMPLEXITY_EXPERT_TOKENS` (constant), lines 6531-6535, exports `USER_COMPLEXITY_EXPERT_TOKENS`
-- order 622: `PLAN_MODE_EXPLORER_MAX_ROUNDS` (constant), lines 6536-6539, exports `PLAN_MODE_EXPLORER_MAX_ROUNDS`
-- order 623: `PLAN_MODE_EXPLORER_PRODUCTIVE_ROUNDS` (constant), lines 6540-6540, exports `PLAN_MODE_EXPLORER_PRODUCTIVE_ROUNDS`
-- order 624: `PLAN_MODE_EXPLORER_STALE_ROUNDS` (constant), lines 6541-6541, exports `PLAN_MODE_EXPLORER_STALE_ROUNDS`
-- order 625: `PLAN_MODE_SYNTHESIS_MAX_ATTEMPTS` (constant), lines 6542-6542, exports `PLAN_MODE_SYNTHESIS_MAX_ATTEMPTS`
-- order 626: `REVIEWER_DEBUG_MODE_MAX_ROUNDS` (constant), lines 6543-6544, exports `REVIEWER_DEBUG_MODE_MAX_ROUNDS`
-- order 627: `REVIEWER_DEBUG_TOOL_ALLOWLIST` (constant), lines 6545-6550, exports `REVIEWER_DEBUG_TOOL_ALLOWLIST`
-- order 628: `EXPLORER_STALL_THRESHOLD` (constant), lines 6551-6551, exports `EXPLORER_STALL_THRESHOLD`
-- order 629: `DEVELOPER_EDIT_STALL_THRESHOLD` (constant), lines 6552-6552, exports `DEVELOPER_EDIT_STALL_THRESHOLD`
-- order 630: `ACCEPTANCE_GATE_STALL_THRESHOLD` (constant), lines 6553-6556, exports `ACCEPTANCE_GATE_STALL_THRESHOLD`
-- order 631: `ACCEPTANCE_GATE_HARD_CEILING` (constant), lines 6557-6560, exports `ACCEPTANCE_GATE_HARD_CEILING`
-- order 632: `ACCEPTANCE_GATE_TOTAL_ROUND_CEILING` (constant), lines 6561-6561, exports `ACCEPTANCE_GATE_TOTAL_ROUND_CEILING`
-- order 633: `PLAN_MODE_MANAGER_SYNTHESIS_MAX_TOKENS` (constant), lines 6562-6562, exports `PLAN_MODE_MANAGER_SYNTHESIS_MAX_TOKENS`
-- order 634: `PLAN_MODE_MAX_OPTIONS` (constant), lines 6563-6563, exports `PLAN_MODE_MAX_OPTIONS`
-- order 635: `PLAN_FILE_RELATIVE_PATH` (constant), lines 6564-6564, exports `PLAN_FILE_RELATIVE_PATH`
-- order 636: `PLAN_BUBBLE_MAX_CHARS` (constant), lines 6565-6565, exports `PLAN_BUBBLE_MAX_CHARS`
-- order 637: `PLAN_NOTICE_BODY_MAX_CHARS` (constant), lines 6566-6566, exports `PLAN_NOTICE_BODY_MAX_CHARS`
-- order 638: `PLAN_MESSAGE_EVENT_MAX_CHARS` (constant), lines 6567-6567, exports `PLAN_MESSAGE_EVENT_MAX_CHARS`
-- order 639: `PLAN_STEP_FULL_CONTENT_MAX_CHARS` (constant), lines 6568-6568, exports `PLAN_STEP_FULL_CONTENT_MAX_CHARS`
-- order 640: `PLAN_MODE_RESEARCH_TOOL_ALLOWLIST` (constant), lines 6569-6576, exports `PLAN_MODE_RESEARCH_TOOL_ALLOWLIST`
-- order 641: `FAILURE_LEDGER_MAX_FIXES` (constant), lines 6577-6577, exports `FAILURE_LEDGER_MAX_FIXES`
-- order 642: `FAILURE_LEDGER_MAX_COMPILE_ERRORS` (constant), lines 6578-6578, exports `FAILURE_LEDGER_MAX_COMPILE_ERRORS`
-- order 643: `FAILURE_LEDGER_MAX_DELEGATIONS` (constant), lines 6579-6579, exports `FAILURE_LEDGER_MAX_DELEGATIONS`
-- order 644: `FAILURE_LEDGER_MAX_STALLS` (constant), lines 6580-6580, exports `FAILURE_LEDGER_MAX_STALLS`
-- order 645: `FAILURE_LEDGER_MAX_TOOL_FPS` (constant), lines 6581-6581, exports `FAILURE_LEDGER_MAX_TOOL_FPS`
-- order 646: `FAILURE_LEDGER_MAX_ERRORS` (constant), lines 6582-6582, exports `FAILURE_LEDGER_MAX_ERRORS`
-- order 647: `ERROR_CATEGORY_DEFS` (constant), lines 6583-6622, exports `ERROR_CATEGORY_DEFS`
-- order 648: `CHECKPOINT_MAX_COUNT` (constant), lines 6623-6623, exports `CHECKPOINT_MAX_COUNT`
-- order 649: `CHECKPOINT_INTERVAL_ROUNDS` (constant), lines 6624-6624, exports `CHECKPOINT_INTERVAL_ROUNDS`
-- order 650: `PERSISTED_ROUTES_MAX` (constant), lines 6625-6625, exports `PERSISTED_ROUTES_MAX`
-- order 651: `HTML_FRONTEND_REQUEST_KEYWORDS` (constant), lines 6626-6665, exports `HTML_FRONTEND_REQUEST_KEYWORDS`
-- order 652: `DEEP_RESEARCH_REQUEST_KEYWORDS` (constant), lines 6666-6688, exports `DEEP_RESEARCH_REQUEST_KEYWORDS`
-- order 653: `DEEP_RESEARCH_RETRIEVAL_KEYWORDS` (constant), lines 6689-6708, exports `DEEP_RESEARCH_RETRIEVAL_KEYWORDS`
-- order 654: `DEEP_RESEARCH_TEXT_ONLY_HINT_KEYWORDS` (constant), lines 6709-6726, exports `DEEP_RESEARCH_TEXT_ONLY_HINT_KEYWORDS`
-- order 655: `DANGEROUS_PATTERNS` (constant), lines 6727-6728, exports `DANGEROUS_PATTERNS`
-- order 656: `VALID_MSG_TYPES` (constant), lines 6729-6735, exports `VALID_MSG_TYPES`
-- order 657: `SUPPORTED_UI_LANGUAGES` (constant), lines 6736-6742, exports `SUPPORTED_UI_LANGUAGES`
-- order 658: `UI_LANGUAGE_LABELS` (constant), lines 6743-6743, exports `UI_LANGUAGE_LABELS`
-- order 659: `DEFAULT_UI_LANGUAGE` (constant), lines 6744-6746, exports `DEFAULT_UI_LANGUAGE`
-- order 660: `LEGACY_DEFAULT_UI_LANGUAGE` (constant), lines 6747-6747, exports `LEGACY_DEFAULT_UI_LANGUAGE`
-- order 661: `UI_LANGUAGE_AUTO` (constant), lines 6748-6748, exports `UI_LANGUAGE_AUTO`
-- order 662: `SYSTEM_LANGUAGE_FILENAME` (constant), lines 6749-6749, exports `SYSTEM_LANGUAGE_FILENAME`
-- order 663: `PUBLIC_TOOL_PROGRESS_SUMMARY_ENABLED` (constant), lines 6750-6752, exports `PUBLIC_TOOL_PROGRESS_SUMMARY_ENABLED`
-- order 664: `AGENT_LANGUAGE_PREFERENCES` (constant), lines 6753-6794, exports `AGENT_LANGUAGE_PREFERENCES`
-- order 665: `UI_STYLE_CHOICES` (constant), lines 6795-6795, exports `UI_STYLE_CHOICES`
-- order 666: `UI_STYLE_LABELS` (constant), lines 6796-6796, exports `UI_STYLE_LABELS`
-- order 667: `DEFAULT_UI_STYLE` (constant), lines 6797-6797, exports `DEFAULT_UI_STYLE`
-- order 668: `DEFAULT_WEB_UI_DIR` (constant), lines 6798-6798, exports `DEFAULT_WEB_UI_DIR`
-- order 669: `DEFAULT_WEB_UI_CONFIG` (constant), lines 6799-6799, exports `DEFAULT_WEB_UI_CONFIG`
-- order 670: `WEB_UI_REQUIRED_FILES` (constant), lines 6800-6807, exports `WEB_UI_REQUIRED_FILES`
-- order 671: `WEB_UI_IDE_FILES` (constant), lines 6808-6810, exports `WEB_UI_IDE_FILES`
-- order 672: `WEB_UI_OPTIONAL_FILES` (constant), lines 6811-6811, exports `WEB_UI_OPTIONAL_FILES`
-- order 673: `WEB_UI_SHELL_VERSION` (constant), lines 6812-6812, exports `WEB_UI_SHELL_VERSION`
-- order 674: `WEB_UI_EXPORT_FORMAT_VERSION` (constant), lines 6813-6813, exports `WEB_UI_EXPORT_FORMAT_VERSION`
-- order 675: `WEB_UI_EXPORT_MANIFEST` (constant), lines 6814-6814, exports `WEB_UI_EXPORT_MANIFEST`
-- order 676: `WEB_UI_EXPORT_BACKUP_DIR` (constant), lines 6815-6815, exports `WEB_UI_EXPORT_BACKUP_DIR`
-- order 677: `WEB_UI_APPLICATION_CONTRACT_VERSION` (constant), lines 6816-6816, exports `WEB_UI_APPLICATION_CONTRACT_VERSION`
-- order 678: `WEB_UI_APPLICATION_FEATURE_MARKERS` (constant), lines 6817-6836, exports `WEB_UI_APPLICATION_FEATURE_MARKERS`
-- order 679: `IMAGE_EXTS` (constant), lines 6837-6851, exports `IMAGE_EXTS`
-- order 680: `IMAGE_FORMATS_NEED_CONVERSION` (constant), lines 6852-6852, exports `IMAGE_FORMATS_NEED_CONVERSION`
-- order 681: `IMAGE_SAFE_FORMATS` (constant), lines 6853-6853, exports `IMAGE_SAFE_FORMATS`
-- order 682: `AUDIO_EXTS` (constant), lines 6854-6864, exports `AUDIO_EXTS`
-- order 683: `VIDEO_EXTS` (constant), lines 6865-6875, exports `VIDEO_EXTS`
-- order 684: `CODE_PREVIEW_STAGE_MAX_BYTES` (constant), lines 6876-6876, exports `CODE_PREVIEW_STAGE_MAX_BYTES`
-- order 685: `CODE_PREVIEW_STAGE_MAX_ROWS` (constant), lines 6877-6877, exports `CODE_PREVIEW_STAGE_MAX_ROWS`
-- order 686: `CODE_PREVIEW_STAGE_MAX_PER_FILE` (constant), lines 6878-6878, exports `CODE_PREVIEW_STAGE_MAX_PER_FILE`
-- order 687: `CODE_PREVIEW_STAGE_MAX_TOTAL` (constant), lines 6879-6879, exports `CODE_PREVIEW_STAGE_MAX_TOTAL`
-- order 688: `CODE_PREVIEW_DIFF_CONTEXT_LINES` (constant), lines 6880-6880, exports `CODE_PREVIEW_DIFF_CONTEXT_LINES`
-- order 689: `CODE_PREVIEW_DIFF_MERGE_GAP` (constant), lines 6881-6881, exports `CODE_PREVIEW_DIFF_MERGE_GAP`
-- order 690: `PREVIEW_DOWNLOAD_MAX_FILES` (constant), lines 6882-6882, exports `PREVIEW_DOWNLOAD_MAX_FILES`
-- order 691: `PREVIEW_DOWNLOAD_MAX_BYTES` (constant), lines 6883-6883, exports `PREVIEW_DOWNLOAD_MAX_BYTES`
-- order 692: `FILES_TREE_DEFAULT_MAX_NODES` (constant), lines 6884-6884, exports `FILES_TREE_DEFAULT_MAX_NODES`
-- order 693: `FILES_TREE_DEFAULT_MAX_DEPTH` (constant), lines 6885-6885, exports `FILES_TREE_DEFAULT_MAX_DEPTH`
-- order 694: `FILES_TREE_SKIP_DIRS` (constant), lines 6886-6894, exports `FILES_TREE_SKIP_DIRS`
-- order 695: `FILES_TREE_SKIP_REL_DIRS` (constant), lines 6895-6897, exports `FILES_TREE_SKIP_REL_DIRS`
-- order 696: `IDE_FILE_MAX_BYTES` (constant), lines 6898-6898, exports `IDE_FILE_MAX_BYTES`
-- order 697: `IDE_UPLOAD_MAX_BYTES` (constant), lines 6899-6899, exports `IDE_UPLOAD_MAX_BYTES`
-- order 698: `IDE_UPLOAD_TOTAL_MAX_BYTES` (constant), lines 6900-6900, exports `IDE_UPLOAD_TOTAL_MAX_BYTES`
-- order 699: `IDE_UPLOAD_MAX_ITEMS` (constant), lines 6901-6901, exports `IDE_UPLOAD_MAX_ITEMS`
-- order 700: `IDE_UPLOAD_CHUNK_MAX_BYTES` (constant), lines 6902-6902, exports `IDE_UPLOAD_CHUNK_MAX_BYTES`
-- order 701: `IDE_UPLOAD_STREAM_MAX_BYTES` (constant), lines 6903-6903, exports `IDE_UPLOAD_STREAM_MAX_BYTES`
-- order 702: `IDE_TEXT_PREVIEW_MAX_BYTES` (constant), lines 6904-6904, exports `IDE_TEXT_PREVIEW_MAX_BYTES`
-- order 703: `IDE_MARKDOWN_PREVIEW_MAX_LINES` (constant), lines 6905-6905, exports `IDE_MARKDOWN_PREVIEW_MAX_LINES`
-- order 704: `IDE_IMAGE_PREVIEW_MAX_EDGE` (constant), lines 6906-6906, exports `IDE_IMAGE_PREVIEW_MAX_EDGE`
-- order 705: `IDE_IMAGE_PREVIEW_MAX_PIXELS` (constant), lines 6907-6907, exports `IDE_IMAGE_PREVIEW_MAX_PIXELS`
-- order 706: `IDE_IMAGE_PREVIEW_SOURCE_MAX_PIXELS` (constant), lines 6908-6908, exports `IDE_IMAGE_PREVIEW_SOURCE_MAX_PIXELS`
-- order 707: `IDE_VECTOR_PREVIEW_MAX_BYTES` (constant), lines 6909-6909, exports `IDE_VECTOR_PREVIEW_MAX_BYTES`
-- order 708: `IDE_TABLE_PREVIEW_SOURCE_MAX_BYTES` (constant), lines 6910-6910, exports `IDE_TABLE_PREVIEW_SOURCE_MAX_BYTES`
-- order 709: `IDE_TABLE_PREVIEW_CELL_MAX_CHARS` (constant), lines 6911-6911, exports `IDE_TABLE_PREVIEW_CELL_MAX_CHARS`
-- order 710: `IDE_TABLE_PREVIEW_TOTAL_CHARS` (constant), lines 6912-6912, exports `IDE_TABLE_PREVIEW_TOTAL_CHARS`
-- order 711: `IDE_OFFICE_PREVIEW_MAX_ENTRIES` (constant), lines 6913-6913, exports `IDE_OFFICE_PREVIEW_MAX_ENTRIES`
-- order 712: `IDE_OFFICE_PREVIEW_MAX_EXPANDED_BYTES` (constant), lines 6914-6914, exports `IDE_OFFICE_PREVIEW_MAX_EXPANDED_BYTES`
-- order 713: `IDE_OFFICE_PREVIEW_MAX_ENTRY_BYTES` (constant), lines 6915-6915, exports `IDE_OFFICE_PREVIEW_MAX_ENTRY_BYTES`
-- order 714: `IDE_COMMAND_TIMEOUT_DEFAULT` (constant), lines 6916-6916, exports `IDE_COMMAND_TIMEOUT_DEFAULT`
-- order 715: `IDE_TREE_DEFAULT_MAX_NODES` (constant), lines 6917-6917, exports `IDE_TREE_DEFAULT_MAX_NODES`
-- order 716: `IDE_TREE_MAX_NODES` (constant), lines 6918-6918, exports `IDE_TREE_MAX_NODES`
-- order 717: `IDE_SEARCH_MAX_RESULTS` (constant), lines 6919-6919, exports `IDE_SEARCH_MAX_RESULTS`
-- order 718: `IDE_SEARCH_MAX_FILE_BYTES` (constant), lines 6920-6920, exports `IDE_SEARCH_MAX_FILE_BYTES`
-- order 719: `IDE_TERMINAL_SCROLLBACK_BYTES` (constant), lines 6921-6921, exports `IDE_TERMINAL_SCROLLBACK_BYTES`
-- order 720: `IDE_TERMINAL_IDLE_SECONDS` (constant), lines 6922-6922, exports `IDE_TERMINAL_IDLE_SECONDS`
-- order 721: `IDE_DEBUG_ADAPTER_START_ATTEMPTS` (constant), lines 6923-6923, exports `IDE_DEBUG_ADAPTER_START_ATTEMPTS`
-- order 722: `IDE_DEBUG_ADAPTER_START_TIMEOUT_SECONDS` (constant), lines 6924-6924, exports `IDE_DEBUG_ADAPTER_START_TIMEOUT_SECONDS`
-- order 723: `IDE_VSIX_MAX_BYTES` (constant), lines 6925-6925, exports `IDE_VSIX_MAX_BYTES`
-- order 724: `IDE_VSIX_MAX_EXPANDED_BYTES` (constant), lines 6926-6926, exports `IDE_VSIX_MAX_EXPANDED_BYTES`
-- order 725: `IDE_VSIX_MAX_FILES` (constant), lines 6927-6927, exports `IDE_VSIX_MAX_FILES`
-- order 726: `IDE_VSIX_MAX_FILE_BYTES` (constant), lines 6928-6928, exports `IDE_VSIX_MAX_FILE_BYTES`
-- order 727: `IDE_TREE_SKIP_DIRS` (constant), lines 6929-6937, exports `IDE_TREE_SKIP_DIRS`
-- order 728: `RENDER_FRAME_MAX_B64_CHARS` (constant), lines 6938-6938, exports `RENDER_FRAME_MAX_B64_CHARS`
-- order 729: `RENDER_FRAME_MAX_POINTS` (constant), lines 6939-6939, exports `RENDER_FRAME_MAX_POINTS`
-- order 730: `RENDER_FRAME_MAX_LINES` (constant), lines 6940-6940, exports `RENDER_FRAME_MAX_LINES`
-- order 731: `RENDER_FRAME_MAX_LINE_POINTS` (constant), lines 6941-6941, exports `RENDER_FRAME_MAX_LINE_POINTS`
-- order 732: `RENDER_FRAME_ACTIVITY_INTERVAL_SECONDS` (constant), lines 6942-6942, exports `RENDER_FRAME_ACTIVITY_INTERVAL_SECONDS`
-- order 733: `RAW_TOOLCALL_TEXT_FILTER_THRESHOLD` (constant), lines 6943-6943, exports `RAW_TOOLCALL_TEXT_FILTER_THRESHOLD`
-- order 734: `ASSISTANT_TEXT_PERSIST_MAX_CHARS` (constant), lines 6944-6944, exports `ASSISTANT_TEXT_PERSIST_MAX_CHARS`
-- order 735: `ASSISTANT_MESSAGE_EVENT_MAX_CHARS` (constant), lines 6945-6945, exports `ASSISTANT_MESSAGE_EVENT_MAX_CHARS`
-- order 736: `CODE_PREVIEW_EXTS` (constant), lines 6946-7073, exports `CODE_PREVIEW_EXTS`
-- order 737: `CODE_PREVIEW_FILENAMES` (constant), lines 7074-7125, exports `CODE_PREVIEW_FILENAMES`
-- order 738: `MEDIA_CAPABILITY_KEYS` (constant), lines 7126-7133, exports `MEDIA_CAPABILITY_KEYS`
-- order 742: `OFFLINE_JS_LIB_CATALOG` (constant), lines 7186-7512, exports `OFFLINE_JS_LIB_CATALOG`
-- order 743: `OFFLINE_JS_ASSET_LOCK` (constant), lines 7513-7513, exports `OFFLINE_JS_ASSET_LOCK`
-- order 744: `OFFLINE_JS_LIB_INDEX_FILE` (constant), lines 7514-7514, exports `OFFLINE_JS_LIB_INDEX_FILE`
-- order 745: `OFFLINE_JS_LIB_README_FILE` (constant), lines 7515-7515, exports `OFFLINE_JS_LIB_README_FILE`
-- order 763: `BACKEND_I18N` (constant), lines 7835-7906, exports `BACKEND_I18N`
-- order 764: `_call_backend_i18n_en_update_7908` (expression), lines 7907-8008, exports —
-- order 765: `_call_backend_i18n_zh_cn_update_8009` (expression), lines 8009-8109, exports —
-- order 766: `_call_backend_i18n_zh_tw_update_8110` (expression), lines 8110-8210, exports —
-- order 767: `_call_backend_i18n_ja_update_8211` (expression), lines 8211-8311, exports —
-- order 1027: `MODEL_RUNTIME_SETTING_KEYS` (constant), lines 15581-15586, exports `MODEL_RUNTIME_SETTING_KEYS`
-- order 1048: `LIQUID_KERNEL_STARTUP_POLICIES` (constant), lines 17290-17292, exports `LIQUID_KERNEL_STARTUP_POLICIES`
-- order 1049: `LIQUID_KERNEL_BOOTSTRAP_STATE_FILENAME` (constant), lines 17293-17293, exports `LIQUID_KERNEL_BOOTSTRAP_STATE_FILENAME`
-- order 1081: `TABULAR_PREVIEW_EXTS` (constant), lines 19261-19263, exports `TABULAR_PREVIEW_EXTS`
-- order 1082: `EXCEL_PREVIEW_EXTS` (constant), lines 19264-19264, exports `EXCEL_PREVIEW_EXTS`
-- order 1083: `PRESENTATION_PREVIEW_EXTS` (constant), lines 19265-19265, exports `PRESENTATION_PREVIEW_EXTS`
-- order 1084: `DOCUMENT_PREVIEW_EXTS` (constant), lines 19266-19266, exports `DOCUMENT_PREVIEW_EXTS`
-- order 1165: `SESSION_LLM_PRIORITY_RANKS` (constant), lines 28787-28791, exports `SESSION_LLM_PRIORITY_RANKS`
-- order 1171: `TODO_REVISION_FALLBACK_MAX_ROWS` (constant), lines 28801-28803, exports `TODO_REVISION_FALLBACK_MAX_ROWS`
-- order 1186: `BASH_OPERATION_CODES` (constant), lines 32136-32158, exports `BASH_OPERATION_CODES`
-- order 1187: `BASH_OBSERVATION_OPERATION_CODES` (constant), lines 32159-32170, exports `BASH_OBSERVATION_OPERATION_CODES`
-- order 1188: `BASH_OPERATION_ALIASES` (constant), lines 32171-32197, exports `BASH_OPERATION_ALIASES`
-- order 1340: `STUDIO_DEVICE_COOKIE` (constant), lines 128285-128302, exports `STUDIO_DEVICE_COOKIE`
-- order 1341: `STUDIO_SESSION_COOKIE` (constant), lines 128303-128303, exports `STUDIO_SESSION_COOKIE`
-- order 1342: `STUDIO_DEVICE_TTL` (constant), lines 128304-128304, exports `STUDIO_DEVICE_TTL`
-- order 1343: `STUDIO_SESSION_TTL` (constant), lines 128305-128305, exports `STUDIO_SESSION_TTL`
-- order 1344: `STUDIO_MAX_FILE_BYTES` (constant), lines 128306-128306, exports `STUDIO_MAX_FILE_BYTES`
-- order 1345: `STUDIO_MAX_PROJECT_BYTES` (constant), lines 128307-128307, exports `STUDIO_MAX_PROJECT_BYTES`
-- order 1346: `STUDIO_MAX_FILES` (constant), lines 128308-128308, exports `STUDIO_MAX_FILES`
-- order 1347: `STUDIO_MAX_JOB_SECONDS` (constant), lines 128309-128309, exports `STUDIO_MAX_JOB_SECONDS`
-- order 1353: `STUDIO_INDEX_HTML` (constant), lines 130208-130210, exports `STUDIO_INDEX_HTML`
-- order 1354: `STUDIO_INDEX_HTML` (constant), lines 130211-130211, exports `STUDIO_INDEX_HTML`
-- order 1355: `STUDIO_CSS` (constant), lines 130212-130212, exports `STUDIO_CSS`
-- order 1356: `STUDIO_JS` (constant), lines 130213-130213, exports `STUDIO_JS`
+- order 486: `RUNTIME_STATE_SNAPSHOT_KEY` (constant), lines 6068-6071, exports `RUNTIME_STATE_SNAPSHOT_KEY`
+- order 487: `AGENT_MSG_LIMIT_TIER0` (constant), lines 6072-6073, exports `AGENT_MSG_LIMIT_TIER0`
+- order 488: `AGENT_MSG_LIMIT_TIER1` (constant), lines 6074-6074, exports `AGENT_MSG_LIMIT_TIER1`
+- order 489: `AGENT_MSG_LIMIT_TIER2` (constant), lines 6075-6075, exports `AGENT_MSG_LIMIT_TIER2`
+- order 490: `AGENT_MSG_LIMIT_TIER3` (constant), lines 6076-6076, exports `AGENT_MSG_LIMIT_TIER3`
+- order 491: `AGENT_CTX_LIMIT_TIER0` (constant), lines 6077-6077, exports `AGENT_CTX_LIMIT_TIER0`
+- order 492: `AGENT_CTX_LIMIT_TIER1` (constant), lines 6078-6078, exports `AGENT_CTX_LIMIT_TIER1`
+- order 493: `AGENT_CTX_LIMIT_TIER2` (constant), lines 6079-6079, exports `AGENT_CTX_LIMIT_TIER2`
+- order 494: `AGENT_CTX_LIMIT_TIER3` (constant), lines 6080-6080, exports `AGENT_CTX_LIMIT_TIER3`
+- order 495: `MANAGER_CTX_LIMIT_TIER0` (constant), lines 6081-6081, exports `MANAGER_CTX_LIMIT_TIER0`
+- order 496: `MANAGER_CTX_LIMIT_TIER1` (constant), lines 6082-6082, exports `MANAGER_CTX_LIMIT_TIER1`
+- order 497: `MANAGER_CTX_LIMIT_TIER2` (constant), lines 6083-6083, exports `MANAGER_CTX_LIMIT_TIER2`
+- order 498: `MANAGER_CTX_LIMIT_TIER3` (constant), lines 6084-6084, exports `MANAGER_CTX_LIMIT_TIER3`
+- order 499: `MAX_CONTEXT_ARCHIVE_SEGMENTS` (constant), lines 6085-6085, exports `MAX_CONTEXT_ARCHIVE_SEGMENTS`
+- order 500: `MAX_USER_BUBBLE_LOG` (constant), lines 6086-6087, exports `MAX_USER_BUBBLE_LOG`
+- order 501: `UI_PINNED_USER_ROWS_LITE` (constant), lines 6088-6091, exports `UI_PINNED_USER_ROWS_LITE`
+- order 502: `UI_PINNED_USER_ROWS_FULL` (constant), lines 6092-6092, exports `UI_PINNED_USER_ROWS_FULL`
+- order 503: `UI_PINNED_USER_ROWS_BYTES` (constant), lines 6093-6093, exports `UI_PINNED_USER_ROWS_BYTES`
+- order 504: `UI_PINNED_USER_ROWS_IDE` (constant), lines 6094-6094, exports `UI_PINNED_USER_ROWS_IDE`
+- order 505: `UI_PINNED_USER_ROWS_IDE_BYTES` (constant), lines 6095-6095, exports `UI_PINNED_USER_ROWS_IDE_BYTES`
+- order 506: `UI_COMPACT_RESUME_ARCHIVED_MARKER` (constant), lines 6096-6097, exports `UI_COMPACT_RESUME_ARCHIVED_MARKER`
+- order 507: `GOAL_OBJECTIVE_MAX_CHARS` (constant), lines 6098-6101, exports `GOAL_OBJECTIVE_MAX_CHARS`
+- order 508: `GOAL_DEFAULT_MAX_TURNS` (constant), lines 6102-6104, exports `GOAL_DEFAULT_MAX_TURNS`
+- order 509: `GOAL_MAX_TURNS_LIMIT` (constant), lines 6105-6105, exports `GOAL_MAX_TURNS_LIMIT`
+- order 510: `GOAL_TOKEN_BUDGET_LIMIT` (constant), lines 6106-6106, exports `GOAL_TOKEN_BUDGET_LIMIT`
+- order 511: `GOAL_TIME_BUDGET_LIMIT_SECONDS` (constant), lines 6107-6107, exports `GOAL_TIME_BUDGET_LIMIT_SECONDS`
+- order 512: `GOAL_PREFERENCE_KEYS` (constant), lines 6108-6108, exports `GOAL_PREFERENCE_KEYS`
+- order 513: `GOAL_PROPOSAL_ACCEPT` (constant), lines 6109-6110, exports `GOAL_PROPOSAL_ACCEPT`
+- order 514: `GOAL_PROPOSAL_DECLINE` (constant), lines 6111-6111, exports `GOAL_PROPOSAL_DECLINE`
+- order 515: `GOAL_PROPOSAL_LABELS` (constant), lines 6112-6117, exports `GOAL_PROPOSAL_LABELS`
+- order 516: `GOAL_STATUSES` (constant), lines 6118-6118, exports `GOAL_STATUSES`
+- order 517: `GOAL_TERMINAL_STATUSES` (constant), lines 6119-6119, exports `GOAL_TERMINAL_STATUSES`
+- order 518: `GOAL_EVALUATOR_TIMEOUT_SECONDS` (constant), lines 6120-6120, exports `GOAL_EVALUATOR_TIMEOUT_SECONDS`
+- order 519: `GOAL_EVALUATOR_MAX_TOKENS` (constant), lines 6121-6121, exports `GOAL_EVALUATOR_MAX_TOKENS`
+- order 520: `GOAL_EVALUATOR_ATTEMPTS` (constant), lines 6122-6122, exports `GOAL_EVALUATOR_ATTEMPTS`
+- order 521: `GOAL_EVIDENCE_MAX_CHARS` (constant), lines 6123-6123, exports `GOAL_EVIDENCE_MAX_CHARS`
+- order 522: `GOAL_VERDICT_HISTORY_MAX` (constant), lines 6124-6124, exports `GOAL_VERDICT_HISTORY_MAX`
+- order 523: `GOAL_NO_PROGRESS_PAUSE_TURNS` (constant), lines 6125-6127, exports `GOAL_NO_PROGRESS_PAUSE_TURNS`
+- order 524: `GOAL_ERROR_PAUSE_TURNS` (constant), lines 6128-6128, exports `GOAL_ERROR_PAUSE_TURNS`
+- order 525: `GOAL_EVALUATION_FAILURE_PAUSE` (constant), lines 6129-6129, exports `GOAL_EVALUATION_FAILURE_PAUSE`
+- order 526: `GOAL_CONTINUATION_TAG` (constant), lines 6130-6130, exports `GOAL_CONTINUATION_TAG`
+- order 527: `MANAGER_INSTRUCTION_MAX_CHARS` (constant), lines 6131-6135, exports `MANAGER_INSTRUCTION_MAX_CHARS`
+- order 528: `MANAGER_MOMENTUM_MAX_SKIPS` (constant), lines 6136-6141, exports `MANAGER_MOMENTUM_MAX_SKIPS`
+- order 529: `MODEL_OUTPUT_RETRY_TIMES` (constant), lines 6142-6146, exports `MODEL_OUTPUT_RETRY_TIMES`
+- order 530: `ARBITER_TRIGGER_MIN_CONTENT_CHARS` (constant), lines 6147-6147, exports `ARBITER_TRIGGER_MIN_CONTENT_CHARS`
+- order 531: `ARBITER_VALID_PLANNING_STREAK_LIMIT` (constant), lines 6148-6148, exports `ARBITER_VALID_PLANNING_STREAK_LIMIT`
+- order 532: `ARBITER_DEFAULT_TIMEOUT_SECONDS` (constant), lines 6149-6149, exports `ARBITER_DEFAULT_TIMEOUT_SECONDS`
+- order 533: `ARBITER_DEFAULT_MAX_TOKENS` (constant), lines 6150-6150, exports `ARBITER_DEFAULT_MAX_TOKENS`
+- order 534: `ARBITER_DEFAULT_TEMPERATURE` (constant), lines 6151-6151, exports `ARBITER_DEFAULT_TEMPERATURE`
+- order 535: `LIVE_INPUT_DELAY_WRITE_ROUNDS` (constant), lines 6152-6152, exports `LIVE_INPUT_DELAY_WRITE_ROUNDS`
+- order 536: `LIVE_INPUT_DELAY_TOOL_ROUNDS` (constant), lines 6153-6153, exports `LIVE_INPUT_DELAY_TOOL_ROUNDS`
+- order 537: `LIVE_INPUT_DELAY_NORMAL_ROUNDS` (constant), lines 6154-6154, exports `LIVE_INPUT_DELAY_NORMAL_ROUNDS`
+- order 538: `LIVE_INPUT_MAX_INJECTIONS` (constant), lines 6155-6155, exports `LIVE_INPUT_MAX_INJECTIONS`
+- order 539: `LIVE_INPUT_REINJECT_INTERVAL` (constant), lines 6156-6156, exports `LIVE_INPUT_REINJECT_INTERVAL`
+- order 540: `LIVE_INPUT_WEIGHT_BASE_DELAYED` (constant), lines 6157-6157, exports `LIVE_INPUT_WEIGHT_BASE_DELAYED`
+- order 541: `LIVE_INPUT_WEIGHT_BASE_NORMAL` (constant), lines 6158-6158, exports `LIVE_INPUT_WEIGHT_BASE_NORMAL`
+- order 542: `LIVE_INPUT_WEIGHT_STEP_DELAYED` (constant), lines 6159-6159, exports `LIVE_INPUT_WEIGHT_STEP_DELAYED`
+- order 543: `LIVE_INPUT_WEIGHT_STEP_NORMAL` (constant), lines 6160-6160, exports `LIVE_INPUT_WEIGHT_STEP_NORMAL`
+- order 545: `BENIGN_SOCKET_DEBUG_LOG_ENABLED` (constant), lines 6167-6173, exports `BENIGN_SOCKET_DEBUG_LOG_ENABLED`
+- order 546: `BENIGN_SOCKET_LOG_INTERVAL_SECONDS` (constant), lines 6174-6174, exports `BENIGN_SOCKET_LOG_INTERVAL_SECONDS`
+- order 547: `FINAL_SUMMARY_MIN_CHARS` (constant), lines 6175-6175, exports `FINAL_SUMMARY_MIN_CHARS`
+- order 548: `FINAL_SUMMARY_STRICT_MIN_CHARS` (constant), lines 6176-6176, exports `FINAL_SUMMARY_STRICT_MIN_CHARS`
+- order 549: `RUNTIME_CONTROL_HINT_PREFIXES` (constant), lines 6177-6199, exports `RUNTIME_CONTROL_HINT_PREFIXES`
+- order 550: `UI_HIDDEN_RUNTIME_CONTROL_PREFIXES` (constant), lines 6200-6229, exports `UI_HIDDEN_RUNTIME_CONTROL_PREFIXES`
+- order 551: `UI_PROJECTED_RUNTIME_CONTROL_TAGS` (constant), lines 6230-6253, exports `UI_PROJECTED_RUNTIME_CONTROL_TAGS`
+- order 552: `UI_LEGACY_PROJECTED_RUNTIME_CONTROL_TAGS` (constant), lines 6254-6258, exports `UI_LEGACY_PROJECTED_RUNTIME_CONTROL_TAGS`
+- order 553: `RETRY_RUNTIME_HINT_PREFIXES` (constant), lines 6259-6273, exports `RETRY_RUNTIME_HINT_PREFIXES`
+- order 554: `EXECUTION_MODE_SINGLE` (constant), lines 6274-6274, exports `EXECUTION_MODE_SINGLE`
+- order 555: `EXECUTION_MODE_SEQUENTIAL` (constant), lines 6275-6275, exports `EXECUTION_MODE_SEQUENTIAL`
+- order 556: `EXECUTION_MODE_SYNC` (constant), lines 6276-6276, exports `EXECUTION_MODE_SYNC`
+- order 557: `EXECUTION_MODE_CHOICES` (constant), lines 6277-6281, exports `EXECUTION_MODE_CHOICES`
+- order 558: `AGENT_ROLES` (constant), lines 6282-6282, exports `AGENT_ROLES`
+- order 559: `AGENT_BUBBLE_ROLES` (constant), lines 6283-6283, exports `AGENT_BUBBLE_ROLES`
+- order 560: `AGENT_ROLE_LABELS` (constant), lines 6284-6290, exports `AGENT_ROLE_LABELS`
+- order 561: `AGENT_ROLE_BUBBLE_COLORS` (constant), lines 6291-6297, exports `AGENT_ROLE_BUBBLE_COLORS`
+- order 562: `BLACKBOARD_STATUSES` (constant), lines 6298-6308, exports `BLACKBOARD_STATUSES`
+- order 563: `TASK_COMPLEXITY_LEVELS` (constant), lines 6309-6309, exports `TASK_COMPLEXITY_LEVELS`
+- order 564: `TASK_COMPLEXITY_RANKS` (constant), lines 6310-6315, exports `TASK_COMPLEXITY_RANKS`
+- order 565: `TASK_PROFILE_TYPES` (constant), lines 6316-6322, exports `TASK_PROFILE_TYPES`
+- order 566: `TASK_LEVEL_CHOICES` (constant), lines 6323-6323, exports `TASK_LEVEL_CHOICES`
+- order 567: `TASK_SCALE_PREFERENCES` (constant), lines 6324-6324, exports `TASK_SCALE_PREFERENCES`
+- order 568: `SEMANTIC_CONFIDENCE_CHOICES` (constant), lines 6325-6325, exports `SEMANTIC_CONFIDENCE_CHOICES`
+- order 569: `L2_TODO_POLICY_CHOICES` (constant), lines 6326-6330, exports `L2_TODO_POLICY_CHOICES`
+- order 570: `DEFAULT_L2_TODO_POLICY` (constant), lines 6331-6331, exports `DEFAULT_L2_TODO_POLICY`
+- order 571: `TASK_LEVEL_POLICIES` (constant), lines 6332-6385, exports `TASK_LEVEL_POLICIES`
+- order 572: `MANAGER_ROUTE_TARGETS` (constant), lines 6386-6386, exports `MANAGER_ROUTE_TARGETS`
+- order 573: `BLACKBOARD_MAX_LOG_ENTRIES` (constant), lines 6387-6387, exports `BLACKBOARD_MAX_LOG_ENTRIES`
+- order 574: `BLACKBOARD_MAX_TEXT` (constant), lines 6388-6388, exports `BLACKBOARD_MAX_TEXT`
+- order 575: `BLACKBOARD_MEMORY_SHORT_MAX` (constant), lines 6389-6389, exports `BLACKBOARD_MEMORY_SHORT_MAX`
+- order 576: `BLACKBOARD_MEMORY_MID_MAX_STEPS` (constant), lines 6390-6390, exports `BLACKBOARD_MEMORY_MID_MAX_STEPS`
+- order 577: `BLACKBOARD_MEMORY_MID_ITEMS_PER_STEP` (constant), lines 6391-6391, exports `BLACKBOARD_MEMORY_MID_ITEMS_PER_STEP`
+- order 578: `BLACKBOARD_MEMORY_LONG_MAX` (constant), lines 6392-6392, exports `BLACKBOARD_MEMORY_LONG_MAX`
+- order 579: `BLACKBOARD_MEMORY_INDEX_MAX` (constant), lines 6393-6393, exports `BLACKBOARD_MEMORY_INDEX_MAX`
+- order 580: `SKILL_REFRESH_MIN_INTERVAL_SECONDS` (constant), lines 6394-6394, exports `SKILL_REFRESH_MIN_INTERVAL_SECONDS`
+- order 585: `SKILL_RECALL_CACHE_TTL_SECONDS` (constant), lines 6405-6405, exports `SKILL_RECALL_CACHE_TTL_SECONDS`
+- order 586: `SKILL_RECALL_CACHE_MAX_ENTRIES` (constant), lines 6406-6406, exports `SKILL_RECALL_CACHE_MAX_ENTRIES`
+- order 587: `SKILL_RECALL_GENERIC_TOKENS` (constant), lines 6407-6413, exports `SKILL_RECALL_GENERIC_TOKENS`
+- order 589: `SKILL_CATALOG_FULL_REFRESH_SECONDS` (constant), lines 6435-6438, exports `SKILL_CATALOG_FULL_REFRESH_SECONDS`
+- order 590: `SKILL_PROMPT_MAX_ITEMS` (constant), lines 6439-6439, exports `SKILL_PROMPT_MAX_ITEMS`
+- order 591: `SKILL_PROMPT_MAX_CHARS` (constant), lines 6440-6440, exports `SKILL_PROMPT_MAX_CHARS`
+- order 592: `SKILL_RUNTIME_CACHE_MAX_ENTRIES` (constant), lines 6441-6441, exports `SKILL_RUNTIME_CACHE_MAX_ENTRIES`
+- order 593: `SKILL_RUNTIME_CACHE_MAX_BYTES` (constant), lines 6442-6442, exports `SKILL_RUNTIME_CACHE_MAX_BYTES`
+- order 594: `SKILL_AUTOLOAD_SCORE_THRESHOLD` (constant), lines 6443-6446, exports `SKILL_AUTOLOAD_SCORE_THRESHOLD`
+- order 595: `SKILL_AUTOLOAD_CONFIDENCE_THRESHOLD` (constant), lines 6447-6447, exports `SKILL_AUTOLOAD_CONFIDENCE_THRESHOLD`
+- order 596: `SKILL_RUNTIME_EVALUATION_TTL_SECONDS` (constant), lines 6448-6448, exports `SKILL_RUNTIME_EVALUATION_TTL_SECONDS`
+- order 597: `SKILL_RUNTIME_EVALUATION_TIMEOUT_SECONDS` (constant), lines 6449-6449, exports `SKILL_RUNTIME_EVALUATION_TIMEOUT_SECONDS`
+- order 598: `ACCEPTANCE_VERIFY_TIMEOUT_SECONDS` (constant), lines 6450-6455, exports `ACCEPTANCE_VERIFY_TIMEOUT_SECONDS`
+- order 599: `SKILL_RUNTIME_UNLOAD_CONFIDENCE_THRESHOLD` (constant), lines 6456-6456, exports `SKILL_RUNTIME_UNLOAD_CONFIDENCE_THRESHOLD`
+- order 600: `SKILL_RUNTIME_KEY_TOOL_INTERVAL` (constant), lines 6457-6457, exports `SKILL_RUNTIME_KEY_TOOL_INTERVAL`
+- order 601: `SKILL_RUNTIME_EVENTS_MAX` (constant), lines 6458-6458, exports `SKILL_RUNTIME_EVENTS_MAX`
+- order 602: `SKILL_METADATA_CAPSULE_MAX_CHARS` (constant), lines 6459-6459, exports `SKILL_METADATA_CAPSULE_MAX_CHARS`
+- order 603: `SKILL_DEPENDENCY_MAX_DEPTH` (constant), lines 6460-6460, exports `SKILL_DEPENDENCY_MAX_DEPTH`
+- order 604: `AUTO_SKILLS_ROOT_CANDIDATES` (constant), lines 6461-6461, exports `AUTO_SKILLS_ROOT_CANDIDATES`
+- order 605: `SKILL_DEFAULT_ATTACHMENT_GLOBS` (constant), lines 6462-6492, exports `SKILL_DEFAULT_ATTACHMENT_GLOBS`
+- order 606: `SKILL_INLINE_ATTACHMENT_MAX_FILES` (constant), lines 6493-6493, exports `SKILL_INLINE_ATTACHMENT_MAX_FILES`
+- order 607: `SKILL_INLINE_ATTACHMENT_MAX_CHARS` (constant), lines 6494-6494, exports `SKILL_INLINE_ATTACHMENT_MAX_CHARS`
+- order 608: `SKILL_RESOURCE_MANIFEST_MAX_ITEMS` (constant), lines 6495-6495, exports `SKILL_RESOURCE_MANIFEST_MAX_ITEMS`
+- order 609: `SKILL_BODY_COMPACT_THRESHOLD_CHARS` (constant), lines 6496-6496, exports `SKILL_BODY_COMPACT_THRESHOLD_CHARS`
+- order 610: `SKILL_BODY_PREVIEW_CHARS` (constant), lines 6497-6497, exports `SKILL_BODY_PREVIEW_CHARS`
+- order 611: `SKILLS_VIRTUAL_PREFIX` (constant), lines 6498-6498, exports `SKILLS_VIRTUAL_PREFIX`
+- order 612: `SKILLS_EXTERNAL_MOUNT` (constant), lines 6499-6499, exports `SKILLS_EXTERNAL_MOUNT`
+- order 613: `PLAN_MODE_ENABLED_LEVELS` (constant), lines 6500-6500, exports `PLAN_MODE_ENABLED_LEVELS`
+- order 614: `PLAN_MODE_FORCED_LEVELS` (constant), lines 6501-6501, exports `PLAN_MODE_FORCED_LEVELS`
+- order 615: `PLAN_MODE_USER_CHOICES` (constant), lines 6502-6502, exports `PLAN_MODE_USER_CHOICES`
+- order 616: `TASK_PHASES` (constant), lines 6503-6504, exports `TASK_PHASES`
+- order 617: `TASK_PHASE_ROUTING` (constant), lines 6505-6512, exports `TASK_PHASE_ROUTING`
+- order 618: `COMPLEXITY_KEYWORDS` (constant), lines 6513-6519, exports `COMPLEXITY_KEYWORDS`
+- order 619: `USER_COMPLEXITY_SIMPLE_TOKENS` (constant), lines 6520-6524, exports `USER_COMPLEXITY_SIMPLE_TOKENS`
+- order 620: `USER_COMPLEXITY_MODERATE_TOKENS` (constant), lines 6525-6529, exports `USER_COMPLEXITY_MODERATE_TOKENS`
+- order 621: `USER_COMPLEXITY_COMPLEX_TOKENS` (constant), lines 6530-6534, exports `USER_COMPLEXITY_COMPLEX_TOKENS`
+- order 622: `USER_COMPLEXITY_EXPERT_TOKENS` (constant), lines 6535-6539, exports `USER_COMPLEXITY_EXPERT_TOKENS`
+- order 623: `PLAN_MODE_EXPLORER_MAX_ROUNDS` (constant), lines 6540-6543, exports `PLAN_MODE_EXPLORER_MAX_ROUNDS`
+- order 624: `PLAN_MODE_EXPLORER_PRODUCTIVE_ROUNDS` (constant), lines 6544-6544, exports `PLAN_MODE_EXPLORER_PRODUCTIVE_ROUNDS`
+- order 625: `PLAN_MODE_EXPLORER_STALE_ROUNDS` (constant), lines 6545-6545, exports `PLAN_MODE_EXPLORER_STALE_ROUNDS`
+- order 626: `PLAN_MODE_SYNTHESIS_MAX_ATTEMPTS` (constant), lines 6546-6546, exports `PLAN_MODE_SYNTHESIS_MAX_ATTEMPTS`
+- order 627: `REVIEWER_DEBUG_MODE_MAX_ROUNDS` (constant), lines 6547-6548, exports `REVIEWER_DEBUG_MODE_MAX_ROUNDS`
+- order 628: `REVIEWER_DEBUG_TOOL_ALLOWLIST` (constant), lines 6549-6554, exports `REVIEWER_DEBUG_TOOL_ALLOWLIST`
+- order 629: `EXPLORER_STALL_THRESHOLD` (constant), lines 6555-6555, exports `EXPLORER_STALL_THRESHOLD`
+- order 630: `DEVELOPER_EDIT_STALL_THRESHOLD` (constant), lines 6556-6556, exports `DEVELOPER_EDIT_STALL_THRESHOLD`
+- order 631: `ACCEPTANCE_GATE_STALL_THRESHOLD` (constant), lines 6557-6560, exports `ACCEPTANCE_GATE_STALL_THRESHOLD`
+- order 632: `ACCEPTANCE_GATE_HARD_CEILING` (constant), lines 6561-6564, exports `ACCEPTANCE_GATE_HARD_CEILING`
+- order 633: `ACCEPTANCE_GATE_TOTAL_ROUND_CEILING` (constant), lines 6565-6565, exports `ACCEPTANCE_GATE_TOTAL_ROUND_CEILING`
+- order 634: `PLAN_MODE_MANAGER_SYNTHESIS_MAX_TOKENS` (constant), lines 6566-6566, exports `PLAN_MODE_MANAGER_SYNTHESIS_MAX_TOKENS`
+- order 635: `PLAN_MODE_MAX_OPTIONS` (constant), lines 6567-6567, exports `PLAN_MODE_MAX_OPTIONS`
+- order 636: `PLAN_FILE_RELATIVE_PATH` (constant), lines 6568-6568, exports `PLAN_FILE_RELATIVE_PATH`
+- order 637: `PLAN_BUBBLE_MAX_CHARS` (constant), lines 6569-6569, exports `PLAN_BUBBLE_MAX_CHARS`
+- order 638: `PLAN_NOTICE_BODY_MAX_CHARS` (constant), lines 6570-6570, exports `PLAN_NOTICE_BODY_MAX_CHARS`
+- order 639: `PLAN_MESSAGE_EVENT_MAX_CHARS` (constant), lines 6571-6571, exports `PLAN_MESSAGE_EVENT_MAX_CHARS`
+- order 640: `PLAN_STEP_FULL_CONTENT_MAX_CHARS` (constant), lines 6572-6572, exports `PLAN_STEP_FULL_CONTENT_MAX_CHARS`
+- order 641: `PLAN_MODE_RESEARCH_TOOL_ALLOWLIST` (constant), lines 6573-6580, exports `PLAN_MODE_RESEARCH_TOOL_ALLOWLIST`
+- order 642: `FAILURE_LEDGER_MAX_FIXES` (constant), lines 6581-6581, exports `FAILURE_LEDGER_MAX_FIXES`
+- order 643: `FAILURE_LEDGER_MAX_COMPILE_ERRORS` (constant), lines 6582-6582, exports `FAILURE_LEDGER_MAX_COMPILE_ERRORS`
+- order 644: `FAILURE_LEDGER_MAX_DELEGATIONS` (constant), lines 6583-6583, exports `FAILURE_LEDGER_MAX_DELEGATIONS`
+- order 645: `FAILURE_LEDGER_MAX_STALLS` (constant), lines 6584-6584, exports `FAILURE_LEDGER_MAX_STALLS`
+- order 646: `FAILURE_LEDGER_MAX_TOOL_FPS` (constant), lines 6585-6585, exports `FAILURE_LEDGER_MAX_TOOL_FPS`
+- order 647: `FAILURE_LEDGER_MAX_ERRORS` (constant), lines 6586-6586, exports `FAILURE_LEDGER_MAX_ERRORS`
+- order 648: `ERROR_CATEGORY_DEFS` (constant), lines 6587-6626, exports `ERROR_CATEGORY_DEFS`
+- order 649: `CHECKPOINT_MAX_COUNT` (constant), lines 6627-6627, exports `CHECKPOINT_MAX_COUNT`
+- order 650: `CHECKPOINT_INTERVAL_ROUNDS` (constant), lines 6628-6628, exports `CHECKPOINT_INTERVAL_ROUNDS`
+- order 651: `PERSISTED_ROUTES_MAX` (constant), lines 6629-6629, exports `PERSISTED_ROUTES_MAX`
+- order 652: `HTML_FRONTEND_REQUEST_KEYWORDS` (constant), lines 6630-6669, exports `HTML_FRONTEND_REQUEST_KEYWORDS`
+- order 653: `DEEP_RESEARCH_REQUEST_KEYWORDS` (constant), lines 6670-6692, exports `DEEP_RESEARCH_REQUEST_KEYWORDS`
+- order 654: `DEEP_RESEARCH_RETRIEVAL_KEYWORDS` (constant), lines 6693-6712, exports `DEEP_RESEARCH_RETRIEVAL_KEYWORDS`
+- order 655: `DEEP_RESEARCH_TEXT_ONLY_HINT_KEYWORDS` (constant), lines 6713-6730, exports `DEEP_RESEARCH_TEXT_ONLY_HINT_KEYWORDS`
+- order 656: `DANGEROUS_PATTERNS` (constant), lines 6731-6732, exports `DANGEROUS_PATTERNS`
+- order 657: `VALID_MSG_TYPES` (constant), lines 6733-6739, exports `VALID_MSG_TYPES`
+- order 658: `SUPPORTED_UI_LANGUAGES` (constant), lines 6740-6746, exports `SUPPORTED_UI_LANGUAGES`
+- order 659: `UI_LANGUAGE_LABELS` (constant), lines 6747-6747, exports `UI_LANGUAGE_LABELS`
+- order 660: `DEFAULT_UI_LANGUAGE` (constant), lines 6748-6750, exports `DEFAULT_UI_LANGUAGE`
+- order 661: `LEGACY_DEFAULT_UI_LANGUAGE` (constant), lines 6751-6751, exports `LEGACY_DEFAULT_UI_LANGUAGE`
+- order 662: `UI_LANGUAGE_AUTO` (constant), lines 6752-6752, exports `UI_LANGUAGE_AUTO`
+- order 663: `SYSTEM_LANGUAGE_FILENAME` (constant), lines 6753-6753, exports `SYSTEM_LANGUAGE_FILENAME`
+- order 664: `PUBLIC_TOOL_PROGRESS_SUMMARY_ENABLED` (constant), lines 6754-6756, exports `PUBLIC_TOOL_PROGRESS_SUMMARY_ENABLED`
+- order 665: `AGENT_LANGUAGE_PREFERENCES` (constant), lines 6757-6798, exports `AGENT_LANGUAGE_PREFERENCES`
+- order 666: `UI_STYLE_CHOICES` (constant), lines 6799-6799, exports `UI_STYLE_CHOICES`
+- order 667: `UI_STYLE_LABELS` (constant), lines 6800-6800, exports `UI_STYLE_LABELS`
+- order 668: `DEFAULT_UI_STYLE` (constant), lines 6801-6801, exports `DEFAULT_UI_STYLE`
+- order 669: `DEFAULT_WEB_UI_DIR` (constant), lines 6802-6802, exports `DEFAULT_WEB_UI_DIR`
+- order 670: `DEFAULT_WEB_UI_CONFIG` (constant), lines 6803-6803, exports `DEFAULT_WEB_UI_CONFIG`
+- order 671: `WEB_UI_REQUIRED_FILES` (constant), lines 6804-6811, exports `WEB_UI_REQUIRED_FILES`
+- order 672: `WEB_UI_IDE_FILES` (constant), lines 6812-6814, exports `WEB_UI_IDE_FILES`
+- order 673: `WEB_UI_OPTIONAL_FILES` (constant), lines 6815-6815, exports `WEB_UI_OPTIONAL_FILES`
+- order 674: `WEB_UI_SHELL_VERSION` (constant), lines 6816-6816, exports `WEB_UI_SHELL_VERSION`
+- order 675: `WEB_UI_EXPORT_FORMAT_VERSION` (constant), lines 6817-6817, exports `WEB_UI_EXPORT_FORMAT_VERSION`
+- order 676: `WEB_UI_EXPORT_MANIFEST` (constant), lines 6818-6818, exports `WEB_UI_EXPORT_MANIFEST`
+- order 677: `WEB_UI_EXPORT_BACKUP_DIR` (constant), lines 6819-6819, exports `WEB_UI_EXPORT_BACKUP_DIR`
+- order 678: `WEB_UI_APPLICATION_CONTRACT_VERSION` (constant), lines 6820-6820, exports `WEB_UI_APPLICATION_CONTRACT_VERSION`
+- order 679: `WEB_UI_APPLICATION_FEATURE_MARKERS` (constant), lines 6821-6840, exports `WEB_UI_APPLICATION_FEATURE_MARKERS`
+- order 680: `IMAGE_EXTS` (constant), lines 6841-6855, exports `IMAGE_EXTS`
+- order 681: `IMAGE_FORMATS_NEED_CONVERSION` (constant), lines 6856-6856, exports `IMAGE_FORMATS_NEED_CONVERSION`
+- order 682: `IMAGE_SAFE_FORMATS` (constant), lines 6857-6857, exports `IMAGE_SAFE_FORMATS`
+- order 683: `AUDIO_EXTS` (constant), lines 6858-6868, exports `AUDIO_EXTS`
+- order 684: `VIDEO_EXTS` (constant), lines 6869-6879, exports `VIDEO_EXTS`
+- order 685: `CODE_PREVIEW_STAGE_MAX_BYTES` (constant), lines 6880-6880, exports `CODE_PREVIEW_STAGE_MAX_BYTES`
+- order 686: `CODE_PREVIEW_STAGE_MAX_ROWS` (constant), lines 6881-6881, exports `CODE_PREVIEW_STAGE_MAX_ROWS`
+- order 687: `CODE_PREVIEW_STAGE_MAX_PER_FILE` (constant), lines 6882-6882, exports `CODE_PREVIEW_STAGE_MAX_PER_FILE`
+- order 688: `CODE_PREVIEW_STAGE_MAX_TOTAL` (constant), lines 6883-6883, exports `CODE_PREVIEW_STAGE_MAX_TOTAL`
+- order 689: `CODE_PREVIEW_DIFF_CONTEXT_LINES` (constant), lines 6884-6884, exports `CODE_PREVIEW_DIFF_CONTEXT_LINES`
+- order 690: `CODE_PREVIEW_DIFF_MERGE_GAP` (constant), lines 6885-6885, exports `CODE_PREVIEW_DIFF_MERGE_GAP`
+- order 691: `PREVIEW_DOWNLOAD_MAX_FILES` (constant), lines 6886-6886, exports `PREVIEW_DOWNLOAD_MAX_FILES`
+- order 692: `PREVIEW_DOWNLOAD_MAX_BYTES` (constant), lines 6887-6887, exports `PREVIEW_DOWNLOAD_MAX_BYTES`
+- order 693: `FILES_TREE_DEFAULT_MAX_NODES` (constant), lines 6888-6888, exports `FILES_TREE_DEFAULT_MAX_NODES`
+- order 694: `FILES_TREE_DEFAULT_MAX_DEPTH` (constant), lines 6889-6889, exports `FILES_TREE_DEFAULT_MAX_DEPTH`
+- order 695: `FILES_TREE_SKIP_DIRS` (constant), lines 6890-6898, exports `FILES_TREE_SKIP_DIRS`
+- order 696: `FILES_TREE_SKIP_REL_DIRS` (constant), lines 6899-6901, exports `FILES_TREE_SKIP_REL_DIRS`
+- order 697: `IDE_FILE_MAX_BYTES` (constant), lines 6902-6902, exports `IDE_FILE_MAX_BYTES`
+- order 698: `IDE_UPLOAD_MAX_BYTES` (constant), lines 6903-6903, exports `IDE_UPLOAD_MAX_BYTES`
+- order 699: `IDE_UPLOAD_TOTAL_MAX_BYTES` (constant), lines 6904-6904, exports `IDE_UPLOAD_TOTAL_MAX_BYTES`
+- order 700: `IDE_UPLOAD_MAX_ITEMS` (constant), lines 6905-6905, exports `IDE_UPLOAD_MAX_ITEMS`
+- order 701: `IDE_UPLOAD_CHUNK_MAX_BYTES` (constant), lines 6906-6906, exports `IDE_UPLOAD_CHUNK_MAX_BYTES`
+- order 702: `IDE_UPLOAD_STREAM_MAX_BYTES` (constant), lines 6907-6907, exports `IDE_UPLOAD_STREAM_MAX_BYTES`
+- order 703: `IDE_TEXT_PREVIEW_MAX_BYTES` (constant), lines 6908-6908, exports `IDE_TEXT_PREVIEW_MAX_BYTES`
+- order 704: `IDE_MARKDOWN_PREVIEW_MAX_LINES` (constant), lines 6909-6909, exports `IDE_MARKDOWN_PREVIEW_MAX_LINES`
+- order 705: `IDE_IMAGE_PREVIEW_MAX_EDGE` (constant), lines 6910-6910, exports `IDE_IMAGE_PREVIEW_MAX_EDGE`
+- order 706: `IDE_IMAGE_PREVIEW_MAX_PIXELS` (constant), lines 6911-6911, exports `IDE_IMAGE_PREVIEW_MAX_PIXELS`
+- order 707: `IDE_IMAGE_PREVIEW_SOURCE_MAX_PIXELS` (constant), lines 6912-6912, exports `IDE_IMAGE_PREVIEW_SOURCE_MAX_PIXELS`
+- order 708: `IDE_VECTOR_PREVIEW_MAX_BYTES` (constant), lines 6913-6913, exports `IDE_VECTOR_PREVIEW_MAX_BYTES`
+- order 709: `IDE_TABLE_PREVIEW_SOURCE_MAX_BYTES` (constant), lines 6914-6914, exports `IDE_TABLE_PREVIEW_SOURCE_MAX_BYTES`
+- order 710: `IDE_TABLE_PREVIEW_CELL_MAX_CHARS` (constant), lines 6915-6915, exports `IDE_TABLE_PREVIEW_CELL_MAX_CHARS`
+- order 711: `IDE_TABLE_PREVIEW_TOTAL_CHARS` (constant), lines 6916-6916, exports `IDE_TABLE_PREVIEW_TOTAL_CHARS`
+- order 712: `IDE_OFFICE_PREVIEW_MAX_ENTRIES` (constant), lines 6917-6917, exports `IDE_OFFICE_PREVIEW_MAX_ENTRIES`
+- order 713: `IDE_OFFICE_PREVIEW_MAX_EXPANDED_BYTES` (constant), lines 6918-6918, exports `IDE_OFFICE_PREVIEW_MAX_EXPANDED_BYTES`
+- order 714: `IDE_OFFICE_PREVIEW_MAX_ENTRY_BYTES` (constant), lines 6919-6919, exports `IDE_OFFICE_PREVIEW_MAX_ENTRY_BYTES`
+- order 715: `IDE_COMMAND_TIMEOUT_DEFAULT` (constant), lines 6920-6920, exports `IDE_COMMAND_TIMEOUT_DEFAULT`
+- order 716: `IDE_TREE_DEFAULT_MAX_NODES` (constant), lines 6921-6921, exports `IDE_TREE_DEFAULT_MAX_NODES`
+- order 717: `IDE_TREE_MAX_NODES` (constant), lines 6922-6922, exports `IDE_TREE_MAX_NODES`
+- order 718: `IDE_SEARCH_MAX_RESULTS` (constant), lines 6923-6923, exports `IDE_SEARCH_MAX_RESULTS`
+- order 719: `IDE_SEARCH_MAX_FILE_BYTES` (constant), lines 6924-6924, exports `IDE_SEARCH_MAX_FILE_BYTES`
+- order 720: `IDE_TERMINAL_SCROLLBACK_BYTES` (constant), lines 6925-6925, exports `IDE_TERMINAL_SCROLLBACK_BYTES`
+- order 721: `IDE_TERMINAL_IDLE_SECONDS` (constant), lines 6926-6926, exports `IDE_TERMINAL_IDLE_SECONDS`
+- order 722: `IDE_DEBUG_ADAPTER_START_ATTEMPTS` (constant), lines 6927-6927, exports `IDE_DEBUG_ADAPTER_START_ATTEMPTS`
+- order 723: `IDE_DEBUG_ADAPTER_START_TIMEOUT_SECONDS` (constant), lines 6928-6928, exports `IDE_DEBUG_ADAPTER_START_TIMEOUT_SECONDS`
+- order 724: `IDE_VSIX_MAX_BYTES` (constant), lines 6929-6929, exports `IDE_VSIX_MAX_BYTES`
+- order 725: `IDE_VSIX_MAX_EXPANDED_BYTES` (constant), lines 6930-6930, exports `IDE_VSIX_MAX_EXPANDED_BYTES`
+- order 726: `IDE_VSIX_MAX_FILES` (constant), lines 6931-6931, exports `IDE_VSIX_MAX_FILES`
+- order 727: `IDE_VSIX_MAX_FILE_BYTES` (constant), lines 6932-6932, exports `IDE_VSIX_MAX_FILE_BYTES`
+- order 728: `IDE_TREE_SKIP_DIRS` (constant), lines 6933-6941, exports `IDE_TREE_SKIP_DIRS`
+- order 729: `RENDER_FRAME_MAX_B64_CHARS` (constant), lines 6942-6942, exports `RENDER_FRAME_MAX_B64_CHARS`
+- order 730: `RENDER_FRAME_MAX_POINTS` (constant), lines 6943-6943, exports `RENDER_FRAME_MAX_POINTS`
+- order 731: `RENDER_FRAME_MAX_LINES` (constant), lines 6944-6944, exports `RENDER_FRAME_MAX_LINES`
+- order 732: `RENDER_FRAME_MAX_LINE_POINTS` (constant), lines 6945-6945, exports `RENDER_FRAME_MAX_LINE_POINTS`
+- order 733: `RENDER_FRAME_ACTIVITY_INTERVAL_SECONDS` (constant), lines 6946-6946, exports `RENDER_FRAME_ACTIVITY_INTERVAL_SECONDS`
+- order 734: `RAW_TOOLCALL_TEXT_FILTER_THRESHOLD` (constant), lines 6947-6947, exports `RAW_TOOLCALL_TEXT_FILTER_THRESHOLD`
+- order 735: `ASSISTANT_TEXT_PERSIST_MAX_CHARS` (constant), lines 6948-6948, exports `ASSISTANT_TEXT_PERSIST_MAX_CHARS`
+- order 736: `ASSISTANT_MESSAGE_EVENT_MAX_CHARS` (constant), lines 6949-6949, exports `ASSISTANT_MESSAGE_EVENT_MAX_CHARS`
+- order 737: `CODE_PREVIEW_EXTS` (constant), lines 6950-7077, exports `CODE_PREVIEW_EXTS`
+- order 738: `CODE_PREVIEW_FILENAMES` (constant), lines 7078-7129, exports `CODE_PREVIEW_FILENAMES`
+- order 739: `MEDIA_CAPABILITY_KEYS` (constant), lines 7130-7137, exports `MEDIA_CAPABILITY_KEYS`
+- order 743: `OFFLINE_JS_LIB_CATALOG` (constant), lines 7190-7516, exports `OFFLINE_JS_LIB_CATALOG`
+- order 744: `OFFLINE_JS_ASSET_LOCK` (constant), lines 7517-7517, exports `OFFLINE_JS_ASSET_LOCK`
+- order 745: `OFFLINE_JS_LIB_INDEX_FILE` (constant), lines 7518-7518, exports `OFFLINE_JS_LIB_INDEX_FILE`
+- order 746: `OFFLINE_JS_LIB_README_FILE` (constant), lines 7519-7519, exports `OFFLINE_JS_LIB_README_FILE`
+- order 764: `BACKEND_I18N` (constant), lines 7839-7910, exports `BACKEND_I18N`
+- order 765: `_call_backend_i18n_en_update_7912` (expression), lines 7911-8012, exports —
+- order 766: `_call_backend_i18n_zh_cn_update_8013` (expression), lines 8013-8113, exports —
+- order 767: `_call_backend_i18n_zh_tw_update_8114` (expression), lines 8114-8214, exports —
+- order 768: `_call_backend_i18n_ja_update_8215` (expression), lines 8215-8315, exports —
+- order 1028: `MODEL_RUNTIME_SETTING_KEYS` (constant), lines 15590-15595, exports `MODEL_RUNTIME_SETTING_KEYS`
+- order 1049: `LIQUID_KERNEL_STARTUP_POLICIES` (constant), lines 17299-17301, exports `LIQUID_KERNEL_STARTUP_POLICIES`
+- order 1050: `LIQUID_KERNEL_BOOTSTRAP_STATE_FILENAME` (constant), lines 17302-17302, exports `LIQUID_KERNEL_BOOTSTRAP_STATE_FILENAME`
+- order 1082: `TABULAR_PREVIEW_EXTS` (constant), lines 19270-19272, exports `TABULAR_PREVIEW_EXTS`
+- order 1083: `EXCEL_PREVIEW_EXTS` (constant), lines 19273-19273, exports `EXCEL_PREVIEW_EXTS`
+- order 1084: `PRESENTATION_PREVIEW_EXTS` (constant), lines 19274-19274, exports `PRESENTATION_PREVIEW_EXTS`
+- order 1085: `DOCUMENT_PREVIEW_EXTS` (constant), lines 19275-19275, exports `DOCUMENT_PREVIEW_EXTS`
+- order 1166: `SESSION_LLM_PRIORITY_RANKS` (constant), lines 28796-28800, exports `SESSION_LLM_PRIORITY_RANKS`
+- order 1172: `TODO_REVISION_FALLBACK_MAX_ROWS` (constant), lines 28810-28812, exports `TODO_REVISION_FALLBACK_MAX_ROWS`
+- order 1187: `BASH_OPERATION_CODES` (constant), lines 32194-32216, exports `BASH_OPERATION_CODES`
+- order 1188: `BASH_OBSERVATION_OPERATION_CODES` (constant), lines 32217-32228, exports `BASH_OBSERVATION_OPERATION_CODES`
+- order 1189: `BASH_OPERATION_ALIASES` (constant), lines 32229-32255, exports `BASH_OPERATION_ALIASES`
+- order 1341: `STUDIO_DEVICE_COOKIE` (constant), lines 128392-128409, exports `STUDIO_DEVICE_COOKIE`
+- order 1342: `STUDIO_SESSION_COOKIE` (constant), lines 128410-128410, exports `STUDIO_SESSION_COOKIE`
+- order 1343: `STUDIO_DEVICE_TTL` (constant), lines 128411-128411, exports `STUDIO_DEVICE_TTL`
+- order 1344: `STUDIO_SESSION_TTL` (constant), lines 128412-128412, exports `STUDIO_SESSION_TTL`
+- order 1345: `STUDIO_MAX_FILE_BYTES` (constant), lines 128413-128413, exports `STUDIO_MAX_FILE_BYTES`
+- order 1346: `STUDIO_MAX_PROJECT_BYTES` (constant), lines 128414-128414, exports `STUDIO_MAX_PROJECT_BYTES`
+- order 1347: `STUDIO_MAX_FILES` (constant), lines 128415-128415, exports `STUDIO_MAX_FILES`
+- order 1348: `STUDIO_MAX_JOB_SECONDS` (constant), lines 128416-128416, exports `STUDIO_MAX_JOB_SECONDS`
+- order 1354: `STUDIO_INDEX_HTML` (constant), lines 130315-130317, exports `STUDIO_INDEX_HTML`
+- order 1355: `STUDIO_INDEX_HTML` (constant), lines 130318-130318, exports `STUDIO_INDEX_HTML`
+- order 1356: `STUDIO_CSS` (constant), lines 130319-130319, exports `STUDIO_CSS`
+- order 1357: `STUDIO_JS` (constant), lines 130320-130320, exports `STUDIO_JS`
 
 ### `config/paths.py`
 
@@ -993,203 +994,203 @@ Code_Structure/
 - order 160: `WORKDIR` (constant), lines 5265-5266, exports `WORKDIR`
 - order 161: `CODES_ROOT` (constant), lines 5267-5267, exports `CODES_ROOT`
 - order 162: `LLM_CONFIG_PATH` (constant), lines 5268-5268, exports `LLM_CONFIG_PATH`
-- order 857: `detect_repo_root` (function), lines 9956-9970, exports `detect_repo_root`
-- order 858: `REPO_ROOT` (constant), lines 9971-9972, exports `REPO_ROOT`
+- order 858: `detect_repo_root` (function), lines 9965-9979, exports `detect_repo_root`
+- order 859: `REPO_ROOT` (constant), lines 9980-9981, exports `REPO_ROOT`
 
 ### `config/settings.py`
 
-- order 749: `normalize_ui_language` (function), lines 7597-7621, exports `normalize_ui_language`
-- order 750: `ui_language_from_locale_tag` (function), lines 7622-7649, exports `ui_language_from_locale_tag`
-- order 751: `_locale_tags_from_env` (function), lines 7650-7662, exports `_locale_tags_from_env`
-- order 752: `_locale_tags_from_files` (function), lines 7663-7678, exports `_locale_tags_from_files`
-- order 753: `_locale_tags_from_macos` (function), lines 7679-7689, exports `_locale_tags_from_macos`
-- order 754: `_locale_tags_from_windows` (function), lines 7690-7705, exports `_locale_tags_from_windows`
-- order 755: `_SYSTEM_UI_LANGUAGE_CACHE` (assignment), lines 7706-7708, exports `_SYSTEM_UI_LANGUAGE_CACHE`
-- order 756: `detect_system_ui_language` (function), lines 7709-7735, exports `detect_system_ui_language`
-- order 757: `normalize_ui_style` (function), lines 7736-7755, exports `normalize_ui_style`
-- order 758: `supported_ui_languages_payload` (function), lines 7756-7759, exports `supported_ui_languages_payload`
-- order 760: `agent_language_preference_payload` (function), lines 7772-7781, exports `agent_language_preference_payload`
-- order 761: `normalize_execution_mode` (function), lines 7782-7803, exports `normalize_execution_mode`
-- order 762: `model_language_instruction` (function), lines 7804-7834, exports `model_language_instruction`
-- order 768: `backend_i18n_text` (function), lines 8312-8324, exports `backend_i18n_text`
-- order 769: `backend_role_label` (function), lines 8325-8331, exports `backend_role_label`
-- order 770: `_detect_os_shell_instruction` (function), lines 8332-8373, exports `_detect_os_shell_instruction`
-- order 771: `resolve_web_ui_dir_path` (function), lines 8374-8382, exports `resolve_web_ui_dir_path`
-- order 772: `resolve_optional_file_path` (function), lines 8383-8392, exports `resolve_optional_file_path`
-- order 773: `resolve_skills_root_path` (function), lines 8393-8402, exports `resolve_skills_root_path`
-- order 774: `_count_skill_markdown_files` (function), lines 8403-8416, exports `_count_skill_markdown_files`
-- order 775: `select_preferred_skills_root` (function), lines 8417-8453, exports `select_preferred_skills_root`
-- order 776: `load_web_ui_config_file` (function), lines 8454-8470, exports `load_web_ui_config_file`
-- order 777: `extract_show_upload_list_setting` (function), lines 8471-8487, exports `extract_show_upload_list_setting`
-- order 778: `extract_ui_style_setting` (function), lines 8488-8504, exports `extract_ui_style_setting`
-- order 779: `extract_js_lib_download_setting` (function), lines 8505-8526, exports `extract_js_lib_download_setting`
-- order 780: `extract_daily_session_limit_setting` (function), lines 8527-8572, exports `extract_daily_session_limit_setting`
-- order 781: `extract_shell_command_timeout_setting` (function), lines 8573-8621, exports `extract_shell_command_timeout_setting`
-- order 782: `normalize_shell_timeout_mode` (function), lines 8622-8639, exports `normalize_shell_timeout_mode`
-- order 783: `extract_shell_timeout_mode_setting` (function), lines 8640-8652, exports `extract_shell_timeout_mode_setting`
-- order 784: `extract_shell_async_handoff_setting` (function), lines 8653-8680, exports `extract_shell_async_handoff_setting`
-- order 785: `extract_context_token_limit_setting` (function), lines 8681-8715, exports `extract_context_token_limit_setting`
-- order 786: `normalize_auto_task_level_ceiling` (function), lines 8716-8737, exports `normalize_auto_task_level_ceiling`
-- order 787: `normalize_l2_todo_policy` (function), lines 8738-8773, exports `normalize_l2_todo_policy`
-- order 788: `extract_l2_todo_policy_setting` (function), lines 8774-8816, exports `extract_l2_todo_policy_setting`
-- order 789: `extract_auto_task_level_ceiling_setting` (function), lines 8817-8846, exports `extract_auto_task_level_ceiling_setting`
-- order 790: `normalize_session_llm_concurrency` (function), lines 8847-8868, exports `normalize_session_llm_concurrency`
-- order 791: `extract_session_llm_concurrency_setting` (function), lines 8869-8890, exports `extract_session_llm_concurrency_setting`
-- order 792: `normalize_read_context_policy` (function), lines 8891-8911, exports `normalize_read_context_policy`
-- order 793: `normalize_tool_memory_policy` (function), lines 8912-8915, exports `normalize_tool_memory_policy`
-- order 794: `extract_read_context_policy_setting` (function), lines 8916-8939, exports `extract_read_context_policy_setting`
-- order 795: `extract_tool_memory_policy_setting` (function), lines 8940-8963, exports `extract_tool_memory_policy_setting`
-- order 797: `default_multimodal_capabilities` (function), lines 8970-8980, exports `default_multimodal_capabilities`
-- order 798: `_to_bool_like` (function), lines 8981-8993, exports `_to_bool_like`
-- order 799: `extract_web_search_enabled_setting` (function), lines 8994-9006, exports `extract_web_search_enabled_setting`
-- order 800: `_single_no_plan_todo_setting_sections` (function), lines 9007-9033, exports `_single_no_plan_todo_setting_sections`
-- order 801: `_single_no_plan_todo_setting_present` (function), lines 9034-9059, exports `_single_no_plan_todo_setting_present`
-- order 802: `extract_single_no_plan_todo_settings` (function), lines 9060-9106, exports `extract_single_no_plan_todo_settings`
-- order 803: `normalize_user_memory_mode` (function), lines 9107-9137, exports `normalize_user_memory_mode`
-- order 804: `user_memory_enabled_from_mode` (function), lines 9138-9141, exports `user_memory_enabled_from_mode`
-- order 805: `extract_user_memory_mode_setting` (function), lines 9142-9181, exports `extract_user_memory_mode_setting`
-- order 806: `set_web_search_enabled_on_runtime` (function), lines 9182-9197, exports `set_web_search_enabled_on_runtime`
-- order 807: `infer_model_multimodal_capabilities` (function), lines 9198-9244, exports `infer_model_multimodal_capabilities`
-- order 808: `parse_capability_overrides` (function), lines 9245-9284, exports `parse_capability_overrides`
-- order 809: `merge_multimodal_capabilities` (function), lines 9285-9294, exports `merge_multimodal_capabilities`
-- order 810: `resolve_configured_media_capabilities` (function), lines 9295-9312, exports `resolve_configured_media_capabilities`
-- order 811: `parse_media_endpoints` (function), lines 9313-9329, exports `parse_media_endpoints`
-- order 836: `extract_runtime_region_hint_setting` (function), lines 9642-9668, exports `extract_runtime_region_hint_setting`
-- order 837: `extract_runtime_timezone_hint_setting` (function), lines 9669-9686, exports `extract_runtime_timezone_hint_setting`
-- order 838: `runtime_environment_context_snapshot` (function), lines 9687-9736, exports `runtime_environment_context_snapshot`
-- order 839: `runtime_environment_context_block` (function), lines 9737-9766, exports `runtime_environment_context_block`
-- order 941: `extract_ollama_model_capabilities` (function), lines 13925-13947, exports `extract_ollama_model_capabilities`
-- order 970: `infer_user_complexity_value` (function), lines 14519-14536, exports `infer_user_complexity_value`
-- order 971: `normalize_task_complexity` (function), lines 14537-14566, exports `normalize_task_complexity`
-- order 972: `task_complexity_rank` (function), lines 14567-14569, exports `task_complexity_rank`
-- order 973: `task_complexity_at_least` (function), lines 14570-14572, exports `task_complexity_at_least`
-- order 974: `max_task_complexity` (function), lines 14573-14583, exports `max_task_complexity`
-- order 1028: `merge_probed_models_into_profile` (function), lines 15587-15632, exports `merge_probed_models_into_profile`
-- order 1029: `probe_and_merge_model_profiles` (function), lines 15633-15690, exports `probe_and_merge_model_profiles`
-- order 1030: `normalize_model_runtime_settings` (function), lines 15691-15716, exports `normalize_model_runtime_settings`
-- order 1031: `apply_model_runtime_settings` (function), lines 15717-15732, exports `apply_model_runtime_settings`
-- order 1032: `model_runtime_settings_for` (function), lines 15733-15743, exports `model_runtime_settings_for`
-- order 1033: `apply_model_option_runtime_fields` (function), lines 15744-15765, exports `apply_model_option_runtime_fields`
-- order 1036: `load_llm_config_from_source` (function), lines 15798-15833, exports `load_llm_config_from_source`
-- order 1037: `parse_llm_config_profiles` (function), lines 15834-16693, exports `parse_llm_config_profiles`
-- order 1038: `looks_like_llm_config` (function), lines 16694-16783, exports `looks_like_llm_config`
-- order 1042: `parse_front_matter` (function), lines 16979-17207, exports `parse_front_matter`
-- order 1050: `normalize_liquid_kernel_startup_policy` (function), lines 17294-17298, exports `normalize_liquid_kernel_startup_policy`
-- order 1079: `normalize_upload_rel_path` (function), lines 19215-19249, exports `normalize_upload_rel_path`
-- order 1189: `normalize_bash_operation` (function), lines 32198-32215, exports `normalize_bash_operation`
+- order 750: `normalize_ui_language` (function), lines 7601-7625, exports `normalize_ui_language`
+- order 751: `ui_language_from_locale_tag` (function), lines 7626-7653, exports `ui_language_from_locale_tag`
+- order 752: `_locale_tags_from_env` (function), lines 7654-7666, exports `_locale_tags_from_env`
+- order 753: `_locale_tags_from_files` (function), lines 7667-7682, exports `_locale_tags_from_files`
+- order 754: `_locale_tags_from_macos` (function), lines 7683-7693, exports `_locale_tags_from_macos`
+- order 755: `_locale_tags_from_windows` (function), lines 7694-7709, exports `_locale_tags_from_windows`
+- order 756: `_SYSTEM_UI_LANGUAGE_CACHE` (assignment), lines 7710-7712, exports `_SYSTEM_UI_LANGUAGE_CACHE`
+- order 757: `detect_system_ui_language` (function), lines 7713-7739, exports `detect_system_ui_language`
+- order 758: `normalize_ui_style` (function), lines 7740-7759, exports `normalize_ui_style`
+- order 759: `supported_ui_languages_payload` (function), lines 7760-7763, exports `supported_ui_languages_payload`
+- order 761: `agent_language_preference_payload` (function), lines 7776-7785, exports `agent_language_preference_payload`
+- order 762: `normalize_execution_mode` (function), lines 7786-7807, exports `normalize_execution_mode`
+- order 763: `model_language_instruction` (function), lines 7808-7838, exports `model_language_instruction`
+- order 769: `backend_i18n_text` (function), lines 8316-8328, exports `backend_i18n_text`
+- order 770: `backend_role_label` (function), lines 8329-8335, exports `backend_role_label`
+- order 771: `_detect_os_shell_instruction` (function), lines 8336-8377, exports `_detect_os_shell_instruction`
+- order 772: `resolve_web_ui_dir_path` (function), lines 8378-8386, exports `resolve_web_ui_dir_path`
+- order 773: `resolve_optional_file_path` (function), lines 8387-8396, exports `resolve_optional_file_path`
+- order 774: `resolve_skills_root_path` (function), lines 8397-8406, exports `resolve_skills_root_path`
+- order 775: `_count_skill_markdown_files` (function), lines 8407-8420, exports `_count_skill_markdown_files`
+- order 776: `select_preferred_skills_root` (function), lines 8421-8457, exports `select_preferred_skills_root`
+- order 777: `load_web_ui_config_file` (function), lines 8458-8474, exports `load_web_ui_config_file`
+- order 778: `extract_show_upload_list_setting` (function), lines 8475-8491, exports `extract_show_upload_list_setting`
+- order 779: `extract_ui_style_setting` (function), lines 8492-8508, exports `extract_ui_style_setting`
+- order 780: `extract_js_lib_download_setting` (function), lines 8509-8530, exports `extract_js_lib_download_setting`
+- order 781: `extract_daily_session_limit_setting` (function), lines 8531-8576, exports `extract_daily_session_limit_setting`
+- order 782: `extract_shell_command_timeout_setting` (function), lines 8577-8625, exports `extract_shell_command_timeout_setting`
+- order 783: `normalize_shell_timeout_mode` (function), lines 8626-8643, exports `normalize_shell_timeout_mode`
+- order 784: `extract_shell_timeout_mode_setting` (function), lines 8644-8656, exports `extract_shell_timeout_mode_setting`
+- order 785: `extract_shell_async_handoff_setting` (function), lines 8657-8684, exports `extract_shell_async_handoff_setting`
+- order 786: `extract_context_token_limit_setting` (function), lines 8685-8719, exports `extract_context_token_limit_setting`
+- order 787: `normalize_auto_task_level_ceiling` (function), lines 8720-8741, exports `normalize_auto_task_level_ceiling`
+- order 788: `normalize_l2_todo_policy` (function), lines 8742-8777, exports `normalize_l2_todo_policy`
+- order 789: `extract_l2_todo_policy_setting` (function), lines 8778-8820, exports `extract_l2_todo_policy_setting`
+- order 790: `extract_auto_task_level_ceiling_setting` (function), lines 8821-8850, exports `extract_auto_task_level_ceiling_setting`
+- order 791: `normalize_session_llm_concurrency` (function), lines 8851-8872, exports `normalize_session_llm_concurrency`
+- order 792: `extract_session_llm_concurrency_setting` (function), lines 8873-8894, exports `extract_session_llm_concurrency_setting`
+- order 793: `normalize_read_context_policy` (function), lines 8895-8915, exports `normalize_read_context_policy`
+- order 794: `normalize_tool_memory_policy` (function), lines 8916-8919, exports `normalize_tool_memory_policy`
+- order 795: `extract_read_context_policy_setting` (function), lines 8920-8943, exports `extract_read_context_policy_setting`
+- order 796: `extract_tool_memory_policy_setting` (function), lines 8944-8967, exports `extract_tool_memory_policy_setting`
+- order 798: `default_multimodal_capabilities` (function), lines 8974-8984, exports `default_multimodal_capabilities`
+- order 799: `_to_bool_like` (function), lines 8985-8997, exports `_to_bool_like`
+- order 800: `extract_web_search_enabled_setting` (function), lines 8998-9010, exports `extract_web_search_enabled_setting`
+- order 801: `_single_no_plan_todo_setting_sections` (function), lines 9011-9037, exports `_single_no_plan_todo_setting_sections`
+- order 802: `_single_no_plan_todo_setting_present` (function), lines 9038-9063, exports `_single_no_plan_todo_setting_present`
+- order 803: `extract_single_no_plan_todo_settings` (function), lines 9064-9110, exports `extract_single_no_plan_todo_settings`
+- order 804: `normalize_user_memory_mode` (function), lines 9111-9141, exports `normalize_user_memory_mode`
+- order 805: `user_memory_enabled_from_mode` (function), lines 9142-9145, exports `user_memory_enabled_from_mode`
+- order 806: `extract_user_memory_mode_setting` (function), lines 9146-9185, exports `extract_user_memory_mode_setting`
+- order 807: `set_web_search_enabled_on_runtime` (function), lines 9186-9201, exports `set_web_search_enabled_on_runtime`
+- order 808: `infer_model_multimodal_capabilities` (function), lines 9202-9248, exports `infer_model_multimodal_capabilities`
+- order 809: `parse_capability_overrides` (function), lines 9249-9288, exports `parse_capability_overrides`
+- order 810: `merge_multimodal_capabilities` (function), lines 9289-9298, exports `merge_multimodal_capabilities`
+- order 811: `resolve_configured_media_capabilities` (function), lines 9299-9316, exports `resolve_configured_media_capabilities`
+- order 812: `parse_media_endpoints` (function), lines 9317-9333, exports `parse_media_endpoints`
+- order 837: `extract_runtime_region_hint_setting` (function), lines 9646-9672, exports `extract_runtime_region_hint_setting`
+- order 838: `extract_runtime_timezone_hint_setting` (function), lines 9673-9690, exports `extract_runtime_timezone_hint_setting`
+- order 839: `runtime_environment_context_snapshot` (function), lines 9691-9745, exports `runtime_environment_context_snapshot`
+- order 840: `runtime_environment_context_block` (function), lines 9746-9775, exports `runtime_environment_context_block`
+- order 942: `extract_ollama_model_capabilities` (function), lines 13934-13956, exports `extract_ollama_model_capabilities`
+- order 971: `infer_user_complexity_value` (function), lines 14528-14545, exports `infer_user_complexity_value`
+- order 972: `normalize_task_complexity` (function), lines 14546-14575, exports `normalize_task_complexity`
+- order 973: `task_complexity_rank` (function), lines 14576-14578, exports `task_complexity_rank`
+- order 974: `task_complexity_at_least` (function), lines 14579-14581, exports `task_complexity_at_least`
+- order 975: `max_task_complexity` (function), lines 14582-14592, exports `max_task_complexity`
+- order 1029: `merge_probed_models_into_profile` (function), lines 15596-15641, exports `merge_probed_models_into_profile`
+- order 1030: `probe_and_merge_model_profiles` (function), lines 15642-15699, exports `probe_and_merge_model_profiles`
+- order 1031: `normalize_model_runtime_settings` (function), lines 15700-15725, exports `normalize_model_runtime_settings`
+- order 1032: `apply_model_runtime_settings` (function), lines 15726-15741, exports `apply_model_runtime_settings`
+- order 1033: `model_runtime_settings_for` (function), lines 15742-15752, exports `model_runtime_settings_for`
+- order 1034: `apply_model_option_runtime_fields` (function), lines 15753-15774, exports `apply_model_option_runtime_fields`
+- order 1037: `load_llm_config_from_source` (function), lines 15807-15842, exports `load_llm_config_from_source`
+- order 1038: `parse_llm_config_profiles` (function), lines 15843-16702, exports `parse_llm_config_profiles`
+- order 1039: `looks_like_llm_config` (function), lines 16703-16792, exports `looks_like_llm_config`
+- order 1043: `parse_front_matter` (function), lines 16988-17216, exports `parse_front_matter`
+- order 1051: `normalize_liquid_kernel_startup_policy` (function), lines 17303-17307, exports `normalize_liquid_kernel_startup_policy`
+- order 1080: `normalize_upload_rel_path` (function), lines 19224-19258, exports `normalize_upload_rel_path`
+- order 1190: `normalize_bash_operation` (function), lines 32256-32273, exports `normalize_bash_operation`
 
 ### `ide/assets.py`
 
-- order 1329: `IDE_INDEX_HTML` (constant), lines 127077-127233, exports `IDE_INDEX_HTML`
-- order 1330: `IDE_INDEX_HTML` (constant), lines 127234-127234, exports `IDE_INDEX_HTML`
-- order 1331: `IDE_CSS` (constant), lines 127235-127277, exports `IDE_CSS`
-- order 1332: `IDE_JS` (constant), lines 127278-127471, exports `IDE_JS`
-- order 1333: `IDE_CSS` (constant), lines 127472-127493, exports `IDE_CSS`
-- order 1334: `IDE_JS` (constant), lines 127494-127757, exports `IDE_JS`
-- order 1335: `IDE_JS` (constant), lines 127758-127886, exports `IDE_JS`
-- order 1336: `IDE_JS` (constant), lines 127887-128126, exports `IDE_JS`
-- order 1337: `IDE_JS` (constant), lines 128127-128253, exports `IDE_JS`
-- order 1338: `IDE_JS` (constant), lines 128254-128266, exports `IDE_JS`
-- order 1339: `IDE_CSS` (constant), lines 128267-128284, exports `IDE_CSS`
+- order 1330: `IDE_INDEX_HTML` (constant), lines 127184-127340, exports `IDE_INDEX_HTML`
+- order 1331: `IDE_INDEX_HTML` (constant), lines 127341-127341, exports `IDE_INDEX_HTML`
+- order 1332: `IDE_CSS` (constant), lines 127342-127384, exports `IDE_CSS`
+- order 1333: `IDE_JS` (constant), lines 127385-127578, exports `IDE_JS`
+- order 1334: `IDE_CSS` (constant), lines 127579-127600, exports `IDE_CSS`
+- order 1335: `IDE_JS` (constant), lines 127601-127864, exports `IDE_JS`
+- order 1336: `IDE_JS` (constant), lines 127865-127993, exports `IDE_JS`
+- order 1337: `IDE_JS` (constant), lines 127994-128233, exports `IDE_JS`
+- order 1338: `IDE_JS` (constant), lines 128234-128360, exports `IDE_JS`
+- order 1339: `IDE_JS` (constant), lines 128361-128373, exports `IDE_JS`
+- order 1340: `IDE_CSS` (constant), lines 128374-128391, exports `IDE_CSS`
 
 ### `ide/auth.py`
 
-- order 1056: `IDEAuthError` (class), lines 17635-17642, exports `IDEAuthError`
-- order 1057: `IDEAuthStore` (class), lines 17643-18366, exports `IDEAuthStore`
+- order 1057: `IDEAuthError` (class), lines 17644-17651, exports `IDEAuthError`
+- order 1058: `IDEAuthStore` (class), lines 17652-18375, exports `IDEAuthStore`
 
 ### `ide/errors.py`
 
-- order 1058: `IDECapabilityError` (class), lines 18367-18373, exports `IDECapabilityError`
-- order 1059: `IDEFileConflict` (class), lines 18374-18381, exports `IDEFileConflict`
+- order 1059: `IDECapabilityError` (class), lines 18376-18382, exports `IDECapabilityError`
+- order 1060: `IDEFileConflict` (class), lines 18383-18390, exports `IDEFileConflict`
 
 ### `ide/events.py`
 
-- order 897: `ide_public_operation_data` (function), lines 10937-10999, exports `ide_public_operation_data`
+- order 898: `ide_public_operation_data` (function), lines 10946-11008, exports `ide_public_operation_data`
 
 ### `ide/handler.py`
 
-- order 1374: `IdeHandler` (class), lines 146781-148437, exports `IdeHandler`
+- order 1375: `IdeHandler` (class), lines 146888-148544, exports `IdeHandler`
 
 ### `ide/preview.py`
 
-- order 1078: `normalize_rel_preview_path` (function), lines 19201-19214, exports `normalize_rel_preview_path`
-- order 1080: `is_code_preview_candidate` (function), lines 19250-19260, exports `is_code_preview_candidate`
-- order 1085: `preview_kind_for_path` (function), lines 19267-19296, exports `preview_kind_for_path`
-- order 1086: `normalize_markdown_preview_text` (function), lines 19297-19330, exports `normalize_markdown_preview_text`
-- order 1087: `_preview_markdown_value_html` (function), lines 19331-19351, exports `_preview_markdown_value_html`
-- order 1088: `_preview_markdown_frontmatter_html` (function), lines 19352-19367, exports `_preview_markdown_frontmatter_html`
-- order 1089: `_preview_markdown_task_lists` (function), lines 19368-19381, exports `_preview_markdown_task_lists`
-- order 1090: `_preview_markdown_fallback_inline` (function), lines 19382-19423, exports `_preview_markdown_fallback_inline`
-- order 1091: `_preview_markdown_fallback_html` (function), lines 19424-19520, exports `_preview_markdown_fallback_html`
-- order 1094: `workspace_file_revision_map` (function), lines 19561-19585, exports `workspace_file_revision_map`
-- order 1095: `workspace_revision_delta` (function), lines 19586-19592, exports `workspace_revision_delta`
-- order 1096: `build_code_preview_rows` (function), lines 19593-19641, exports `build_code_preview_rows`
+- order 1079: `normalize_rel_preview_path` (function), lines 19210-19223, exports `normalize_rel_preview_path`
+- order 1081: `is_code_preview_candidate` (function), lines 19259-19269, exports `is_code_preview_candidate`
+- order 1086: `preview_kind_for_path` (function), lines 19276-19305, exports `preview_kind_for_path`
+- order 1087: `normalize_markdown_preview_text` (function), lines 19306-19339, exports `normalize_markdown_preview_text`
+- order 1088: `_preview_markdown_value_html` (function), lines 19340-19360, exports `_preview_markdown_value_html`
+- order 1089: `_preview_markdown_frontmatter_html` (function), lines 19361-19376, exports `_preview_markdown_frontmatter_html`
+- order 1090: `_preview_markdown_task_lists` (function), lines 19377-19390, exports `_preview_markdown_task_lists`
+- order 1091: `_preview_markdown_fallback_inline` (function), lines 19391-19432, exports `_preview_markdown_fallback_inline`
+- order 1092: `_preview_markdown_fallback_html` (function), lines 19433-19529, exports `_preview_markdown_fallback_html`
+- order 1095: `workspace_file_revision_map` (function), lines 19570-19594, exports `workspace_file_revision_map`
+- order 1096: `workspace_revision_delta` (function), lines 19595-19601, exports `workspace_revision_delta`
+- order 1097: `build_code_preview_rows` (function), lines 19602-19650, exports `build_code_preview_rows`
 
 ### `ide/sandbox.py`
 
-- order 844: `_windows_subprocess_encodings` (function), lines 9794-9811, exports `_windows_subprocess_encodings`
-- order 1204: `_IDE_SANDBOX_BACKEND_CACHE` (assignment), lines 33028-33036, exports `_IDE_SANDBOX_BACKEND_CACHE`
-- order 1205: `_IDE_SANDBOX_BACKEND_LOCK` (assignment), lines 33037-33037, exports `_IDE_SANDBOX_BACKEND_LOCK`
-- order 1206: `WINDOWS_JOB_SANDBOX_MARKER` (constant), lines 33038-33038, exports `WINDOWS_JOB_SANDBOX_MARKER`
-- order 1207: `_WINDOWS_LOW_INTEGRITY_ROOTS` (assignment), lines 33039-33039, exports `_WINDOWS_LOW_INTEGRITY_ROOTS`
-- order 1208: `_WINDOWS_LOW_INTEGRITY_FAILED_ROOTS` (assignment), lines 33040-33040, exports `_WINDOWS_LOW_INTEGRITY_FAILED_ROOTS`
-- order 1209: `_WINDOWS_LOW_INTEGRITY_LOCK` (assignment), lines 33041-33041, exports `_WINDOWS_LOW_INTEGRITY_LOCK`
-- order 1210: `_is_windows_job_sandbox_prefix` (function), lines 33042-33048, exports `_is_windows_job_sandbox_prefix`
-- order 1211: `_windows_builtin_sandbox_probe` (function), lines 33049-33072, exports `_windows_builtin_sandbox_probe`
-- order 1212: `_windows_last_error` (function), lines 33073-33080, exports `_windows_last_error`
-- order 1213: `_windows_set_integrity_label` (function), lines 33081-33134, exports `_windows_set_integrity_label`
-- order 1214: `_windows_set_low_integrity_label` (function), lines 33135-33137, exports `_windows_set_low_integrity_label`
-- order 1215: `_windows_protect_application_snapshot` (function), lines 33138-33161, exports `_windows_protect_application_snapshot`
-- order 1216: `_windows_prepare_low_integrity_workspace` (function), lines 33162-33199, exports `_windows_prepare_low_integrity_workspace`
-- order 1217: `_windows_job_memory_limit` (function), lines 33200-33207, exports `_windows_job_memory_limit`
-- order 1218: `_windows_lower_process_integrity` (function), lines 33208-33255, exports `_windows_lower_process_integrity`
-- order 1219: `_windows_attach_sandbox_job` (function), lines 33256-33348, exports `_windows_attach_sandbox_job`
-- order 1220: `_windows_close_sandbox_job` (function), lines 33349-33365, exports `_windows_close_sandbox_job`
-- order 1221: `_popen_windows_sandboxed` (function), lines 33366-33397, exports `_popen_windows_sandboxed`
-- order 1222: `_run_windows_sandboxed_command` (function), lines 33398-33451, exports `_run_windows_sandboxed_command`
-- order 1223: `_detect_ide_sandbox_backend` (function), lines 33452-33559, exports `_detect_ide_sandbox_backend`
+- order 845: `_windows_subprocess_encodings` (function), lines 9803-9820, exports `_windows_subprocess_encodings`
+- order 1205: `_IDE_SANDBOX_BACKEND_CACHE` (assignment), lines 33089-33097, exports `_IDE_SANDBOX_BACKEND_CACHE`
+- order 1206: `_IDE_SANDBOX_BACKEND_LOCK` (assignment), lines 33098-33098, exports `_IDE_SANDBOX_BACKEND_LOCK`
+- order 1207: `WINDOWS_JOB_SANDBOX_MARKER` (constant), lines 33099-33099, exports `WINDOWS_JOB_SANDBOX_MARKER`
+- order 1208: `_WINDOWS_LOW_INTEGRITY_ROOTS` (assignment), lines 33100-33100, exports `_WINDOWS_LOW_INTEGRITY_ROOTS`
+- order 1209: `_WINDOWS_LOW_INTEGRITY_FAILED_ROOTS` (assignment), lines 33101-33101, exports `_WINDOWS_LOW_INTEGRITY_FAILED_ROOTS`
+- order 1210: `_WINDOWS_LOW_INTEGRITY_LOCK` (assignment), lines 33102-33102, exports `_WINDOWS_LOW_INTEGRITY_LOCK`
+- order 1211: `_is_windows_job_sandbox_prefix` (function), lines 33103-33109, exports `_is_windows_job_sandbox_prefix`
+- order 1212: `_windows_builtin_sandbox_probe` (function), lines 33110-33133, exports `_windows_builtin_sandbox_probe`
+- order 1213: `_windows_last_error` (function), lines 33134-33141, exports `_windows_last_error`
+- order 1214: `_windows_set_integrity_label` (function), lines 33142-33195, exports `_windows_set_integrity_label`
+- order 1215: `_windows_set_low_integrity_label` (function), lines 33196-33198, exports `_windows_set_low_integrity_label`
+- order 1216: `_windows_protect_application_snapshot` (function), lines 33199-33222, exports `_windows_protect_application_snapshot`
+- order 1217: `_windows_prepare_low_integrity_workspace` (function), lines 33223-33260, exports `_windows_prepare_low_integrity_workspace`
+- order 1218: `_windows_job_memory_limit` (function), lines 33261-33268, exports `_windows_job_memory_limit`
+- order 1219: `_windows_lower_process_integrity` (function), lines 33269-33316, exports `_windows_lower_process_integrity`
+- order 1220: `_windows_attach_sandbox_job` (function), lines 33317-33409, exports `_windows_attach_sandbox_job`
+- order 1221: `_windows_close_sandbox_job` (function), lines 33410-33426, exports `_windows_close_sandbox_job`
+- order 1222: `_popen_windows_sandboxed` (function), lines 33427-33458, exports `_popen_windows_sandboxed`
+- order 1223: `_run_windows_sandboxed_command` (function), lines 33459-33512, exports `_run_windows_sandboxed_command`
+- order 1224: `_detect_ide_sandbox_backend` (function), lines 33513-33620, exports `_detect_ide_sandbox_backend`
 
 ### `ide/toolchains.py`
 
-- order 580: `IDE_TOOLCHAIN_CACHE_TTL_SECONDS` (constant), lines 6391-6397, exports `IDE_TOOLCHAIN_CACHE_TTL_SECONDS`
-- order 581: `_IDE_TOOLCHAIN_CACHE_LOCK` (assignment), lines 6398-6398, exports `_IDE_TOOLCHAIN_CACHE_LOCK`
-- order 582: `_IDE_TOOLCHAIN_CACHE` (assignment), lines 6399-6399, exports `_IDE_TOOLCHAIN_CACHE`
-- order 583: `_IDE_TOOLCHAIN_REFRESHING` (assignment), lines 6400-6400, exports `_IDE_TOOLCHAIN_REFRESHING`
-- order 1361: `_ide_toolchain_cache_key` (function), lines 130219-130229, exports `_ide_toolchain_cache_key`
-- order 1362: `_probe_ide_toolchains` (function), lines 130230-130273, exports `_probe_ide_toolchains`
-- order 1363: `_refresh_ide_toolchains_in_background` (function), lines 130274-130283, exports `_refresh_ide_toolchains_in_background`
+- order 581: `IDE_TOOLCHAIN_CACHE_TTL_SECONDS` (constant), lines 6395-6401, exports `IDE_TOOLCHAIN_CACHE_TTL_SECONDS`
+- order 582: `_IDE_TOOLCHAIN_CACHE_LOCK` (assignment), lines 6402-6402, exports `_IDE_TOOLCHAIN_CACHE_LOCK`
+- order 583: `_IDE_TOOLCHAIN_CACHE` (assignment), lines 6403-6403, exports `_IDE_TOOLCHAIN_CACHE`
+- order 584: `_IDE_TOOLCHAIN_REFRESHING` (assignment), lines 6404-6404, exports `_IDE_TOOLCHAIN_REFRESHING`
+- order 1362: `_ide_toolchain_cache_key` (function), lines 130326-130336, exports `_ide_toolchain_cache_key`
+- order 1363: `_probe_ide_toolchains` (function), lines 130337-130380, exports `_probe_ide_toolchains`
+- order 1364: `_refresh_ide_toolchains_in_background` (function), lines 130381-130390, exports `_refresh_ide_toolchains_in_background`
 
 ### `llm/client.py`
 
-- order 1164: `OllamaError` (class), lines 28745-28786, exports `OllamaError`
-- order 1184: `OllamaClient` (class), lines 29223-32121, exports `OllamaClient`
+- order 1165: `OllamaError` (class), lines 28754-28795, exports `OllamaError`
+- order 1185: `OllamaClient` (class), lines 29232-32179, exports `OllamaClient`
 
 ### `llm/constants.py`
 
 - order 126: `DEFAULT_OLLAMA_BASE_URL` (constant), lines 4914-4914, exports `DEFAULT_OLLAMA_BASE_URL`
 - order 127: `DEFAULT_OLLAMA_MODEL` (constant), lines 4915-4915, exports `DEFAULT_OLLAMA_MODEL`
-- order 976: `OPENAI_COMPAT_PROVIDER_NAMES` (constant), lines 14601-14610, exports `OPENAI_COMPAT_PROVIDER_NAMES`
-- order 977: `OPENAI_LIKE_PROVIDER_NAMES` (constant), lines 14611-14612, exports `OPENAI_LIKE_PROVIDER_NAMES`
-- order 980: `EFFORT_OFF` (constant), lines 14619-14630, exports `EFFORT_OFF`
-- order 981: `EFFORT_LOW` (constant), lines 14631-14631, exports `EFFORT_LOW`
-- order 982: `EFFORT_MEDIUM` (constant), lines 14632-14632, exports `EFFORT_MEDIUM`
-- order 983: `EFFORT_HIGH` (constant), lines 14633-14633, exports `EFFORT_HIGH`
-- order 984: `EFFORT_MAX` (constant), lines 14634-14634, exports `EFFORT_MAX`
-- order 985: `EFFORT_LEVELS` (constant), lines 14635-14635, exports `EFFORT_LEVELS`
-- order 986: `EFFORT_ORDER` (constant), lines 14636-14636, exports `EFFORT_ORDER`
-- order 987: `EFFORT_DEFAULT` (constant), lines 14637-14637, exports `EFFORT_DEFAULT`
-- order 988: `EFFORT_ANTHROPIC_BUDGET` (constant), lines 14638-14645, exports `EFFORT_ANTHROPIC_BUDGET`
-- order 989: `EFFORT_OPENAI_REASONING` (constant), lines 14646-14652, exports `EFFORT_OPENAI_REASONING`
-- order 990: `EFFORT_USER_DEFAULT` (constant), lines 14653-14660, exports `EFFORT_USER_DEFAULT`
-- order 991: `TASK_LEVEL_EFFORT` (constant), lines 14661-14668, exports `TASK_LEVEL_EFFORT`
-- order 992: `EFFORT_TASK_LEVELS` (constant), lines 14669-14669, exports `EFFORT_TASK_LEVELS`
-- order 993: `EFFORT_PROBE_FILENAME` (constant), lines 14670-14674, exports `EFFORT_PROBE_FILENAME`
-- order 994: `EFFORT_PROBE_TIMEOUT_SECONDS` (constant), lines 14675-14675, exports `EFFORT_PROBE_TIMEOUT_SECONDS`
-- order 995: `EFFORT_PROBE_OUTPUT_TOKENS` (constant), lines 14676-14676, exports `EFFORT_PROBE_OUTPUT_TOKENS`
-- order 996: `EFFORT_PROBE_MAX_ENTRIES` (constant), lines 14677-14677, exports `EFFORT_PROBE_MAX_ENTRIES`
-- order 997: `EFFORT_PROBE_PROMPT` (constant), lines 14678-14678, exports `EFFORT_PROBE_PROMPT`
-- order 998: `EFFORT_PROBE_STATE` (constant), lines 14679-14679, exports `EFFORT_PROBE_STATE`
-- order 999: `EFFORT_PROBE_LOCK` (constant), lines 14680-14680, exports `EFFORT_PROBE_LOCK`
+- order 977: `OPENAI_COMPAT_PROVIDER_NAMES` (constant), lines 14610-14619, exports `OPENAI_COMPAT_PROVIDER_NAMES`
+- order 978: `OPENAI_LIKE_PROVIDER_NAMES` (constant), lines 14620-14621, exports `OPENAI_LIKE_PROVIDER_NAMES`
+- order 981: `EFFORT_OFF` (constant), lines 14628-14639, exports `EFFORT_OFF`
+- order 982: `EFFORT_LOW` (constant), lines 14640-14640, exports `EFFORT_LOW`
+- order 983: `EFFORT_MEDIUM` (constant), lines 14641-14641, exports `EFFORT_MEDIUM`
+- order 984: `EFFORT_HIGH` (constant), lines 14642-14642, exports `EFFORT_HIGH`
+- order 985: `EFFORT_MAX` (constant), lines 14643-14643, exports `EFFORT_MAX`
+- order 986: `EFFORT_LEVELS` (constant), lines 14644-14644, exports `EFFORT_LEVELS`
+- order 987: `EFFORT_ORDER` (constant), lines 14645-14645, exports `EFFORT_ORDER`
+- order 988: `EFFORT_DEFAULT` (constant), lines 14646-14646, exports `EFFORT_DEFAULT`
+- order 989: `EFFORT_ANTHROPIC_BUDGET` (constant), lines 14647-14654, exports `EFFORT_ANTHROPIC_BUDGET`
+- order 990: `EFFORT_OPENAI_REASONING` (constant), lines 14655-14661, exports `EFFORT_OPENAI_REASONING`
+- order 991: `EFFORT_USER_DEFAULT` (constant), lines 14662-14669, exports `EFFORT_USER_DEFAULT`
+- order 992: `TASK_LEVEL_EFFORT` (constant), lines 14670-14677, exports `TASK_LEVEL_EFFORT`
+- order 993: `EFFORT_TASK_LEVELS` (constant), lines 14678-14678, exports `EFFORT_TASK_LEVELS`
+- order 994: `EFFORT_PROBE_FILENAME` (constant), lines 14679-14683, exports `EFFORT_PROBE_FILENAME`
+- order 995: `EFFORT_PROBE_TIMEOUT_SECONDS` (constant), lines 14684-14684, exports `EFFORT_PROBE_TIMEOUT_SECONDS`
+- order 996: `EFFORT_PROBE_OUTPUT_TOKENS` (constant), lines 14685-14685, exports `EFFORT_PROBE_OUTPUT_TOKENS`
+- order 997: `EFFORT_PROBE_MAX_ENTRIES` (constant), lines 14686-14686, exports `EFFORT_PROBE_MAX_ENTRIES`
+- order 998: `EFFORT_PROBE_PROMPT` (constant), lines 14687-14687, exports `EFFORT_PROBE_PROMPT`
+- order 999: `EFFORT_PROBE_STATE` (constant), lines 14688-14688, exports `EFFORT_PROBE_STATE`
+- order 1000: `EFFORT_PROBE_LOCK` (constant), lines 14689-14689, exports `EFFORT_PROBE_LOCK`
 
 ### `llm/gate.py`
 
@@ -1198,120 +1199,120 @@ Code_Structure/
 - order 402: `SESSION_LLM_CONCURRENCY_FACTORY_DEFAULT` (constant), lines 5803-5803, exports `SESSION_LLM_CONCURRENCY_FACTORY_DEFAULT`
 - order 403: `_session_llm_concurrency_env_default` (function), lines 5804-5812, exports `_session_llm_concurrency_env_default`
 - order 404: `DEFAULT_SESSION_LLM_CONCURRENCY` (constant), lines 5813-5815, exports `DEFAULT_SESSION_LLM_CONCURRENCY`
-- order 1166: `SESSION_LLM_GATE_POLL_SECONDS` (constant), lines 28792-28792, exports `SESSION_LLM_GATE_POLL_SECONDS`
-- order 1167: `SESSION_LLM_GATE_SNAPSHOT_MAX_REQUESTS` (constant), lines 28793-28793, exports `SESSION_LLM_GATE_SNAPSHOT_MAX_REQUESTS`
-- order 1168: `SESSION_LLM_CONCURRENCY_PUSH_INTERVAL_SECONDS` (constant), lines 28794-28796, exports `SESSION_LLM_CONCURRENCY_PUSH_INTERVAL_SECONDS`
-- order 1169: `TODO_LLM_CALL_BUDGET` (constant), lines 28797-28799, exports `TODO_LLM_CALL_BUDGET`
-- order 1170: `TODO_LLM_TIMEOUT_FACTORY_DEFAULT` (constant), lines 28800-28800, exports `TODO_LLM_TIMEOUT_FACTORY_DEFAULT`
-- order 1172: `_todo_llm_timeout_env_default` (function), lines 28804-28814, exports `_todo_llm_timeout_env_default`
-- order 1173: `TODO_LLM_TIMEOUT_SECONDS` (constant), lines 28815-28820, exports `TODO_LLM_TIMEOUT_SECONDS`
-- order 1174: `LLMGateBusy` (class), lines 28821-28830, exports `LLMGateBusy`
-- order 1175: `TodoLLMBudgetExhausted` (class), lines 28831-28834, exports `TodoLLMBudgetExhausted`
-- order 1176: `_TODO_LLM_BUDGET_LOCAL` (assignment), lines 28835-28837, exports `_TODO_LLM_BUDGET_LOCAL`
-- order 1177: `todo_llm_budget_scope` (function), lines 28838-28863, exports `todo_llm_budget_scope`
-- order 1178: `_consume_todo_llm_budget` (function), lines 28864-28875, exports `_consume_todo_llm_budget`
-- order 1179: `todo_llm_budget_active` (function), lines 28876-28880, exports `todo_llm_budget_active`
-- order 1180: `todo_llm_skip_reason` (function), lines 28881-28908, exports `todo_llm_skip_reason`
-- order 1181: `SessionLLMGate` (class), lines 28909-29209, exports `SessionLLMGate`
-- order 1182: `_SESSION_LLM_GATE_INIT_LOCK` (assignment), lines 29210-29212, exports `_SESSION_LLM_GATE_INIT_LOCK`
-- order 1183: `set_session_llm_concurrency_on_runtime` (function), lines 29213-29222, exports `set_session_llm_concurrency_on_runtime`
+- order 1167: `SESSION_LLM_GATE_POLL_SECONDS` (constant), lines 28801-28801, exports `SESSION_LLM_GATE_POLL_SECONDS`
+- order 1168: `SESSION_LLM_GATE_SNAPSHOT_MAX_REQUESTS` (constant), lines 28802-28802, exports `SESSION_LLM_GATE_SNAPSHOT_MAX_REQUESTS`
+- order 1169: `SESSION_LLM_CONCURRENCY_PUSH_INTERVAL_SECONDS` (constant), lines 28803-28805, exports `SESSION_LLM_CONCURRENCY_PUSH_INTERVAL_SECONDS`
+- order 1170: `TODO_LLM_CALL_BUDGET` (constant), lines 28806-28808, exports `TODO_LLM_CALL_BUDGET`
+- order 1171: `TODO_LLM_TIMEOUT_FACTORY_DEFAULT` (constant), lines 28809-28809, exports `TODO_LLM_TIMEOUT_FACTORY_DEFAULT`
+- order 1173: `_todo_llm_timeout_env_default` (function), lines 28813-28823, exports `_todo_llm_timeout_env_default`
+- order 1174: `TODO_LLM_TIMEOUT_SECONDS` (constant), lines 28824-28829, exports `TODO_LLM_TIMEOUT_SECONDS`
+- order 1175: `LLMGateBusy` (class), lines 28830-28839, exports `LLMGateBusy`
+- order 1176: `TodoLLMBudgetExhausted` (class), lines 28840-28843, exports `TodoLLMBudgetExhausted`
+- order 1177: `_TODO_LLM_BUDGET_LOCAL` (assignment), lines 28844-28846, exports `_TODO_LLM_BUDGET_LOCAL`
+- order 1178: `todo_llm_budget_scope` (function), lines 28847-28872, exports `todo_llm_budget_scope`
+- order 1179: `_consume_todo_llm_budget` (function), lines 28873-28884, exports `_consume_todo_llm_budget`
+- order 1180: `todo_llm_budget_active` (function), lines 28885-28889, exports `todo_llm_budget_active`
+- order 1181: `todo_llm_skip_reason` (function), lines 28890-28917, exports `todo_llm_skip_reason`
+- order 1182: `SessionLLMGate` (class), lines 28918-29218, exports `SessionLLMGate`
+- order 1183: `_SESSION_LLM_GATE_INIT_LOCK` (assignment), lines 29219-29221, exports `_SESSION_LLM_GATE_INIT_LOCK`
+- order 1184: `set_session_llm_concurrency_on_runtime` (function), lines 29222-29231, exports `set_session_llm_concurrency_on_runtime`
 
 ### `llm/utils.py`
 
-- order 940: `probe_ollama_environment` (function), lines 13910-13924, exports `probe_ollama_environment`
-- order 942: `probe_ollama_model_records` (function), lines 13948-13981, exports `probe_ollama_model_records`
-- order 943: `list_ollama_models` (function), lines 13982-13986, exports `list_ollama_models`
-- order 944: `_OLLAMA_TAG_CACHE_LOCK` (assignment), lines 13987-13988, exports `_OLLAMA_TAG_CACHE_LOCK`
-- order 945: `_OLLAMA_TAG_CACHE` (assignment), lines 13989-13989, exports `_OLLAMA_TAG_CACHE`
-- order 948: `_fetch_ollama_models_cached` (function), lines 13998-14023, exports `_fetch_ollama_models_cached`
-- order 949: `list_ollama_models_cached` (function), lines 14024-14069, exports `list_ollama_models_cached`
-- order 950: `resolve_ollama_model` (function), lines 14070-14081, exports `resolve_ollama_model`
-- order 951: `infer_thinking_model` (function), lines 14082-14085, exports `infer_thinking_model`
-- order 952: `split_thinking_content` (function), lines 14086-14130, exports `split_thinking_content`
-- order 953: `strip_thinking_content` (function), lines 14131-14133, exports `strip_thinking_content`
-- order 954: `check_ollama_model_ready` (function), lines 14134-14159, exports `check_ollama_model_ready`
-- order 955: `list_loaded_ollama_models` (function), lines 14160-14174, exports `list_loaded_ollama_models`
-- order 956: `wake_ollama_model` (function), lines 14175-14206, exports `wake_ollama_model`
-- order 957: `try_pull_ollama_model` (function), lines 14207-14225, exports `try_pull_ollama_model`
-- order 958: `ordered_model_candidates` (function), lines 14226-14245, exports `ordered_model_candidates`
-- order 959: `pick_working_ollama_model` (function), lines 14246-14263, exports `pick_working_ollama_model`
-- order 966: `evolution_worker_chat_messages` (function), lines 14421-14472, exports `evolution_worker_chat_messages`
-- order 968: `extract_base_url` (function), lines 14498-14507, exports `extract_base_url`
-- order 969: `complete_chat_endpoint` (function), lines 14508-14518, exports `complete_chat_endpoint`
-- order 975: `normalize_openai_compat_provider_name` (function), lines 14584-14600, exports `normalize_openai_compat_provider_name`
-- order 978: `is_openai_compat_provider` (function), lines 14613-14615, exports `is_openai_compat_provider`
-- order 979: `is_openai_like_provider` (function), lines 14616-14618, exports `is_openai_like_provider`
-- order 1000: `clamp_effort` (function), lines 14681-14692, exports `clamp_effort`
-- order 1001: `clamp_effort_prefs` (function), lines 14693-14716, exports `clamp_effort_prefs`
-- order 1002: `clamp_effort_for_level` (function), lines 14717-14727, exports `clamp_effort_for_level`
-- order 1003: `clamp_effort_prefs_payload` (function), lines 14728-14739, exports `clamp_effort_prefs_payload`
-- order 1004: `clamp_effort_to_native` (function), lines 14740-14757, exports `clamp_effort_to_native`
-- order 1005: `model_reasoning_style` (function), lines 14758-14800, exports `model_reasoning_style`
-- order 1006: `resolve_reasoning_payload` (function), lines 14801-14876, exports `resolve_reasoning_payload`
-- order 1007: `model_reasoning_http_post` (function), lines 14877-14902, exports `model_reasoning_http_post`
-- order 1008: `model_reasoning_evidence` (function), lines 14903-14933, exports `model_reasoning_evidence`
-- order 1009: `model_reasoning_probe_key` (function), lines 14934-14942, exports `model_reasoning_probe_key`
-- order 1010: `model_reasoning_probe_config` (function), lines 14943-14964, exports `model_reasoning_probe_config`
-- order 1011: `model_reasoning_probe` (function), lines 14965-15101, exports `model_reasoning_probe`
-- order 1012: `model_reasoning_probe_configure` (function), lines 15102-15118, exports `model_reasoning_probe_configure`
-- order 1013: `model_reasoning_probe_lookup` (function), lines 15119-15129, exports `model_reasoning_probe_lookup`
-- order 1014: `model_reasoning_probe_record` (function), lines 15130-15158, exports `model_reasoning_probe_record`
-- order 1015: `model_reasoning_probe_start` (function), lines 15159-15194, exports `model_reasoning_probe_start`
-- order 1016: `model_reasoning_probe_public` (function), lines 15195-15220, exports `model_reasoning_probe_public`
-- order 1017: `model_reasoning_probe_capabilities` (function), lines 15221-15234, exports `model_reasoning_probe_capabilities`
-- order 1018: `openai_compat_probe_headers` (function), lines 15235-15253, exports `openai_compat_probe_headers`
-- order 1019: `openai_compat_model_list_urls` (function), lines 15254-15287, exports `openai_compat_model_list_urls`
-- order 1020: `anthropic_model_list_url` (function), lines 15288-15302, exports `anthropic_model_list_url`
-- order 1021: `extract_openai_compat_model_ids` (function), lines 15303-15337, exports `extract_openai_compat_model_ids`
-- order 1022: `extract_openai_compat_model_records` (function), lines 15338-15434, exports `extract_openai_compat_model_records`
-- order 1023: `_PROVIDER_MODEL_CACHE_LOCK` (assignment), lines 15435-15437, exports `_PROVIDER_MODEL_CACHE_LOCK`
-- order 1024: `_PROVIDER_MODEL_CACHE` (assignment), lines 15438-15438, exports `_PROVIDER_MODEL_CACHE`
-- order 1025: `_fetch_provider_models_cached` (function), lines 15439-15512, exports `_fetch_provider_models_cached`
-- order 1026: `probe_provider_models` (function), lines 15513-15580, exports `probe_provider_models`
-- order 1034: `_is_http_url` (function), lines 15766-15779, exports `_is_http_url`
-- order 1035: `_resolve_local_path` (function), lines 15780-15797, exports `_resolve_local_path`
+- order 941: `probe_ollama_environment` (function), lines 13919-13933, exports `probe_ollama_environment`
+- order 943: `probe_ollama_model_records` (function), lines 13957-13990, exports `probe_ollama_model_records`
+- order 944: `list_ollama_models` (function), lines 13991-13995, exports `list_ollama_models`
+- order 945: `_OLLAMA_TAG_CACHE_LOCK` (assignment), lines 13996-13997, exports `_OLLAMA_TAG_CACHE_LOCK`
+- order 946: `_OLLAMA_TAG_CACHE` (assignment), lines 13998-13998, exports `_OLLAMA_TAG_CACHE`
+- order 949: `_fetch_ollama_models_cached` (function), lines 14007-14032, exports `_fetch_ollama_models_cached`
+- order 950: `list_ollama_models_cached` (function), lines 14033-14078, exports `list_ollama_models_cached`
+- order 951: `resolve_ollama_model` (function), lines 14079-14090, exports `resolve_ollama_model`
+- order 952: `infer_thinking_model` (function), lines 14091-14094, exports `infer_thinking_model`
+- order 953: `split_thinking_content` (function), lines 14095-14139, exports `split_thinking_content`
+- order 954: `strip_thinking_content` (function), lines 14140-14142, exports `strip_thinking_content`
+- order 955: `check_ollama_model_ready` (function), lines 14143-14168, exports `check_ollama_model_ready`
+- order 956: `list_loaded_ollama_models` (function), lines 14169-14183, exports `list_loaded_ollama_models`
+- order 957: `wake_ollama_model` (function), lines 14184-14215, exports `wake_ollama_model`
+- order 958: `try_pull_ollama_model` (function), lines 14216-14234, exports `try_pull_ollama_model`
+- order 959: `ordered_model_candidates` (function), lines 14235-14254, exports `ordered_model_candidates`
+- order 960: `pick_working_ollama_model` (function), lines 14255-14272, exports `pick_working_ollama_model`
+- order 967: `evolution_worker_chat_messages` (function), lines 14430-14481, exports `evolution_worker_chat_messages`
+- order 969: `extract_base_url` (function), lines 14507-14516, exports `extract_base_url`
+- order 970: `complete_chat_endpoint` (function), lines 14517-14527, exports `complete_chat_endpoint`
+- order 976: `normalize_openai_compat_provider_name` (function), lines 14593-14609, exports `normalize_openai_compat_provider_name`
+- order 979: `is_openai_compat_provider` (function), lines 14622-14624, exports `is_openai_compat_provider`
+- order 980: `is_openai_like_provider` (function), lines 14625-14627, exports `is_openai_like_provider`
+- order 1001: `clamp_effort` (function), lines 14690-14701, exports `clamp_effort`
+- order 1002: `clamp_effort_prefs` (function), lines 14702-14725, exports `clamp_effort_prefs`
+- order 1003: `clamp_effort_for_level` (function), lines 14726-14736, exports `clamp_effort_for_level`
+- order 1004: `clamp_effort_prefs_payload` (function), lines 14737-14748, exports `clamp_effort_prefs_payload`
+- order 1005: `clamp_effort_to_native` (function), lines 14749-14766, exports `clamp_effort_to_native`
+- order 1006: `model_reasoning_style` (function), lines 14767-14809, exports `model_reasoning_style`
+- order 1007: `resolve_reasoning_payload` (function), lines 14810-14885, exports `resolve_reasoning_payload`
+- order 1008: `model_reasoning_http_post` (function), lines 14886-14911, exports `model_reasoning_http_post`
+- order 1009: `model_reasoning_evidence` (function), lines 14912-14942, exports `model_reasoning_evidence`
+- order 1010: `model_reasoning_probe_key` (function), lines 14943-14951, exports `model_reasoning_probe_key`
+- order 1011: `model_reasoning_probe_config` (function), lines 14952-14973, exports `model_reasoning_probe_config`
+- order 1012: `model_reasoning_probe` (function), lines 14974-15110, exports `model_reasoning_probe`
+- order 1013: `model_reasoning_probe_configure` (function), lines 15111-15127, exports `model_reasoning_probe_configure`
+- order 1014: `model_reasoning_probe_lookup` (function), lines 15128-15138, exports `model_reasoning_probe_lookup`
+- order 1015: `model_reasoning_probe_record` (function), lines 15139-15167, exports `model_reasoning_probe_record`
+- order 1016: `model_reasoning_probe_start` (function), lines 15168-15203, exports `model_reasoning_probe_start`
+- order 1017: `model_reasoning_probe_public` (function), lines 15204-15229, exports `model_reasoning_probe_public`
+- order 1018: `model_reasoning_probe_capabilities` (function), lines 15230-15243, exports `model_reasoning_probe_capabilities`
+- order 1019: `openai_compat_probe_headers` (function), lines 15244-15262, exports `openai_compat_probe_headers`
+- order 1020: `openai_compat_model_list_urls` (function), lines 15263-15296, exports `openai_compat_model_list_urls`
+- order 1021: `anthropic_model_list_url` (function), lines 15297-15311, exports `anthropic_model_list_url`
+- order 1022: `extract_openai_compat_model_ids` (function), lines 15312-15346, exports `extract_openai_compat_model_ids`
+- order 1023: `extract_openai_compat_model_records` (function), lines 15347-15443, exports `extract_openai_compat_model_records`
+- order 1024: `_PROVIDER_MODEL_CACHE_LOCK` (assignment), lines 15444-15446, exports `_PROVIDER_MODEL_CACHE_LOCK`
+- order 1025: `_PROVIDER_MODEL_CACHE` (assignment), lines 15447-15447, exports `_PROVIDER_MODEL_CACHE`
+- order 1026: `_fetch_provider_models_cached` (function), lines 15448-15521, exports `_fetch_provider_models_cached`
+- order 1027: `probe_provider_models` (function), lines 15522-15589, exports `probe_provider_models`
+- order 1035: `_is_http_url` (function), lines 15775-15788, exports `_is_http_url`
+- order 1036: `_resolve_local_path` (function), lines 15789-15806, exports `_resolve_local_path`
 
 ### `mcp/constants.py`
 
 - order 180: `MCP_SERVICE_PORT_OFFSET` (constant), lines 5286-5286, exports `MCP_SERVICE_PORT_OFFSET`
-- order 1144: `MCP_PROTOCOL_VERSION` (constant), lines 27355-27384, exports `MCP_PROTOCOL_VERSION`
-- order 1145: `MCP_NAME_RE` (constant), lines 27385-27385, exports `MCP_NAME_RE`
-- order 1146: `MCP_TOOL_PREFIX` (constant), lines 27386-27386, exports `MCP_TOOL_PREFIX`
-- order 1147: `_MCP_DEFAULT_HANDSHAKE_TIMEOUT` (assignment), lines 27387-27387, exports `_MCP_DEFAULT_HANDSHAKE_TIMEOUT`
-- order 1148: `_MCP_DEFAULT_CALL_TIMEOUT` (assignment), lines 27388-27388, exports `_MCP_DEFAULT_CALL_TIMEOUT`
-- order 1149: `_MCP_MAX_RESULT_CHARS` (assignment), lines 27389-27389, exports `_MCP_MAX_RESULT_CHARS`
-- order 1150: `_MCP_TRUST_STORE_VERSION` (assignment), lines 27390-27390, exports `_MCP_TRUST_STORE_VERSION`
+- order 1145: `MCP_PROTOCOL_VERSION` (constant), lines 27364-27393, exports `MCP_PROTOCOL_VERSION`
+- order 1146: `MCP_NAME_RE` (constant), lines 27394-27394, exports `MCP_NAME_RE`
+- order 1147: `MCP_TOOL_PREFIX` (constant), lines 27395-27395, exports `MCP_TOOL_PREFIX`
+- order 1148: `_MCP_DEFAULT_HANDSHAKE_TIMEOUT` (assignment), lines 27396-27396, exports `_MCP_DEFAULT_HANDSHAKE_TIMEOUT`
+- order 1149: `_MCP_DEFAULT_CALL_TIMEOUT` (assignment), lines 27397-27397, exports `_MCP_DEFAULT_CALL_TIMEOUT`
+- order 1150: `_MCP_MAX_RESULT_CHARS` (assignment), lines 27398-27398, exports `_MCP_MAX_RESULT_CHARS`
+- order 1151: `_MCP_TRUST_STORE_VERSION` (assignment), lines 27399-27399, exports `_MCP_TRUST_STORE_VERSION`
 
 ### `mcp/driver.py`
 
-- order 1151: `mcp_normalize_name` (function), lines 27391-27400, exports `mcp_normalize_name`
-- order 1152: `mcp_normalize_server_configs` (function), lines 27401-27485, exports `mcp_normalize_server_configs`
-- order 1153: `mcp_extract_server_configs` (function), lines 27486-27505, exports `mcp_extract_server_configs`
-- order 1154: `_mcp_sha256_file` (function), lines 27506-27516, exports `_mcp_sha256_file`
-- order 1155: `_mcp_file_identity` (function), lines 27517-27534, exports `_mcp_file_identity`
-- order 1156: `mcp_workspace_identity` (function), lines 27535-27553, exports `mcp_workspace_identity`
-- order 1157: `mcp_config_file_digest` (function), lines 27554-27561, exports `mcp_config_file_digest`
-- order 1158: `mcp_default_trust_store_path` (function), lines 27562-27596, exports `mcp_default_trust_store_path`
-- order 1159: `mcp_record_definition_fingerprint` (function), lines 27597-27611, exports `mcp_record_definition_fingerprint`
-- order 1160: `_mcp_effective_spawn` (function), lines 27612-27699, exports `_mcp_effective_spawn`
-- order 1161: `MCPWorkspaceTrustStore` (class), lines 27700-27761, exports `MCPWorkspaceTrustStore`
-- order 1162: `MCPServerProcess` (class), lines 27762-28117, exports `MCPServerProcess`
-- order 1163: `MCPManager` (class), lines 28118-28744, exports `MCPManager`
+- order 1152: `mcp_normalize_name` (function), lines 27400-27409, exports `mcp_normalize_name`
+- order 1153: `mcp_normalize_server_configs` (function), lines 27410-27494, exports `mcp_normalize_server_configs`
+- order 1154: `mcp_extract_server_configs` (function), lines 27495-27514, exports `mcp_extract_server_configs`
+- order 1155: `_mcp_sha256_file` (function), lines 27515-27525, exports `_mcp_sha256_file`
+- order 1156: `_mcp_file_identity` (function), lines 27526-27543, exports `_mcp_file_identity`
+- order 1157: `mcp_workspace_identity` (function), lines 27544-27562, exports `mcp_workspace_identity`
+- order 1158: `mcp_config_file_digest` (function), lines 27563-27570, exports `mcp_config_file_digest`
+- order 1159: `mcp_default_trust_store_path` (function), lines 27571-27605, exports `mcp_default_trust_store_path`
+- order 1160: `mcp_record_definition_fingerprint` (function), lines 27606-27620, exports `mcp_record_definition_fingerprint`
+- order 1161: `_mcp_effective_spawn` (function), lines 27621-27708, exports `_mcp_effective_spawn`
+- order 1162: `MCPWorkspaceTrustStore` (class), lines 27709-27770, exports `MCPWorkspaceTrustStore`
+- order 1163: `MCPServerProcess` (class), lines 27771-28126, exports `MCPServerProcess`
+- order 1164: `MCPManager` (class), lines 28127-28753, exports `MCPManager`
 
 ### `mcp/service.py`
 
-- order 1376: `McpServiceHandler` (class), lines 148910-149129, exports `McpServiceHandler`
+- order 1377: `McpServiceHandler` (class), lines 149017-149236, exports `McpServiceHandler`
 
 ### `rag/assets.py`
 
-- order 1321: `RAG_ADMIN_INDEX_HTML` (constant), lines 124446-124679, exports `RAG_ADMIN_INDEX_HTML`
-- order 1322: `RAG_ADMIN_CSS` (constant), lines 124680-124784, exports `RAG_ADMIN_CSS`
-- order 1323: `RAG_ADMIN_JS` (constant), lines 124785-127022, exports `RAG_ADMIN_JS`
-- order 1324: `CODE_ADMIN_INDEX_HTML` (constant), lines 127023-127037, exports `CODE_ADMIN_INDEX_HTML`
-- order 1325: `RAG_ADMIN_INDEX_HTML` (constant), lines 127038-127038, exports `RAG_ADMIN_INDEX_HTML`
-- order 1326: `CODE_ADMIN_INDEX_HTML` (constant), lines 127039-127039, exports `CODE_ADMIN_INDEX_HTML`
-- order 1327: `CODE_ADMIN_CSS` (constant), lines 127040-127071, exports `CODE_ADMIN_CSS`
-- order 1328: `CODE_ADMIN_JS` (constant), lines 127072-127076, exports `CODE_ADMIN_JS`
+- order 1322: `RAG_ADMIN_INDEX_HTML` (constant), lines 124553-124786, exports `RAG_ADMIN_INDEX_HTML`
+- order 1323: `RAG_ADMIN_CSS` (constant), lines 124787-124891, exports `RAG_ADMIN_CSS`
+- order 1324: `RAG_ADMIN_JS` (constant), lines 124892-127129, exports `RAG_ADMIN_JS`
+- order 1325: `CODE_ADMIN_INDEX_HTML` (constant), lines 127130-127144, exports `CODE_ADMIN_INDEX_HTML`
+- order 1326: `RAG_ADMIN_INDEX_HTML` (constant), lines 127145-127145, exports `RAG_ADMIN_INDEX_HTML`
+- order 1327: `CODE_ADMIN_INDEX_HTML` (constant), lines 127146-127146, exports `CODE_ADMIN_INDEX_HTML`
+- order 1328: `CODE_ADMIN_CSS` (constant), lines 127147-127178, exports `CODE_ADMIN_CSS`
+- order 1329: `CODE_ADMIN_JS` (constant), lines 127179-127183, exports `CODE_ADMIN_JS`
 
 ### `rag/constants.py`
 
@@ -1380,245 +1381,245 @@ Code_Structure/
 - order 268: `RAG_EMBEDDING_MODE_VALUES` (constant), lines 5428-5428, exports `RAG_EMBEDDING_MODE_VALUES`
 - order 269: `RAG_IMPORT_WORKER_COUNT` (constant), lines 5429-5432, exports `RAG_IMPORT_WORKER_COUNT`
 - order 271: `RAG_PARSE_TIMEOUT_SECONDS` (constant), lines 5437-5440, exports `RAG_PARSE_TIMEOUT_SECONDS`
-- order 1253: `RAG_TERM_GROUPS` (constant), lines 111436-116069, exports `RAG_TERM_GROUPS`
-- order 1254: `RAG_RESEARCH_HINTS` (constant), lines 116070-116091, exports `RAG_RESEARCH_HINTS`
-- order 1255: `RAG_CODE_HINTS` (constant), lines 116092-116102, exports `RAG_CODE_HINTS`
-- order 1256: `RAG_SHORT_TOKEN_ALLOWLIST` (constant), lines 116103-116118, exports `RAG_SHORT_TOKEN_ALLOWLIST`
-- order 1257: `RAG_EN_STOPWORDS` (constant), lines 116119-116191, exports `RAG_EN_STOPWORDS`
-- order 1258: `RAG_ZH_STOPWORDS` (constant), lines 116192-116228, exports `RAG_ZH_STOPWORDS`
-- order 1259: `RAG_GENERIC_ENTITY_TERMS_EN` (constant), lines 116229-116307, exports `RAG_GENERIC_ENTITY_TERMS_EN`
-- order 1260: `RAG_GENERIC_ENTITY_TERMS_ZH` (constant), lines 116308-116350, exports `RAG_GENERIC_ENTITY_TERMS_ZH`
-- order 1261: `RAG_STRUCTURAL_ENTITY_PATTERNS` (constant), lines 116351-116369, exports `RAG_STRUCTURAL_ENTITY_PATTERNS`
-- order 1293: `CODE_LIBRARY_IGNORED_DIRS` (constant), lines 117327-117336, exports `CODE_LIBRARY_IGNORED_DIRS`
-- order 1294: `CODE_LIBRARY_LANGUAGE_BY_EXT` (constant), lines 117337-117393, exports `CODE_LIBRARY_LANGUAGE_BY_EXT`
-- order 1295: `CODE_LIBRARY_SPECIAL_FILENAMES` (constant), lines 117394-117400, exports `CODE_LIBRARY_SPECIAL_FILENAMES`
+- order 1254: `RAG_TERM_GROUPS` (constant), lines 111543-116176, exports `RAG_TERM_GROUPS`
+- order 1255: `RAG_RESEARCH_HINTS` (constant), lines 116177-116198, exports `RAG_RESEARCH_HINTS`
+- order 1256: `RAG_CODE_HINTS` (constant), lines 116199-116209, exports `RAG_CODE_HINTS`
+- order 1257: `RAG_SHORT_TOKEN_ALLOWLIST` (constant), lines 116210-116225, exports `RAG_SHORT_TOKEN_ALLOWLIST`
+- order 1258: `RAG_EN_STOPWORDS` (constant), lines 116226-116298, exports `RAG_EN_STOPWORDS`
+- order 1259: `RAG_ZH_STOPWORDS` (constant), lines 116299-116335, exports `RAG_ZH_STOPWORDS`
+- order 1260: `RAG_GENERIC_ENTITY_TERMS_EN` (constant), lines 116336-116414, exports `RAG_GENERIC_ENTITY_TERMS_EN`
+- order 1261: `RAG_GENERIC_ENTITY_TERMS_ZH` (constant), lines 116415-116457, exports `RAG_GENERIC_ENTITY_TERMS_ZH`
+- order 1262: `RAG_STRUCTURAL_ENTITY_PATTERNS` (constant), lines 116458-116476, exports `RAG_STRUCTURAL_ENTITY_PATTERNS`
+- order 1294: `CODE_LIBRARY_IGNORED_DIRS` (constant), lines 117434-117443, exports `CODE_LIBRARY_IGNORED_DIRS`
+- order 1295: `CODE_LIBRARY_LANGUAGE_BY_EXT` (constant), lines 117444-117500, exports `CODE_LIBRARY_LANGUAGE_BY_EXT`
+- order 1296: `CODE_LIBRARY_SPECIAL_FILENAMES` (constant), lines 117501-117507, exports `CODE_LIBRARY_SPECIAL_FILENAMES`
 
 ### `rag/index.py`
 
-- order 1298: `_code_module_name` (function), lines 117425-117441, exports `_code_module_name`
-- order 1299: `_code_choose_community` (function), lines 117442-117451, exports `_code_choose_community`
-- order 1300: `_code_query_terms` (function), lines 117452-117466, exports `_code_query_terms`
-- order 1309: `TFGraphIDFIndex` (class), lines 118597-120291, exports `TFGraphIDFIndex`
-- order 1318: `CodeGraphIndex` (class), lines 123578-124066, exports `CodeGraphIndex`
+- order 1299: `_code_module_name` (function), lines 117532-117548, exports `_code_module_name`
+- order 1300: `_code_choose_community` (function), lines 117549-117558, exports `_code_choose_community`
+- order 1301: `_code_query_terms` (function), lines 117559-117573, exports `_code_query_terms`
+- order 1310: `TFGraphIDFIndex` (class), lines 118704-120398, exports `TFGraphIDFIndex`
+- order 1319: `CodeGraphIndex` (class), lines 123685-124173, exports `CodeGraphIndex`
 
 ### `rag/ingestion.py`
 
-- order 1277: `_rag_trigram_set` (function), lines 116747-116754, exports `_rag_trigram_set`
-- order 1278: `_rag_jaccard_sim` (function), lines 116755-116764, exports `_rag_jaccard_sim`
-- order 1279: `_rag_mmr_select` (function), lines 116765-116814, exports `_rag_mmr_select`
-- order 1284: `_rag_embed_text` (function), lines 116949-116972, exports `_rag_embed_text`
-- order 1285: `_rag_embed_batch` (function), lines 116973-116981, exports `_rag_embed_batch`
-- order 1286: `_rag_window_for_query` (function), lines 116982-116996, exports `_rag_window_for_query`
-- order 1287: `_rag_focused_excerpt` (function), lines 116997-117039, exports `_rag_focused_excerpt`
-- order 1288: `_rag_query_variants` (function), lines 117040-117079, exports `_rag_query_variants`
-- order 1289: `_rag_parse_segments` (function), lines 117080-117142, exports `_rag_parse_segments`
-- order 1290: `_rag_boundary_split` (function), lines 117143-117200, exports `_rag_boundary_split`
-- order 1316: `_rag_parse_file_worker` (function), lines 122677-122693, exports `_rag_parse_file_worker`
-- order 1317: `RAGIngestionService` (class), lines 122694-123577, exports `RAGIngestionService`
-- order 1320: `CodeIngestionService` (class), lines 124358-124445, exports `CodeIngestionService`
+- order 1278: `_rag_trigram_set` (function), lines 116854-116861, exports `_rag_trigram_set`
+- order 1279: `_rag_jaccard_sim` (function), lines 116862-116871, exports `_rag_jaccard_sim`
+- order 1280: `_rag_mmr_select` (function), lines 116872-116921, exports `_rag_mmr_select`
+- order 1285: `_rag_embed_text` (function), lines 117056-117079, exports `_rag_embed_text`
+- order 1286: `_rag_embed_batch` (function), lines 117080-117088, exports `_rag_embed_batch`
+- order 1287: `_rag_window_for_query` (function), lines 117089-117103, exports `_rag_window_for_query`
+- order 1288: `_rag_focused_excerpt` (function), lines 117104-117146, exports `_rag_focused_excerpt`
+- order 1289: `_rag_query_variants` (function), lines 117147-117186, exports `_rag_query_variants`
+- order 1290: `_rag_parse_segments` (function), lines 117187-117249, exports `_rag_parse_segments`
+- order 1291: `_rag_boundary_split` (function), lines 117250-117307, exports `_rag_boundary_split`
+- order 1317: `_rag_parse_file_worker` (function), lines 122784-122800, exports `_rag_parse_file_worker`
+- order 1318: `RAGIngestionService` (class), lines 122801-123684, exports `RAGIngestionService`
+- order 1321: `CodeIngestionService` (class), lines 124465-124552, exports `CodeIngestionService`
 
 ### `rag/parsers.py`
 
-- order 1262: `EvidenceRecord` (class), lines 116370-116404, exports `EvidenceRecord`
-- order 1263: `_rag_float` (function), lines 116405-116411, exports `_rag_float`
-- order 1264: `_rag_evidence_source_type` (function), lines 116412-116428, exports `_rag_evidence_source_type`
-- order 1265: `_rag_normalize_evidence_record` (function), lines 116429-116484, exports `_rag_normalize_evidence_record`
-- order 1266: `_rag_validate_evidence_record` (function), lines 116485-116527, exports `_rag_validate_evidence_record`
-- order 1267: `_rag_evidence_batches` (function), lines 116528-116545, exports `_rag_evidence_batches`
-- order 1268: `_rag_safe_name` (function), lines 116546-116551, exports `_rag_safe_name`
-- order 1269: `_rag_detect_language` (function), lines 116552-116568, exports `_rag_detect_language`
-- order 1270: `_rag_cjk_ngrams` (function), lines 116569-116583, exports `_rag_cjk_ngrams`
-- order 1271: `_rag_is_noise_token` (function), lines 116584-116605, exports `_rag_is_noise_token`
-- order 1272: `_rag_entity_allowed` (function), lines 116606-116620, exports `_rag_entity_allowed`
-- order 1273: `_rag_filter_entities` (function), lines 116621-116637, exports `_rag_filter_entities`
-- order 1274: `_rag_filename_entity_aliases` (function), lines 116638-116673, exports `_rag_filename_entity_aliases`
-- order 1275: `_rag_apply_filename_entity_policy` (function), lines 116674-116706, exports `_rag_apply_filename_entity_policy`
-- order 1276: `_rag_choose_community` (function), lines 116707-116746, exports `_rag_choose_community`
-- order 1280: `_rag_tokenize` (function), lines 116815-116868, exports `_rag_tokenize`
-- order 1281: `_rag_expand_tokens` (function), lines 116869-116892, exports `_rag_expand_tokens`
-- order 1282: `_rag_extract_entities` (function), lines 116893-116911, exports `_rag_extract_entities`
-- order 1283: `_rag_classify_document` (function), lines 116912-116948, exports `_rag_classify_document`
-- order 1291: `_rag_structure_outline` (function), lines 117201-117239, exports `_rag_structure_outline`
-- order 1292: `_rag_chunk_text` (function), lines 117240-117326, exports `_rag_chunk_text`
-- order 1296: `_code_language_from_name` (function), lines 117401-117419, exports `_code_language_from_name`
-- order 1297: `_code_is_test_path` (function), lines 117420-117424, exports `_code_is_test_path`
-- order 1301: `_CallCollector` (class), lines 117467-117481, exports `_CallCollector`
-- order 1302: `_ALGO_COMPLEXITY_RE` (assignment), lines 117482-117484, exports `_ALGO_COMPLEXITY_RE`
-- order 1303: `_ALGO_STEP_RE` (assignment), lines 117485-117485, exports `_ALGO_STEP_RE`
-- order 1304: `_ALGO_MATH_VARS` (assignment), lines 117486-117486, exports `_ALGO_MATH_VARS`
-- order 1305: `_ALGO_DOC_KEYWORDS` (assignment), lines 117487-117487, exports `_ALGO_DOC_KEYWORDS`
-- order 1306: `_detect_algo_chunk` (function), lines 117488-117513, exports `_detect_algo_chunk`
-- order 1307: `CodeContentParser` (class), lines 117514-118080, exports `CodeContentParser`
-- order 1308: `RAGContentParser` (class), lines 118081-118596, exports `RAGContentParser`
+- order 1263: `EvidenceRecord` (class), lines 116477-116511, exports `EvidenceRecord`
+- order 1264: `_rag_float` (function), lines 116512-116518, exports `_rag_float`
+- order 1265: `_rag_evidence_source_type` (function), lines 116519-116535, exports `_rag_evidence_source_type`
+- order 1266: `_rag_normalize_evidence_record` (function), lines 116536-116591, exports `_rag_normalize_evidence_record`
+- order 1267: `_rag_validate_evidence_record` (function), lines 116592-116634, exports `_rag_validate_evidence_record`
+- order 1268: `_rag_evidence_batches` (function), lines 116635-116652, exports `_rag_evidence_batches`
+- order 1269: `_rag_safe_name` (function), lines 116653-116658, exports `_rag_safe_name`
+- order 1270: `_rag_detect_language` (function), lines 116659-116675, exports `_rag_detect_language`
+- order 1271: `_rag_cjk_ngrams` (function), lines 116676-116690, exports `_rag_cjk_ngrams`
+- order 1272: `_rag_is_noise_token` (function), lines 116691-116712, exports `_rag_is_noise_token`
+- order 1273: `_rag_entity_allowed` (function), lines 116713-116727, exports `_rag_entity_allowed`
+- order 1274: `_rag_filter_entities` (function), lines 116728-116744, exports `_rag_filter_entities`
+- order 1275: `_rag_filename_entity_aliases` (function), lines 116745-116780, exports `_rag_filename_entity_aliases`
+- order 1276: `_rag_apply_filename_entity_policy` (function), lines 116781-116813, exports `_rag_apply_filename_entity_policy`
+- order 1277: `_rag_choose_community` (function), lines 116814-116853, exports `_rag_choose_community`
+- order 1281: `_rag_tokenize` (function), lines 116922-116975, exports `_rag_tokenize`
+- order 1282: `_rag_expand_tokens` (function), lines 116976-116999, exports `_rag_expand_tokens`
+- order 1283: `_rag_extract_entities` (function), lines 117000-117018, exports `_rag_extract_entities`
+- order 1284: `_rag_classify_document` (function), lines 117019-117055, exports `_rag_classify_document`
+- order 1292: `_rag_structure_outline` (function), lines 117308-117346, exports `_rag_structure_outline`
+- order 1293: `_rag_chunk_text` (function), lines 117347-117433, exports `_rag_chunk_text`
+- order 1297: `_code_language_from_name` (function), lines 117508-117526, exports `_code_language_from_name`
+- order 1298: `_code_is_test_path` (function), lines 117527-117531, exports `_code_is_test_path`
+- order 1302: `_CallCollector` (class), lines 117574-117588, exports `_CallCollector`
+- order 1303: `_ALGO_COMPLEXITY_RE` (assignment), lines 117589-117591, exports `_ALGO_COMPLEXITY_RE`
+- order 1304: `_ALGO_STEP_RE` (assignment), lines 117592-117592, exports `_ALGO_STEP_RE`
+- order 1305: `_ALGO_MATH_VARS` (assignment), lines 117593-117593, exports `_ALGO_MATH_VARS`
+- order 1306: `_ALGO_DOC_KEYWORDS` (assignment), lines 117594-117594, exports `_ALGO_DOC_KEYWORDS`
+- order 1307: `_detect_algo_chunk` (function), lines 117595-117620, exports `_detect_algo_chunk`
+- order 1308: `CodeContentParser` (class), lines 117621-118187, exports `CodeContentParser`
+- order 1309: `RAGContentParser` (class), lines 118188-118703, exports `RAGContentParser`
 
 ### `rag/store.py`
 
-- order 1310: `RAGLibraryStore` (class), lines 120292-120930, exports `RAGLibraryStore`
-- order 1311: `WikiStore` (class), lines 120931-121486, exports `WikiStore`
-- order 1312: `UserMemoryStore` (class), lines 121487-122164, exports `UserMemoryStore`
-- order 1313: `UserInteractionOptimizer` (class), lines 122165-122233, exports `UserInteractionOptimizer`
-- order 1314: `UserIntentProfiler` (class), lines 122234-122275, exports `UserIntentProfiler`
-- order 1315: `WorkflowMemoryStore` (class), lines 122276-122676, exports `WorkflowMemoryStore`
-- order 1319: `CodeLibraryStore` (class), lines 124067-124357, exports `CodeLibraryStore`
+- order 1311: `RAGLibraryStore` (class), lines 120399-121037, exports `RAGLibraryStore`
+- order 1312: `WikiStore` (class), lines 121038-121593, exports `WikiStore`
+- order 1313: `UserMemoryStore` (class), lines 121594-122271, exports `UserMemoryStore`
+- order 1314: `UserInteractionOptimizer` (class), lines 122272-122340, exports `UserInteractionOptimizer`
+- order 1315: `UserIntentProfiler` (class), lines 122341-122382, exports `UserIntentProfiler`
+- order 1316: `WorkflowMemoryStore` (class), lines 122383-122783, exports `WorkflowMemoryStore`
+- order 1320: `CodeLibraryStore` (class), lines 124174-124464, exports `CodeLibraryStore`
 
 ### `rag/web_search.py`
 
-- order 900: `_agent_web_bool` (function), lines 11034-11041, exports `_agent_web_bool`
-- order 901: `_agent_web_int` (function), lines 11042-11049, exports `_agent_web_int`
-- order 902: `_agent_web_host_is_local_name` (function), lines 11050-11056, exports `_agent_web_host_is_local_name`
-- order 903: `_agent_web_ip_is_blocked` (function), lines 11057-11071, exports `_agent_web_ip_is_blocked`
-- order 904: `_agent_web_canonical_url` (function), lines 11072-11101, exports `_agent_web_canonical_url`
-- order 905: `_agent_web_domain_to_seed` (function), lines 11102-11113, exports `_agent_web_domain_to_seed`
-- order 906: `_agent_web_query_terms` (function), lines 11114-11131, exports `_agent_web_query_terms`
-- order 907: `_agent_web_query_domain_hints` (function), lines 11132-11172, exports `_agent_web_query_domain_hints`
-- order 908: `_agent_web_query_needs_fresh_network` (function), lines 11173-11195, exports `_agent_web_query_needs_fresh_network`
-- order 909: `_agent_web_extract_text_snippet` (function), lines 11196-11213, exports `_agent_web_extract_text_snippet`
-- order 910: `AgentWebHTMLParser` (class), lines 11214-11293, exports `AgentWebHTMLParser`
-- order 911: `_agent_web_decompress_bytes` (function), lines 11294-11317, exports `_agent_web_decompress_bytes`
-- order 912: `_agent_web_charset_candidates` (function), lines 11318-11376, exports `_agent_web_charset_candidates`
-- order 913: `_agent_web_decode_text_bytes` (function), lines 11377-11411, exports `_agent_web_decode_text_bytes`
-- order 914: `AgentWebSearchEngine` (class), lines 11412-13192, exports `AgentWebSearchEngine`
+- order 901: `_agent_web_bool` (function), lines 11043-11050, exports `_agent_web_bool`
+- order 902: `_agent_web_int` (function), lines 11051-11058, exports `_agent_web_int`
+- order 903: `_agent_web_host_is_local_name` (function), lines 11059-11065, exports `_agent_web_host_is_local_name`
+- order 904: `_agent_web_ip_is_blocked` (function), lines 11066-11080, exports `_agent_web_ip_is_blocked`
+- order 905: `_agent_web_canonical_url` (function), lines 11081-11110, exports `_agent_web_canonical_url`
+- order 906: `_agent_web_domain_to_seed` (function), lines 11111-11122, exports `_agent_web_domain_to_seed`
+- order 907: `_agent_web_query_terms` (function), lines 11123-11140, exports `_agent_web_query_terms`
+- order 908: `_agent_web_query_domain_hints` (function), lines 11141-11181, exports `_agent_web_query_domain_hints`
+- order 909: `_agent_web_query_needs_fresh_network` (function), lines 11182-11204, exports `_agent_web_query_needs_fresh_network`
+- order 910: `_agent_web_extract_text_snippet` (function), lines 11205-11222, exports `_agent_web_extract_text_snippet`
+- order 911: `AgentWebHTMLParser` (class), lines 11223-11302, exports `AgentWebHTMLParser`
+- order 912: `_agent_web_decompress_bytes` (function), lines 11303-11326, exports `_agent_web_decompress_bytes`
+- order 913: `_agent_web_charset_candidates` (function), lines 11327-11385, exports `_agent_web_charset_candidates`
+- order 914: `_agent_web_decode_text_bytes` (function), lines 11386-11420, exports `_agent_web_decode_text_bytes`
+- order 915: `AgentWebSearchEngine` (class), lines 11421-13201, exports `AgentWebSearchEngine`
 
 ### `server/http.py`
 
-- order 759: `admin_language_payload` (function), lines 7760-7771, exports `admin_language_payload`
-- order 884: `_UI_TRUNCATION_MARKER` (assignment), lines 10560-10562, exports `_UI_TRUNCATION_MARKER`
-- order 885: `_ui_trim_text` (function), lines 10563-10571, exports `_ui_trim_text`
-- order 886: `_bounded_ui_value` (function), lines 10572-10632, exports `_bounded_ui_value`
-- order 887: `_bounded_ui_row` (function), lines 10633-10684, exports `_bounded_ui_row`
-- order 888: `_bounded_ui_rows` (function), lines 10685-10733, exports `_bounded_ui_rows`
-- order 889: `_bounded_ui_is_pinned` (function), lines 10734-10738, exports `_bounded_ui_is_pinned`
-- order 890: `_bounded_ui_row_identity` (function), lines 10739-10745, exports `_bounded_ui_row_identity`
-- order 891: `_bounded_ui_feed_window` (function), lines 10746-10756, exports `_bounded_ui_feed_window`
-- order 892: `_bounded_ui_feed_rows` (function), lines 10757-10789, exports `_bounded_ui_feed_rows`
-- order 893: `_bounded_ui_drop_oldest` (function), lines 10790-10800, exports `_bounded_ui_drop_oldest`
-- order 894: `_enforce_ui_payload_budget` (function), lines 10801-10848, exports `_enforce_ui_payload_budget`
-- order 895: `_apply_lite_snapshot_bounds` (function), lines 10849-10916, exports `_apply_lite_snapshot_bounds`
-- order 1365: `AgentHTTPServer` (class), lines 142186-142225, exports `AgentHTTPServer`
-- order 1368: `Handler` (class), lines 143445-145458, exports `Handler`
-- order 1371: `SkillsReviewHandler` (class), lines 146267-146380, exports `SkillsReviewHandler`
-- order 1375: `CollaborationHandler` (class), lines 148438-148909, exports `CollaborationHandler`
+- order 760: `admin_language_payload` (function), lines 7764-7775, exports `admin_language_payload`
+- order 885: `_UI_TRUNCATION_MARKER` (assignment), lines 10569-10571, exports `_UI_TRUNCATION_MARKER`
+- order 886: `_ui_trim_text` (function), lines 10572-10580, exports `_ui_trim_text`
+- order 887: `_bounded_ui_value` (function), lines 10581-10641, exports `_bounded_ui_value`
+- order 888: `_bounded_ui_row` (function), lines 10642-10693, exports `_bounded_ui_row`
+- order 889: `_bounded_ui_rows` (function), lines 10694-10742, exports `_bounded_ui_rows`
+- order 890: `_bounded_ui_is_pinned` (function), lines 10743-10747, exports `_bounded_ui_is_pinned`
+- order 891: `_bounded_ui_row_identity` (function), lines 10748-10754, exports `_bounded_ui_row_identity`
+- order 892: `_bounded_ui_feed_window` (function), lines 10755-10765, exports `_bounded_ui_feed_window`
+- order 893: `_bounded_ui_feed_rows` (function), lines 10766-10798, exports `_bounded_ui_feed_rows`
+- order 894: `_bounded_ui_drop_oldest` (function), lines 10799-10809, exports `_bounded_ui_drop_oldest`
+- order 895: `_enforce_ui_payload_budget` (function), lines 10810-10857, exports `_enforce_ui_payload_budget`
+- order 896: `_apply_lite_snapshot_bounds` (function), lines 10858-10925, exports `_apply_lite_snapshot_bounds`
+- order 1366: `AgentHTTPServer` (class), lines 142293-142332, exports `AgentHTTPServer`
+- order 1369: `Handler` (class), lines 143552-145565, exports `Handler`
+- order 1372: `SkillsReviewHandler` (class), lines 146374-146487, exports `SkillsReviewHandler`
+- order 1376: `CollaborationHandler` (class), lines 148545-149016, exports `CollaborationHandler`
 
 ### `server/rag_admin.py`
 
-- order 1370: `_RagAdminAuthMixin` (class), lines 146109-146266, exports `_RagAdminAuthMixin`
-- order 1372: `RagAdminHandler` (class), lines 146381-146581, exports `RagAdminHandler`
-- order 1373: `CodeAdminHandler` (class), lines 146582-146780, exports `CodeAdminHandler`
+- order 1371: `_RagAdminAuthMixin` (class), lines 146216-146373, exports `_RagAdminAuthMixin`
+- order 1373: `RagAdminHandler` (class), lines 146488-146688, exports `RagAdminHandler`
+- order 1374: `CodeAdminHandler` (class), lines 146689-146887, exports `CodeAdminHandler`
 
 ### `server/skills.py`
 
-- order 1369: `SkillsHandler` (class), lines 145459-146108, exports `SkillsHandler`
+- order 1370: `SkillsHandler` (class), lines 145566-146215, exports `SkillsHandler`
 
 ### `session/manager.py`
 
-- order 796: `SessionCreationLimitExceeded` (class), lines 8964-8969, exports `SessionCreationLimitExceeded`
-- order 1227: `SessionManager` (class), lines 100297-102944, exports `SessionManager`
+- order 797: `SessionCreationLimitExceeded` (class), lines 8968-8973, exports `SessionCreationLimitExceeded`
+- order 1228: `SessionManager` (class), lines 100404-103051, exports `SessionManager`
 
 ### `session/state.py`
 
-- order 1226: `SessionState` (class), lines 33900-100296, exports `SessionState`
+- order 1227: `SessionState` (class), lines 33961-100403, exports `SessionState`
 
 ### `skills/embedded.py`
 
-- order 1099: `EMBEDDED_SKILLS_ARCHIVE_B64` (constant), lines 20124-20125, exports `EMBEDDED_SKILLS_ARCHIVE_B64`
-- order 1100: `EMBEDDED_SKILLS_ARCHIVE_SHA256` (constant), lines 20126-20126, exports `EMBEDDED_SKILLS_ARCHIVE_SHA256`
-- order 1101: `EMBEDDED_SKILLS_ARCHIVE_FILES` (constant), lines 20127-20149, exports `EMBEDDED_SKILLS_ARCHIVE_FILES`
-- order 1126: `BUILTIN_CLAWHUB_SKILLS_VERSION` (constant), lines 23385-23387, exports `BUILTIN_CLAWHUB_SKILLS_VERSION`
-- order 1127: `EMBEDDED_CLAWHUB_SKILLS_ARCHIVE_B64` (constant), lines 23388-23633, exports `EMBEDDED_CLAWHUB_SKILLS_ARCHIVE_B64`
-- order 1129: `MCP_BUILDER_SKILL_MD` (constant), lines 23681-23855, exports `MCP_BUILDER_SKILL_MD`
-- order 1132: `SKILL_PROTOCOL_LOCAL` (constant), lines 23887-23888, exports `SKILL_PROTOCOL_LOCAL`
-- order 1133: `SKILL_PROTOCOL_CLAWHUB` (constant), lines 23889-23889, exports `SKILL_PROTOCOL_CLAWHUB`
-- order 1134: `SKILL_PROTOCOL_HTTP_JSON` (constant), lines 23890-23890, exports `SKILL_PROTOCOL_HTTP_JSON`
-- order 1135: `SKILL_PROTOCOL_SPECS` (constant), lines 23891-23923, exports `SKILL_PROTOCOL_SPECS`
+- order 1100: `EMBEDDED_SKILLS_ARCHIVE_B64` (constant), lines 20133-20134, exports `EMBEDDED_SKILLS_ARCHIVE_B64`
+- order 1101: `EMBEDDED_SKILLS_ARCHIVE_SHA256` (constant), lines 20135-20135, exports `EMBEDDED_SKILLS_ARCHIVE_SHA256`
+- order 1102: `EMBEDDED_SKILLS_ARCHIVE_FILES` (constant), lines 20136-20158, exports `EMBEDDED_SKILLS_ARCHIVE_FILES`
+- order 1127: `BUILTIN_CLAWHUB_SKILLS_VERSION` (constant), lines 23394-23396, exports `BUILTIN_CLAWHUB_SKILLS_VERSION`
+- order 1128: `EMBEDDED_CLAWHUB_SKILLS_ARCHIVE_B64` (constant), lines 23397-23642, exports `EMBEDDED_CLAWHUB_SKILLS_ARCHIVE_B64`
+- order 1130: `MCP_BUILDER_SKILL_MD` (constant), lines 23690-23864, exports `MCP_BUILDER_SKILL_MD`
+- order 1133: `SKILL_PROTOCOL_LOCAL` (constant), lines 23896-23897, exports `SKILL_PROTOCOL_LOCAL`
+- order 1134: `SKILL_PROTOCOL_CLAWHUB` (constant), lines 23898-23898, exports `SKILL_PROTOCOL_CLAWHUB`
+- order 1135: `SKILL_PROTOCOL_HTTP_JSON` (constant), lines 23899-23899, exports `SKILL_PROTOCOL_HTTP_JSON`
+- order 1136: `SKILL_PROTOCOL_SPECS` (constant), lines 23900-23932, exports `SKILL_PROTOCOL_SPECS`
 
 ### `skills/provisioning.py`
 
-- order 1102: `ensure_embedded_skills_at_root` (function), lines 20150-20215, exports `ensure_embedded_skills_at_root`
-- order 1103: `ensure_embedded_skills` (function), lines 20216-20219, exports `ensure_embedded_skills`
-- order 1105: `detect_upload_parser_capabilities` (function), lines 20226-20242, exports `detect_upload_parser_capabilities`
-- order 1106: `_render_cap_markdown` (function), lines 20243-20258, exports `_render_cap_markdown`
-- order 1107: `_write_text_if_changed` (function), lines 20259-20265, exports `_write_text_if_changed`
-- order 1108: `ensure_generated_document_skills` (function), lines 20266-20355, exports `ensure_generated_document_skills`
-- order 1109: `ensure_generated_image_coding_feedback_skill` (function), lines 20356-20456, exports `ensure_generated_image_coding_feedback_skill`
-- order 1110: `_skill_knowledge_files` (function), lines 20457-20477, exports `_skill_knowledge_files`
-- order 1111: `analyze_skill_building_knowledge` (function), lines 20478-20533, exports `analyze_skill_building_knowledge`
-- order 1112: `_sanitize_skill_slug` (function), lines 20534-20537, exports `_sanitize_skill_slug`
-- order 1113: `_build_skills_gen_skill_content` (function), lines 20538-20570, exports `_build_skills_gen_skill_content`
-- order 1114: `ensure_generated_skills_gen_skill` (function), lines 20571-20576, exports `ensure_generated_skills_gen_skill`
-- order 1115: `ensure_generated_execution_recovery_skill` (function), lines 20577-20661, exports `ensure_generated_execution_recovery_skill`
-- order 1116: `ensure_generated_systematic_debugging_skill` (function), lines 20662-20935, exports `ensure_generated_systematic_debugging_skill`
-- order 1117: `ensure_generated_code_engineering_mastery_skill` (function), lines 20936-21055, exports `ensure_generated_code_engineering_mastery_skill`
-- order 1118: `ensure_generated_smart_file_navigation_skill` (function), lines 21056-21172, exports `ensure_generated_smart_file_navigation_skill`
-- order 1119: `ensure_generated_html_frontend_report_skills` (function), lines 21173-21381, exports `ensure_generated_html_frontend_report_skills`
-- order 1120: `ensure_generated_deep_research_skills` (function), lines 21382-21651, exports `ensure_generated_deep_research_skills`
-- order 1121: `ensure_generated_research_scientific_skills` (function), lines 21652-22289, exports `ensure_generated_research_scientific_skills`
-- order 1122: `ensure_generated_rag_mastery_skills` (function), lines 22290-22591, exports `ensure_generated_rag_mastery_skills`
-- order 1123: `ensure_generated_multimodal_comprehension_skills` (function), lines 22592-23286, exports `ensure_generated_multimodal_comprehension_skills`
-- order 1124: `ensure_generated_runtime_skills_manifest` (function), lines 23287-23321, exports `ensure_generated_runtime_skills_manifest`
-- order 1125: `ensure_generated_agent_web_search_skill` (function), lines 23322-23384, exports `ensure_generated_agent_web_search_skill`
-- order 1128: `ensure_embedded_clawhub_skills` (function), lines 23634-23680, exports `ensure_embedded_clawhub_skills`
-- order 1130: `ensure_generated_mcp_builder_skill` (function), lines 23856-23867, exports `ensure_generated_mcp_builder_skill`
-- order 1131: `ensure_runtime_skills` (function), lines 23868-23886, exports `ensure_runtime_skills`
+- order 1103: `ensure_embedded_skills_at_root` (function), lines 20159-20224, exports `ensure_embedded_skills_at_root`
+- order 1104: `ensure_embedded_skills` (function), lines 20225-20228, exports `ensure_embedded_skills`
+- order 1106: `detect_upload_parser_capabilities` (function), lines 20235-20251, exports `detect_upload_parser_capabilities`
+- order 1107: `_render_cap_markdown` (function), lines 20252-20267, exports `_render_cap_markdown`
+- order 1108: `_write_text_if_changed` (function), lines 20268-20274, exports `_write_text_if_changed`
+- order 1109: `ensure_generated_document_skills` (function), lines 20275-20364, exports `ensure_generated_document_skills`
+- order 1110: `ensure_generated_image_coding_feedback_skill` (function), lines 20365-20465, exports `ensure_generated_image_coding_feedback_skill`
+- order 1111: `_skill_knowledge_files` (function), lines 20466-20486, exports `_skill_knowledge_files`
+- order 1112: `analyze_skill_building_knowledge` (function), lines 20487-20542, exports `analyze_skill_building_knowledge`
+- order 1113: `_sanitize_skill_slug` (function), lines 20543-20546, exports `_sanitize_skill_slug`
+- order 1114: `_build_skills_gen_skill_content` (function), lines 20547-20579, exports `_build_skills_gen_skill_content`
+- order 1115: `ensure_generated_skills_gen_skill` (function), lines 20580-20585, exports `ensure_generated_skills_gen_skill`
+- order 1116: `ensure_generated_execution_recovery_skill` (function), lines 20586-20670, exports `ensure_generated_execution_recovery_skill`
+- order 1117: `ensure_generated_systematic_debugging_skill` (function), lines 20671-20944, exports `ensure_generated_systematic_debugging_skill`
+- order 1118: `ensure_generated_code_engineering_mastery_skill` (function), lines 20945-21064, exports `ensure_generated_code_engineering_mastery_skill`
+- order 1119: `ensure_generated_smart_file_navigation_skill` (function), lines 21065-21181, exports `ensure_generated_smart_file_navigation_skill`
+- order 1120: `ensure_generated_html_frontend_report_skills` (function), lines 21182-21390, exports `ensure_generated_html_frontend_report_skills`
+- order 1121: `ensure_generated_deep_research_skills` (function), lines 21391-21660, exports `ensure_generated_deep_research_skills`
+- order 1122: `ensure_generated_research_scientific_skills` (function), lines 21661-22298, exports `ensure_generated_research_scientific_skills`
+- order 1123: `ensure_generated_rag_mastery_skills` (function), lines 22299-22600, exports `ensure_generated_rag_mastery_skills`
+- order 1124: `ensure_generated_multimodal_comprehension_skills` (function), lines 22601-23295, exports `ensure_generated_multimodal_comprehension_skills`
+- order 1125: `ensure_generated_runtime_skills_manifest` (function), lines 23296-23330, exports `ensure_generated_runtime_skills_manifest`
+- order 1126: `ensure_generated_agent_web_search_skill` (function), lines 23331-23393, exports `ensure_generated_agent_web_search_skill`
+- order 1129: `ensure_embedded_clawhub_skills` (function), lines 23643-23689, exports `ensure_embedded_clawhub_skills`
+- order 1131: `ensure_generated_mcp_builder_skill` (function), lines 23865-23876, exports `ensure_generated_mcp_builder_skill`
+- order 1132: `ensure_runtime_skills` (function), lines 23877-23895, exports `ensure_runtime_skills`
 
 ### `skills/store.py`
 
-- order 587: `_skill_term_match` (function), lines 6410-6430, exports `_skill_term_match`
-- order 1136: `_BUILTIN_SKILLS` (assignment), lines 23924-24032, exports `_BUILTIN_SKILLS`
-- order 1137: `SkillStore` (class), lines 24033-25948, exports `SkillStore`
+- order 588: `_skill_term_match` (function), lines 6414-6434, exports `_skill_term_match`
+- order 1137: `_BUILTIN_SKILLS` (assignment), lines 23933-24041, exports `_BUILTIN_SKILLS`
+- order 1138: `SkillStore` (class), lines 24042-25957, exports `SkillStore`
 
 ### `skills/studio.py`
 
-- order 1348: `SkillsStudioError` (class), lines 128310-128319, exports `SkillsStudioError`
-- order 1349: `_studio_slug` (function), lines 128320-128335, exports `_studio_slug`
-- order 1350: `_studio_hash` (function), lines 128336-128339, exports `_studio_hash`
-- order 1351: `_studio_cookie_value` (function), lines 128340-128349, exports `_studio_cookie_value`
-- order 1352: `SkillsStudioStore` (class), lines 128350-130207, exports `SkillsStudioStore`
+- order 1349: `SkillsStudioError` (class), lines 128417-128426, exports `SkillsStudioError`
+- order 1350: `_studio_slug` (function), lines 128427-128442, exports `_studio_slug`
+- order 1351: `_studio_hash` (function), lines 128443-128446, exports `_studio_hash`
+- order 1352: `_studio_cookie_value` (function), lines 128447-128456, exports `_studio_cookie_value`
+- order 1353: `SkillsStudioStore` (class), lines 128457-130314, exports `SkillsStudioStore`
 
 ### `utils/compress.py`
 
-- order 918: `compress_text_blob` (function), lines 13357-13363, exports `compress_text_blob`
-- order 919: `decompress_text_blob` (function), lines 13364-13373, exports `decompress_text_blob`
+- order 919: `compress_text_blob` (function), lines 13366-13372, exports `compress_text_blob`
+- order 920: `decompress_text_blob` (function), lines 13373-13382, exports `decompress_text_blob`
 
 ### `utils/crypto.py`
 
-- order 1041: `CryptoBox` (class), lines 16825-16978, exports `CryptoBox`
+- order 1042: `CryptoBox` (class), lines 16834-16987, exports `CryptoBox`
 
 ### `utils/errors.py`
 
-- order 946: `EmptyActionError` (class), lines 13990-13993, exports `EmptyActionError`
-- order 1139: `ProcessManagerError` (class), lines 26084-26089, exports `ProcessManagerError`
+- order 947: `EmptyActionError` (class), lines 13999-14002, exports `EmptyActionError`
+- order 1140: `ProcessManagerError` (class), lines 26093-26098, exports `ProcessManagerError`
 
 ### `utils/files.py`
 
-- order 746: `_normalize_js_lib_asset_ref` (function), lines 7516-7531, exports `_normalize_js_lib_asset_ref`
-- order 747: `_resolve_js_lib_asset_path` (function), lines 7532-7563, exports `_resolve_js_lib_asset_path`
-- order 748: `_discover_extra_js_lib_files` (function), lines 7564-7596, exports `_discover_extra_js_lib_files`
-- order 859: `safe_path` (function), lines 9973-9983, exports `safe_path`
-- order 860: `_safe_js_filename` (function), lines 9984-9992, exports `_safe_js_filename`
-- order 861: `_sha256_bytes` (function), lines 9993-9995, exports `_sha256_bytes`
-- order 862: `_sha256_file` (function), lines 9996-10005, exports `_sha256_file`
-- order 863: `_download_http_bytes` (function), lines 10006-10015, exports `_download_http_bytes`
-- order 864: `offline_js_lib_root` (function), lines 10016-10018, exports `offline_js_lib_root`
-- order 865: `_offline_js_entry_relative_path` (function), lines 10019-10024, exports `_offline_js_entry_relative_path`
-- order 866: `_archive_member_relative_path` (function), lines 10025-10035, exports `_archive_member_relative_path`
-- order 867: `_path_size_bytes` (function), lines 10036-10052, exports `_path_size_bytes`
-- order 868: `_extract_archive_to_dir` (function), lines 10053-10094, exports `_extract_archive_to_dir`
-- order 869: `_package_required_paths` (function), lines 10095-10102, exports `_package_required_paths`
-- order 870: `_package_required_globs` (function), lines 10103-10119, exports `_package_required_globs`
-- order 871: `_package_install_ready` (function), lines 10120-10142, exports `_package_install_ready`
-- order 872: `_postprocess_offline_js_package` (function), lines 10143-10179, exports `_postprocess_offline_js_package`
-- order 873: `_ensure_offline_js_package` (function), lines 10180-10224, exports `_ensure_offline_js_package`
-- order 874: `_render_offline_js_catalog_md` (function), lines 10225-10242, exports `_render_offline_js_catalog_md`
-- order 875: `load_offline_js_lib_index` (function), lines 10243-10253, exports `load_offline_js_lib_index`
-- order 876: `ensure_offline_js_libs` (function), lines 10254-10412, exports `ensure_offline_js_libs`
-- order 877: `_offline_js_catalog_entry_for_asset` (function), lines 10413-10433, exports `_offline_js_catalog_entry_for_asset`
-- order 878: `ensure_offline_js_asset` (function), lines 10434-10491, exports `ensure_offline_js_asset`
-- order 879: `_normalize_external_js_url` (function), lines 10492-10497, exports `_normalize_external_js_url`
-- order 880: `is_external_js_src` (function), lines 10498-10501, exports `is_external_js_src`
-- order 881: `match_offline_js_catalog_by_url` (function), lines 10502-10519, exports `match_offline_js_catalog_by_url`
-- order 882: `cache_external_js_url` (function), lines 10520-10555, exports `cache_external_js_url`
-- order 1044: `try_read_text` (function), lines 17222-17231, exports `try_read_text`
-- order 1067: `_start_offline_js_warmup` (function), lines 18853-18870, exports `_start_offline_js_warmup`
+- order 747: `_normalize_js_lib_asset_ref` (function), lines 7520-7535, exports `_normalize_js_lib_asset_ref`
+- order 748: `_resolve_js_lib_asset_path` (function), lines 7536-7567, exports `_resolve_js_lib_asset_path`
+- order 749: `_discover_extra_js_lib_files` (function), lines 7568-7600, exports `_discover_extra_js_lib_files`
+- order 860: `safe_path` (function), lines 9982-9992, exports `safe_path`
+- order 861: `_safe_js_filename` (function), lines 9993-10001, exports `_safe_js_filename`
+- order 862: `_sha256_bytes` (function), lines 10002-10004, exports `_sha256_bytes`
+- order 863: `_sha256_file` (function), lines 10005-10014, exports `_sha256_file`
+- order 864: `_download_http_bytes` (function), lines 10015-10024, exports `_download_http_bytes`
+- order 865: `offline_js_lib_root` (function), lines 10025-10027, exports `offline_js_lib_root`
+- order 866: `_offline_js_entry_relative_path` (function), lines 10028-10033, exports `_offline_js_entry_relative_path`
+- order 867: `_archive_member_relative_path` (function), lines 10034-10044, exports `_archive_member_relative_path`
+- order 868: `_path_size_bytes` (function), lines 10045-10061, exports `_path_size_bytes`
+- order 869: `_extract_archive_to_dir` (function), lines 10062-10103, exports `_extract_archive_to_dir`
+- order 870: `_package_required_paths` (function), lines 10104-10111, exports `_package_required_paths`
+- order 871: `_package_required_globs` (function), lines 10112-10128, exports `_package_required_globs`
+- order 872: `_package_install_ready` (function), lines 10129-10151, exports `_package_install_ready`
+- order 873: `_postprocess_offline_js_package` (function), lines 10152-10188, exports `_postprocess_offline_js_package`
+- order 874: `_ensure_offline_js_package` (function), lines 10189-10233, exports `_ensure_offline_js_package`
+- order 875: `_render_offline_js_catalog_md` (function), lines 10234-10251, exports `_render_offline_js_catalog_md`
+- order 876: `load_offline_js_lib_index` (function), lines 10252-10262, exports `load_offline_js_lib_index`
+- order 877: `ensure_offline_js_libs` (function), lines 10263-10421, exports `ensure_offline_js_libs`
+- order 878: `_offline_js_catalog_entry_for_asset` (function), lines 10422-10442, exports `_offline_js_catalog_entry_for_asset`
+- order 879: `ensure_offline_js_asset` (function), lines 10443-10500, exports `ensure_offline_js_asset`
+- order 880: `_normalize_external_js_url` (function), lines 10501-10506, exports `_normalize_external_js_url`
+- order 881: `is_external_js_src` (function), lines 10507-10510, exports `is_external_js_src`
+- order 882: `match_offline_js_catalog_by_url` (function), lines 10511-10528, exports `match_offline_js_catalog_by_url`
+- order 883: `cache_external_js_url` (function), lines 10529-10564, exports `cache_external_js_url`
+- order 1045: `try_read_text` (function), lines 17231-17240, exports `try_read_text`
+- order 1068: `_start_offline_js_warmup` (function), lines 18862-18879, exports `_start_offline_js_warmup`
 
 ### `utils/http.py`
 
@@ -1626,145 +1627,145 @@ Code_Structure/
 - order 124: `_HTTP_SSL_CONTEXT` (assignment), lines 4912-4912, exports `_HTTP_SSL_CONTEXT`
 - order 151: `_shared_http_ssl_context` (function), lines 4976-4999, exports `_shared_http_ssl_context`
 - order 152: `urlopen` (function), lines 5000-5009, exports `urlopen`
-- order 852: `json_response_bytes` (function), lines 9918-9920, exports `json_response_bytes`
-- order 853: `read_http_json_body` (function), lines 9921-9934, exports `read_http_json_body`
-- order 854: `close_if_http_request_body_unread` (function), lines 9935-9948, exports `close_if_http_request_body_unread`
+- order 853: `json_response_bytes` (function), lines 9927-9929, exports `json_response_bytes`
+- order 854: `read_http_json_body` (function), lines 9930-9943, exports `read_http_json_body`
+- order 855: `close_if_http_request_body_unread` (function), lines 9944-9957, exports `close_if_http_request_body_unread`
 
 ### `utils/json_utils.py`
 
 - order 175: `JSON_FSYNC_ENABLED` (constant), lines 5281-5281, exports `JSON_FSYNC_ENABLED`
-- order 851: `json_dumps` (function), lines 9914-9917, exports `json_dumps`
-- order 934: `parse_tool_arguments` (function), lines 13737-13747, exports `parse_tool_arguments`
-- order 935: `repair_truncated_json_object` (function), lines 13748-13802, exports `repair_truncated_json_object`
-- order 936: `parse_tool_arguments_with_error` (function), lines 13803-13834, exports `parse_tool_arguments_with_error`
-- order 937: `_is_valid_json_object` (function), lines 13835-13840, exports `_is_valid_json_object`
-- order 938: `_scan_top_level_json_objects` (function), lines 13841-13864, exports `_scan_top_level_json_objects`
-- order 939: `reconstruct_streamed_tool_args` (function), lines 13865-13909, exports `reconstruct_streamed_tool_args`
-- order 960: `parse_json_object` (function), lines 14264-14270, exports `parse_json_object`
-- order 961: `decode_model_json_object` (function), lines 14271-14305, exports `decode_model_json_object`
-- order 963: `standard_model_json_object` (function), lines 14310-14373, exports `standard_model_json_object`
-- order 964: `semantic_json_repair_request` (function), lines 14374-14390, exports `semantic_json_repair_request`
-- order 965: `validate_semantic_json_repair` (function), lines 14391-14420, exports `validate_semantic_json_repair`
-- order 967: `extract_json_object_from_text` (function), lines 14473-14497, exports `extract_json_object_from_text`
-- order 1045: `_json_default_copy` (function), lines 17232-17238, exports `_json_default_copy`
-- order 1046: `_read_json_file` (function), lines 17239-17260, exports `_read_json_file`
-- order 1047: `_write_json_file` (function), lines 17261-17289, exports `_write_json_file`
+- order 852: `json_dumps` (function), lines 9923-9926, exports `json_dumps`
+- order 935: `parse_tool_arguments` (function), lines 13746-13756, exports `parse_tool_arguments`
+- order 936: `repair_truncated_json_object` (function), lines 13757-13811, exports `repair_truncated_json_object`
+- order 937: `parse_tool_arguments_with_error` (function), lines 13812-13843, exports `parse_tool_arguments_with_error`
+- order 938: `_is_valid_json_object` (function), lines 13844-13849, exports `_is_valid_json_object`
+- order 939: `_scan_top_level_json_objects` (function), lines 13850-13873, exports `_scan_top_level_json_objects`
+- order 940: `reconstruct_streamed_tool_args` (function), lines 13874-13918, exports `reconstruct_streamed_tool_args`
+- order 961: `parse_json_object` (function), lines 14273-14279, exports `parse_json_object`
+- order 962: `decode_model_json_object` (function), lines 14280-14314, exports `decode_model_json_object`
+- order 964: `standard_model_json_object` (function), lines 14319-14382, exports `standard_model_json_object`
+- order 965: `semantic_json_repair_request` (function), lines 14383-14399, exports `semantic_json_repair_request`
+- order 966: `validate_semantic_json_repair` (function), lines 14400-14429, exports `validate_semantic_json_repair`
+- order 968: `extract_json_object_from_text` (function), lines 14482-14506, exports `extract_json_object_from_text`
+- order 1046: `_json_default_copy` (function), lines 17241-17247, exports `_json_default_copy`
+- order 1047: `_read_json_file` (function), lines 17248-17269, exports `_read_json_file`
+- order 1048: `_write_json_file` (function), lines 17270-17298, exports `_write_json_file`
 
 ### `utils/media.py`
 
-- order 739: `_capability_probe_png_bytes` (function), lines 7134-7152, exports `_capability_probe_png_bytes`
-- order 740: `_capability_probe_audio_bytes` (function), lines 7153-7166, exports `_capability_probe_audio_bytes`
-- order 741: `_capability_probe_video_bytes` (function), lines 7167-7185, exports `_capability_probe_video_bytes`
-- order 812: `guess_mime_from_name` (function), lines 9330-9334, exports `guess_mime_from_name`
-- order 813: `_convert_image_to_safe_format` (function), lines 9335-9354, exports `_convert_image_to_safe_format`
-- order 814: `guess_ext_from_mime` (function), lines 9355-9363, exports `guess_ext_from_mime`
+- order 740: `_capability_probe_png_bytes` (function), lines 7138-7156, exports `_capability_probe_png_bytes`
+- order 741: `_capability_probe_audio_bytes` (function), lines 7157-7170, exports `_capability_probe_audio_bytes`
+- order 742: `_capability_probe_video_bytes` (function), lines 7171-7189, exports `_capability_probe_video_bytes`
+- order 813: `guess_mime_from_name` (function), lines 9334-9338, exports `guess_mime_from_name`
+- order 814: `_convert_image_to_safe_format` (function), lines 9339-9358, exports `_convert_image_to_safe_format`
+- order 815: `guess_ext_from_mime` (function), lines 9359-9367, exports `guess_ext_from_mime`
 
 ### `utils/misc.py`
 
-- order 815: `now_ts` (function), lines 9364-9366, exports `now_ts`
-- order 816: `_benign_socket_log_lock` (assignment), lines 9367-9369, exports `_benign_socket_log_lock`
-- order 817: `_benign_socket_log_state` (assignment), lines 9370-9370, exports `_benign_socket_log_state`
-- order 819: `is_network_change_socket_error` (function), lines 9386-9410, exports `is_network_change_socket_error`
-- order 820: `is_benign_socket_error` (function), lines 9411-9435, exports `is_benign_socket_error`
-- order 821: `_socket_error_code` (function), lines 9436-9447, exports `_socket_error_code`
-- order 822: `_log_benign_socket_error_limited` (function), lines 9448-9484, exports `_log_benign_socket_error_limited`
-- order 823: `swallow_benign_socket_error` (function), lines 9485-9493, exports `swallow_benign_socket_error`
-- order 824: `normalize_timeout_seconds` (function), lines 9494-9509, exports `normalize_timeout_seconds`
-- order 825: `detect_local_lan_ip` (function), lines 9510-9521, exports `detect_local_lan_ip`
-- order 826: `_LOCAL_LAN_IP_CACHE` (assignment), lines 9522-9523, exports `_LOCAL_LAN_IP_CACHE`
-- order 827: `detect_local_lan_ip_cached` (function), lines 9524-9537, exports `detect_local_lan_ip_cached`
-- order 828: `_NETWORK_CHANGE_STATE` (assignment), lines 9538-9543, exports `_NETWORK_CHANGE_STATE`
-- order 829: `_network_change_lock` (assignment), lines 9544-9544, exports `_network_change_lock`
-- order 830: `NETWORK_CHANGE_RECHECK_DELAYS` (constant), lines 9545-9546, exports `NETWORK_CHANGE_RECHECK_DELAYS`
-- order 831: `NETWORK_CHANGE_NOTICE_INTERVAL_SECONDS` (constant), lines 9547-9547, exports `NETWORK_CHANGE_NOTICE_INTERVAL_SECONDS`
-- order 832: `register_network_change_listeners` (function), lines 9548-9561, exports `register_network_change_listeners`
-- order 833: `_network_change_urls` (function), lines 9562-9569, exports `_network_change_urls`
-- order 834: `_network_change_watch` (function), lines 9570-9621, exports `_network_change_watch`
-- order 835: `_report_network_change` (function), lines 9622-9641, exports `_report_network_change`
-- order 855: `make_id` (function), lines 9949-9951, exports `make_id`
-- order 856: `sanitize_profile_id` (function), lines 9952-9955, exports `sanitize_profile_id`
-- order 1039: `user_id_from_ip` (function), lines 16784-16791, exports `user_id_from_ip`
-- order 1043: `_meta_string_list` (function), lines 17208-17221, exports `_meta_string_list`
-- order 1104: `_module_exists` (function), lines 20220-20225, exports `_module_exists`
+- order 816: `now_ts` (function), lines 9368-9370, exports `now_ts`
+- order 817: `_benign_socket_log_lock` (assignment), lines 9371-9373, exports `_benign_socket_log_lock`
+- order 818: `_benign_socket_log_state` (assignment), lines 9374-9374, exports `_benign_socket_log_state`
+- order 820: `is_network_change_socket_error` (function), lines 9390-9414, exports `is_network_change_socket_error`
+- order 821: `is_benign_socket_error` (function), lines 9415-9439, exports `is_benign_socket_error`
+- order 822: `_socket_error_code` (function), lines 9440-9451, exports `_socket_error_code`
+- order 823: `_log_benign_socket_error_limited` (function), lines 9452-9488, exports `_log_benign_socket_error_limited`
+- order 824: `swallow_benign_socket_error` (function), lines 9489-9497, exports `swallow_benign_socket_error`
+- order 825: `normalize_timeout_seconds` (function), lines 9498-9513, exports `normalize_timeout_seconds`
+- order 826: `detect_local_lan_ip` (function), lines 9514-9525, exports `detect_local_lan_ip`
+- order 827: `_LOCAL_LAN_IP_CACHE` (assignment), lines 9526-9527, exports `_LOCAL_LAN_IP_CACHE`
+- order 828: `detect_local_lan_ip_cached` (function), lines 9528-9541, exports `detect_local_lan_ip_cached`
+- order 829: `_NETWORK_CHANGE_STATE` (assignment), lines 9542-9547, exports `_NETWORK_CHANGE_STATE`
+- order 830: `_network_change_lock` (assignment), lines 9548-9548, exports `_network_change_lock`
+- order 831: `NETWORK_CHANGE_RECHECK_DELAYS` (constant), lines 9549-9550, exports `NETWORK_CHANGE_RECHECK_DELAYS`
+- order 832: `NETWORK_CHANGE_NOTICE_INTERVAL_SECONDS` (constant), lines 9551-9551, exports `NETWORK_CHANGE_NOTICE_INTERVAL_SECONDS`
+- order 833: `register_network_change_listeners` (function), lines 9552-9565, exports `register_network_change_listeners`
+- order 834: `_network_change_urls` (function), lines 9566-9573, exports `_network_change_urls`
+- order 835: `_network_change_watch` (function), lines 9574-9625, exports `_network_change_watch`
+- order 836: `_report_network_change` (function), lines 9626-9645, exports `_report_network_change`
+- order 856: `make_id` (function), lines 9958-9960, exports `make_id`
+- order 857: `sanitize_profile_id` (function), lines 9961-9964, exports `sanitize_profile_id`
+- order 1040: `user_id_from_ip` (function), lines 16793-16800, exports `user_id_from_ip`
+- order 1044: `_meta_string_list` (function), lines 17217-17230, exports `_meta_string_list`
+- order 1105: `_module_exists` (function), lines 20229-20234, exports `_module_exists`
 
 ### `utils/sqlite.py`
 
 - order 70: `_ClosingSQLiteConnection` (class), lines 76-85, exports `_ClosingSQLiteConnection`
 - order 71: `_connect_sqlite` (function), lines 86-119, exports `_connect_sqlite`
-- order 1377: `sqlite_failure_diagnostics` (function), lines 149130-149214, exports `sqlite_failure_diagnostics`
+- order 1378: `sqlite_failure_diagnostics` (function), lines 149237-149321, exports `sqlite_failure_diagnostics`
 
 ### `utils/text.py`
 
 - order 163: `MAX_TOOL_OUTPUT` (constant), lines 5269-5269, exports `MAX_TOOL_OUTPUT`
-- order 543: `SOCKET_NOISE_LINE_PATTERNS` (constant), lines 6157-6162, exports `SOCKET_NOISE_LINE_PATTERNS`
-- order 818: `filter_runtime_noise_lines` (function), lines 9371-9385, exports `filter_runtime_noise_lines`
-- order 840: `safe_utf8_bytes` (function), lines 9767-9771, exports `safe_utf8_bytes`
-- order 841: `escape_invalid_utf8_text` (function), lines 9772-9774, exports `escape_invalid_utf8_text`
-- order 842: `sanitize_utf8_surrogates` (function), lines 9775-9788, exports `sanitize_utf8_surrogates`
-- order 843: `decode_utf8_replace` (function), lines 9789-9793, exports `decode_utf8_replace`
-- order 883: `trim` (function), lines 10556-10559, exports `trim`
-- order 896: `is_synthetic_public_progress` (function), lines 10917-10936, exports `is_synthetic_public_progress`
-- order 898: `display_clean` (function), lines 11000-11014, exports `display_clean`
-- order 899: `short_title_from` (function), lines 11015-11033, exports `short_title_from`
-- order 915: `_fmt_export_ts` (function), lines 13193-13203, exports `_fmt_export_ts`
-- order 916: `_html_esc` (function), lines 13204-13207, exports `_html_esc`
-- order 917: `_text_to_minimal_pdf` (function), lines 13208-13356, exports `_text_to_minimal_pdf`
-- order 920: `normalize_embedded_newlines` (function), lines 13374-13383, exports `normalize_embedded_newlines`
-- order 921: `_map_todo_status_token` (function), lines 13384-13422, exports `_map_todo_status_token`
-- order 922: `_TODO_SHORT_ID_RE` (assignment), lines 13423-13430, exports `_TODO_SHORT_ID_RE`
-- order 923: `_TODO_SHORT_ID_TAG_RE` (assignment), lines 13431-13431, exports `_TODO_SHORT_ID_TAG_RE`
-- order 924: `normalize_todo_short_id` (function), lines 13432-13437, exports `normalize_todo_short_id`
-- order 925: `strip_todo_short_id_tag` (function), lines 13438-13446, exports `strip_todo_short_id_tag`
-- order 926: `split_todo_status_text` (function), lines 13447-13451, exports `split_todo_status_text`
-- order 927: `split_todo_status_text_with_id` (function), lines 13452-13525, exports `split_todo_status_text_with_id`
-- order 928: `extract_todo_rows_from_text` (function), lines 13526-13608, exports `extract_todo_rows_from_text`
-- order 929: `decode_structured_todo_container` (function), lines 13609-13627, exports `decode_structured_todo_container`
-- order 930: `infer_todo_status_from_text` (function), lines 13628-13636, exports `infer_todo_status_from_text`
-- order 931: `split_structured_todo_content` (function), lines 13637-13692, exports `split_structured_todo_content`
-- order 932: `is_todo_transport_metadata` (function), lines 13693-13706, exports `is_todo_transport_metadata`
-- order 933: `normalize_work_text` (function), lines 13707-13736, exports `normalize_work_text`
-- order 1070: `make_unified_diff` (function), lines 18916-18934, exports `make_unified_diff`
-- order 1071: `_skip_row` (function), lines 18935-18940, exports `_skip_row`
-- order 1072: `_row_is_hot` (function), lines 18941-18944, exports `_row_is_hot`
-- order 1073: `_hotspot_index` (function), lines 18945-18968, exports `_hotspot_index`
-- order 1074: `_compress_rows_keep_hotspot` (function), lines 18969-19018, exports `_compress_rows_keep_hotspot`
-- order 1075: `_focused_diff_rows_from_opcodes` (function), lines 19019-19153, exports `_focused_diff_rows_from_opcodes`
-- order 1076: `make_numbered_diff` (function), lines 19154-19186, exports `make_numbered_diff`
-- order 1077: `render_numbered_diff_text` (function), lines 19187-19200, exports `render_numbered_diff_text`
+- order 544: `SOCKET_NOISE_LINE_PATTERNS` (constant), lines 6161-6166, exports `SOCKET_NOISE_LINE_PATTERNS`
+- order 819: `filter_runtime_noise_lines` (function), lines 9375-9389, exports `filter_runtime_noise_lines`
+- order 841: `safe_utf8_bytes` (function), lines 9776-9780, exports `safe_utf8_bytes`
+- order 842: `escape_invalid_utf8_text` (function), lines 9781-9783, exports `escape_invalid_utf8_text`
+- order 843: `sanitize_utf8_surrogates` (function), lines 9784-9797, exports `sanitize_utf8_surrogates`
+- order 844: `decode_utf8_replace` (function), lines 9798-9802, exports `decode_utf8_replace`
+- order 884: `trim` (function), lines 10565-10568, exports `trim`
+- order 897: `is_synthetic_public_progress` (function), lines 10926-10945, exports `is_synthetic_public_progress`
+- order 899: `display_clean` (function), lines 11009-11023, exports `display_clean`
+- order 900: `short_title_from` (function), lines 11024-11042, exports `short_title_from`
+- order 916: `_fmt_export_ts` (function), lines 13202-13212, exports `_fmt_export_ts`
+- order 917: `_html_esc` (function), lines 13213-13216, exports `_html_esc`
+- order 918: `_text_to_minimal_pdf` (function), lines 13217-13365, exports `_text_to_minimal_pdf`
+- order 921: `normalize_embedded_newlines` (function), lines 13383-13392, exports `normalize_embedded_newlines`
+- order 922: `_map_todo_status_token` (function), lines 13393-13431, exports `_map_todo_status_token`
+- order 923: `_TODO_SHORT_ID_RE` (assignment), lines 13432-13439, exports `_TODO_SHORT_ID_RE`
+- order 924: `_TODO_SHORT_ID_TAG_RE` (assignment), lines 13440-13440, exports `_TODO_SHORT_ID_TAG_RE`
+- order 925: `normalize_todo_short_id` (function), lines 13441-13446, exports `normalize_todo_short_id`
+- order 926: `strip_todo_short_id_tag` (function), lines 13447-13455, exports `strip_todo_short_id_tag`
+- order 927: `split_todo_status_text` (function), lines 13456-13460, exports `split_todo_status_text`
+- order 928: `split_todo_status_text_with_id` (function), lines 13461-13534, exports `split_todo_status_text_with_id`
+- order 929: `extract_todo_rows_from_text` (function), lines 13535-13617, exports `extract_todo_rows_from_text`
+- order 930: `decode_structured_todo_container` (function), lines 13618-13636, exports `decode_structured_todo_container`
+- order 931: `infer_todo_status_from_text` (function), lines 13637-13645, exports `infer_todo_status_from_text`
+- order 932: `split_structured_todo_content` (function), lines 13646-13701, exports `split_structured_todo_content`
+- order 933: `is_todo_transport_metadata` (function), lines 13702-13715, exports `is_todo_transport_metadata`
+- order 934: `normalize_work_text` (function), lines 13716-13745, exports `normalize_work_text`
+- order 1071: `make_unified_diff` (function), lines 18925-18943, exports `make_unified_diff`
+- order 1072: `_skip_row` (function), lines 18944-18949, exports `_skip_row`
+- order 1073: `_row_is_hot` (function), lines 18950-18953, exports `_row_is_hot`
+- order 1074: `_hotspot_index` (function), lines 18954-18977, exports `_hotspot_index`
+- order 1075: `_compress_rows_keep_hotspot` (function), lines 18978-19027, exports `_compress_rows_keep_hotspot`
+- order 1076: `_focused_diff_rows_from_opcodes` (function), lines 19028-19162, exports `_focused_diff_rows_from_opcodes`
+- order 1077: `make_numbered_diff` (function), lines 19163-19195, exports `make_numbered_diff`
+- order 1078: `render_numbered_diff_text` (function), lines 19196-19209, exports `render_numbered_diff_text`
 
 ### `web/admin_assets.py`
 
-- order 1249: `ADMIN_INDEX_HTML` (constant), lines 110410-110737, exports `ADMIN_INDEX_HTML`
-- order 1250: `ADMIN_INDEX_HTML` (constant), lines 110738-110738, exports `ADMIN_INDEX_HTML`
-- order 1251: `ADMIN_CSS` (constant), lines 110739-110903, exports `ADMIN_CSS`
-- order 1252: `ADMIN_JS` (constant), lines 110904-111435, exports `ADMIN_JS`
+- order 1250: `ADMIN_INDEX_HTML` (constant), lines 110517-110844, exports `ADMIN_INDEX_HTML`
+- order 1251: `ADMIN_INDEX_HTML` (constant), lines 110845-110845, exports `ADMIN_INDEX_HTML`
+- order 1252: `ADMIN_CSS` (constant), lines 110846-111010, exports `ADMIN_CSS`
+- order 1253: `ADMIN_JS` (constant), lines 111011-111542, exports `ADMIN_JS`
 
 ### `web/assets.py`
 
-- order 1236: `INDEX_HTML` (constant), lines 103053-103435, exports `INDEX_HTML`
-- order 1237: `INDEX_HTML` (constant), lines 103436-103436, exports `INDEX_HTML`
-- order 1238: `APP_CSS` (constant), lines 103437-104388, exports `APP_CSS`
-- order 1239: `APP_JS` (constant), lines 104389-109349, exports `APP_JS`
-- order 1240: `APP_JS` (constant), lines 109350-109789, exports `APP_JS`
-- order 1241: `APP_JS` (constant), lines 109790-109898, exports `APP_JS`
-- order 1242: `APP_CSS` (constant), lines 109899-109945, exports `APP_CSS`
-- order 1243: `APP_CSS` (constant), lines 109946-109964, exports `APP_CSS`
-- order 1244: `APP_TS` (constant), lines 109965-110004, exports `APP_TS`
+- order 1237: `INDEX_HTML` (constant), lines 103160-103542, exports `INDEX_HTML`
+- order 1238: `INDEX_HTML` (constant), lines 103543-103543, exports `INDEX_HTML`
+- order 1239: `APP_CSS` (constant), lines 103544-104495, exports `APP_CSS`
+- order 1240: `APP_JS` (constant), lines 104496-109456, exports `APP_JS`
+- order 1241: `APP_JS` (constant), lines 109457-109896, exports `APP_JS`
+- order 1242: `APP_JS` (constant), lines 109897-110005, exports `APP_JS`
+- order 1243: `APP_CSS` (constant), lines 110006-110052, exports `APP_CSS`
+- order 1244: `APP_CSS` (constant), lines 110053-110071, exports `APP_CSS`
+- order 1245: `APP_TS` (constant), lines 110072-110111, exports `APP_TS`
 
 ### `web/logos.py`
 
-- order 1228: `SERVICE_LOGOS` (constant), lines 102945-103007, exports `SERVICE_LOGOS`
-- order 1229: `service_logo_svg` (function), lines 103008-103024, exports `service_logo_svg`
-- order 1230: `service_favicon_link` (function), lines 103025-103030, exports `service_favicon_link`
-- order 1231: `_SERVICE_LOGO_MARKER_RE` (assignment), lines 103031-103033, exports `_SERVICE_LOGO_MARKER_RE`
-- order 1232: `_SERVICE_LOGO_SVG_RE` (assignment), lines 103034-103034, exports `_SERVICE_LOGO_SVG_RE`
-- order 1233: `_SERVICE_FAVICON_RE` (assignment), lines 103035-103035, exports `_SERVICE_FAVICON_RE`
-- order 1234: `embed_service_logos` (function), lines 103036-103046, exports `embed_service_logos`
-- order 1235: `rebrand_service_logos` (function), lines 103047-103052, exports `rebrand_service_logos`
+- order 1229: `SERVICE_LOGOS` (constant), lines 103052-103114, exports `SERVICE_LOGOS`
+- order 1230: `service_logo_svg` (function), lines 103115-103131, exports `service_logo_svg`
+- order 1231: `service_favicon_link` (function), lines 103132-103137, exports `service_favicon_link`
+- order 1232: `_SERVICE_LOGO_MARKER_RE` (assignment), lines 103138-103140, exports `_SERVICE_LOGO_MARKER_RE`
+- order 1233: `_SERVICE_LOGO_SVG_RE` (assignment), lines 103141-103141, exports `_SERVICE_LOGO_SVG_RE`
+- order 1234: `_SERVICE_FAVICON_RE` (assignment), lines 103142-103142, exports `_SERVICE_FAVICON_RE`
+- order 1235: `embed_service_logos` (function), lines 103143-103153, exports `embed_service_logos`
+- order 1236: `rebrand_service_logos` (function), lines 103154-103159, exports `rebrand_service_logos`
 
 ### `web/skills_assets.py`
 
-- order 1245: `SKILLS_INDEX_HTML` (constant), lines 110005-110161, exports `SKILLS_INDEX_HTML`
-- order 1246: `SKILLS_INDEX_HTML` (constant), lines 110162-110162, exports `SKILLS_INDEX_HTML`
-- order 1247: `SKILLS_EXTRA_CSS` (constant), lines 110163-110263, exports `SKILLS_EXTRA_CSS`
-- order 1248: `SKILLS_APP_JS` (constant), lines 110264-110409, exports `SKILLS_APP_JS`
+- order 1246: `SKILLS_INDEX_HTML` (constant), lines 110112-110268, exports `SKILLS_INDEX_HTML`
+- order 1247: `SKILLS_INDEX_HTML` (constant), lines 110269-110269, exports `SKILLS_INDEX_HTML`
+- order 1248: `SKILLS_EXTRA_CSS` (constant), lines 110270-110370, exports `SKILLS_EXTRA_CSS`
+- order 1249: `SKILLS_APP_JS` (constant), lines 110371-110516, exports `SKILLS_APP_JS`

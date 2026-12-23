@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1164 original-lines=28745-28786 hash=a96e2959358e40d8
+# split-source: order=1165 original-lines=28754-28795 hash=a96e2959358e40d8
 
 
 class OllamaError(RuntimeError):
@@ -49,7 +49,7 @@ class OllamaError(RuntimeError):
                 **({'last_http_status': causal_status, 'cause_code': 'model_rate_limited' if causal_status == 429 else 'model_http_error'}
                    if deadline and causal_status else {})}
 
-# split-source: order=1184 original-lines=29223-32121 hash=2b9335020fe58dff
+# split-source: order=1185 original-lines=29232-32179 hash=fec1f0e3b788e7f8
 
 
 class OllamaClient:
@@ -96,6 +96,8 @@ class OllamaClient:
         self.telemetry_callback = None
         self.telemetry_context_provider = None
         self.telemetry_name = "chat"
+        # Exact runtime-state block text attached to the most recent request;
+        # the agent loop freezes it onto the assistant turn it answered.
         # Optional per-session SessionLLMGate; SessionState attaches it.
         self.request_gate = None
         # Per-call request overrides (socket timeout, auxiliary marker) are
@@ -228,7 +230,9 @@ class OllamaClient:
         cache_reported = any(key in details for key in ("cached_tokens",)) or any(
             key in usage for key in ("cache_read_input_tokens", "cache_creation_input_tokens", "prompt_cache_hit_tokens"))
         cached = _as_int(details.get("cached_tokens", usage.get("cache_read_input_tokens", usage.get("prompt_cache_hit_tokens"))))
-        created = _as_int(usage.get("cache_creation_input_tokens"))
+        created_alias = usage.get("created_cache_tokens", details.get("created_cache_tokens"))
+        cache_reported = cache_reported or created_alias is not None
+        created = _as_int(usage.get("cache_creation_input_tokens", created_alias))
         if "input_tokens" in usage and "prompt_tokens" not in usage and any(
             key in usage for key in ("cache_read_input_tokens", "cache_creation_input_tokens")
         ):
@@ -246,7 +250,7 @@ class OllamaClient:
             return {}
         source = "model-usage"
         if usage:
-            source = "anthropic-usage" if ("input_tokens" in usage or "output_tokens" in usage) else "openai-usage"
+            source = "anthropic-usage" if "prompt_tokens" not in usage and ("input_tokens" in usage or "output_tokens" in usage) else "openai-usage"
         elif "prompt_eval_count" in raw or "eval_count" in raw:
             source = "ollama-usage"
         return {
@@ -1004,12 +1008,41 @@ class OllamaClient:
                 )
         return parts
 
+    @staticmethod
+    def _runtime_state_snapshot_anchor(row: object) -> str:
+        if not isinstance(row, dict) or row.get("role") not in {"user", "tool"}:
+            return ""
+        content = row.get("content")
+        if not isinstance(content, str):
+            return ""
+        identity = [row.get(key) for key in ("role", "ts", "tool_call_id", "name", "content")]
+        return hashlib.sha256(safe_utf8_bytes(json_dumps(identity))).hexdigest()
+
+    @staticmethod
+    def _replay_runtime_state_snapshots(messages: list) -> list:
+        """Replay live state only against the original message it was sent with."""
+        rows = [dict(row) if isinstance(row, dict) else row for row in (messages or [])]
+        for index, row in enumerate(rows):
+            if not isinstance(row, dict) or row.get("role") != "assistant":
+                continue
+            snapshot = row.pop(RUNTIME_STATE_SNAPSHOT_KEY, None)
+            # Legacy string snapshots do not identify their original target.
+            if not isinstance(snapshot, dict) or index == 0:
+                continue
+            target = rows[index - 1]
+            anchor = OllamaClient._runtime_state_snapshot_anchor(target)
+            state = snapshot.get("text")
+            if anchor and anchor == snapshot.get("anchor") and isinstance(state, str) and state:
+                target["content"] = f"{target['content']}\n\n{state}"
+        return rows
+
     def _prepare_request_messages(
         self,
         messages: list[dict],
         provider: str,
         media_inputs: list[dict] | None = None,
     ) -> list[dict]:
+        messages = self._replay_runtime_state_snapshots(messages or [])
         messages = compact_successful_write_history(messages or [])
         out: list[dict] = []
         for msg in messages or []:
@@ -1793,6 +1826,7 @@ class OllamaClient:
             "response_format",
             "logprobs",
             "top_logprobs",
+            "stream_options",
         }
         optional.update(str(key) for key in (reasoning_strip or []) if str(key))
         return {key: value for key, value in payload.items() if key not in optional}
@@ -1800,7 +1834,7 @@ class OllamaClient:
     @staticmethod
     def _compat_payload_after_error(payload, reasoning_strip, exc):
         details = f"{exc} {getattr(exc, 'body', '')}".lower()
-        rejected = [key for key in payload if key in {'thinking', 'reasoning', 'reasoning_effort', 'response_format', 'temperature', 'max_tokens', 'max_completion_tokens'} and key.lower() in details]
+        rejected = [key for key in payload if key in {'thinking', 'reasoning', 'reasoning_effort', 'response_format', 'temperature', 'max_tokens', 'max_completion_tokens', 'stream_options'} and key.lower() in details]
         if not rejected:
             return OllamaClient._minimal_openai_compat_payload(payload, reasoning_strip)
         result = {key: value for key, value in payload.items() if key not in rejected}
@@ -1912,6 +1946,7 @@ class OllamaClient:
             payload["thinking"] = {"type": "disabled"}
             reasoning_strip.append("thinking")
         if response_stream:
+            payload["stream_options"] = {"include_usage": True}
             try:
                 lines = self._iter_response_lines_url_with_retries(
                     endpoint,
@@ -1925,6 +1960,21 @@ class OllamaClient:
             except OllamaError as exc:
                 err_text = str(exc).lower()
                 status_400 = int(getattr(exc, "status", 0) or 0) == 400
+                details = f"{err_text} {getattr(exc, 'body', '')}".lower()
+                if status_400 and not getattr(exc, "stream_emitted", False) and (
+                    "stream_options" in details or "include_usage" in details
+                ):
+                    payload = {key: value for key, value in payload.items() if key != "stream_options"}
+                    try:
+                        lines = self._iter_response_lines_url_with_retries(
+                            endpoint, payload, headers=self._render_headers(),
+                            max_attempts=http_retry_attempts, cancel_check=cancel_check, on_retry=on_http_retry,
+                        )
+                        return self._openai_stream_result_from_lines(lines, on_content_delta=on_content_delta)
+                    except OllamaError as retry_exc:
+                        exc = retry_exc
+                        err_text = str(exc).lower()
+                        status_400 = int(getattr(exc, "status", 0) or 0) == 400
                 if self._is_ambiguous_invalid_parameter_error(exc):
                     minimal_payload = self._compat_payload_after_error(payload, reasoning_strip, exc)
                     try:
@@ -2592,8 +2642,7 @@ class OllamaClient:
             think = reasoning["think"] if isinstance(reasoning["think"], str) else True
         req_messages = self._prepare_request_messages(messages, provider, media_inputs=media_inputs)
         if runtime_context and not probe_mode:
-            # Attach after tool-history repair and media hydration. Keep all
-            # earlier rows, and the native tool-call/result pairs, intact.
+            # Attach live state after tool-history repair and media hydration.
             last = req_messages[-1] if req_messages else {}
             content = last.get("content", "")
             role = last.get("role")

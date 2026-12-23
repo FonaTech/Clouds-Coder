@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1380 original-lines=149262-151321 hash=d20cd88972dcb63d
+# split-source: order=1381 original-lines=149415-151474 hash=d20cd88972dcb63d
 
 
 def main():
@@ -2067,7 +2067,7 @@ def main():
             error_path=app.admin_restart_error_path,
         )
 
-# split-source: order=1381 original-lines=151322-151324 hash=032e6922518465de
+# split-source: order=1382 original-lines=151475-151477 hash=032e6922518465de
 
 if __name__ == "__main__":
     main()

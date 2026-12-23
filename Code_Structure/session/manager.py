@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=796 original-lines=8964-8969 hash=86ab07aacf89e33f
+# split-source: order=797 original-lines=8968-8973 hash=86ab07aacf89e33f
 
 
 class SessionCreationLimitExceeded(RuntimeError):
@@ -13,7 +13,7 @@ class SessionCreationLimitExceeded(RuntimeError):
         self.status = dict(status or {})
         super().__init__(str(self.status.get("message", "daily session limit reached")))
 
-# split-source: order=1227 original-lines=100251-102898 hash=cefea2efcac6e599
+# split-source: order=1228 original-lines=100404-103051 hash=cefea2efcac6e599
 
 class SessionManager:
     def __init__(

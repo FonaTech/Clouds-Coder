@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1236 original-lines=103007-103389 hash=5010d47f11a1dfdc
+# split-source: order=1237 original-lines=103160-103542 hash=5010d47f11a1dfdc
 
 
 INDEX_HTML = r"""<!doctype html>
@@ -390,10 +390,10 @@ window.MathJax={
 </html>
 """
 
-# split-source: order=1237 original-lines=103390-103390 hash=1b510a3834e82b00
+# split-source: order=1238 original-lines=103543-103543 hash=1b510a3834e82b00
 INDEX_HTML = embed_service_logos(INDEX_HTML)
 
-# split-source: order=1238 original-lines=103391-104342 hash=41a5b7bb238c63ca
+# split-source: order=1239 original-lines=103544-104495 hash=41a5b7bb238c63ca
 
 APP_CSS = r""".ic::before{content:"";display:inline-block;flex:0 0 auto;width:var(--ic-size,16px);height:var(--ic-size,16px);background-color:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;vertical-align:-3px}
 .ic-plus{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
@@ -1347,7 +1347,7 @@ html[data-density="compact"] .msg-event-card{padding:8px 10px}
 html[data-density="compact"] .composer textarea{min-height:46px;padding:10px 14px 4px}
 """
 
-# split-source: order=1239 original-lines=104343-109303 hash=97b91ca50160b724
+# split-source: order=1240 original-lines=104496-109456 hash=97b91ca50160b724
 
 APP_JS = """/* clouds-coder-app-store-v1 */
 const S={sessions:[],sessionById:new Map(),sessionTotal:0,sessionHasMore:false,sessionNextOffset:0,sessionLoadingMore:false,sessionCatalogRevision:0,sessionSearch:'',sessionSearchTimer:0,activeId:null,snap:null,es:null,esId:'',skills:[],tools:[],providers:[],protocols:[],config:null,models:[],modelOptions:[],previewBySession:{},fileExplorerBySession:{},commandPageState:{},submissionBySession:new Map(),submissionRenderRaf:0,previewNonce:0,refreshTimer:null,refreshInFlight:false,pendingSnapshot:false,pendingFullSnapshot:false,scheduledFullSnapshot:false,sessionPollTimer:null,renderStateInFlight:false,lastRenderStatePullAt:0,lastFeedSig:'',lastBoardsSig:'',lastSessionsSig:'',lastVisibilityState:document.visibilityState||'visible',staticMode:false,frozen:false,bootRendered:false,panelHtml:{},renderSigs:Object.create(null),deferredHtml:Object.create(null),deferredHtmlTimer:0,openPopup:'',follow:{chat:true,sessionList:false,todos:false,tasks:false,activity:true,commands:true,diffs:true,catalog:true,fileExplorer:false},lastEventSeq:0,lastDeltaTs:0,deltaGapCount:0,deltaWatchdogTimer:null,deltaWatchdogStalls:0,deltaWatchdogSeq:0,deltaRenderRaf:0,deltaRenderChat:false,deltaRenderBoards:false,deltaRenderSessions:false,chatRenderRaf:0,chatRenderPendingReason:'',mathObserver:null,mathRoot:null,mdWorker:null,mdWorkerUrl:'',mdReqSeq:0,mdPending:Object.create(null),diffCenterDisabled:Object.create(null),previewCenterDisabled:Object.create(null),diffCenteredDone:Object.create(null),previewCenteredDone:Object.create(null),deferredFullSnapshotTimer:0,deferredFileExplorerTimer:0,modelCatalogTimer:0,modelCatalogInFlight:false,catalogRefreshInFlight:false,fileExplorerDeferUntil:0};
@@ -6310,7 +6310,7 @@ window.addEventListener('DOMContentLoaded',()=>{bindClick('memoryModeAction',(e)
 window.addEventListener('DOMContentLoaded',()=>{const search=E('sessionSearch');if(search){search.value=S.sessionSearch;search.addEventListener('input',()=>scheduleSessionSearch(search.value))}});
 """
 
-# split-source: order=1240 original-lines=109304-109743 hash=777ca16376b8fabe
+# split-source: order=1241 original-lines=109457-109896 hash=777ca16376b8fabe
 
 APP_JS += r"""
 /* clouds-coder web-agent shell v2: layout, palette, guide, tour */
@@ -6752,7 +6752,7 @@ applyMainI18n=function(){const out=_ccOrigApplyMainI18n.apply(this,arguments);tr
 window.addEventListener('DOMContentLoaded',()=>{try{ccBindShell()}catch(err){console.error('cc shell init failed',err)}});
 """
 
-# split-source: order=1241 original-lines=109744-109852 hash=9da5081c43d2c34c
+# split-source: order=1242 original-lines=109897-110005 hash=9da5081c43d2c34c
 
 APP_JS += r"""
 /* goal mode: status bar above the composer and cards in the conversation */
@@ -6863,7 +6863,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 });
 """
 
-# split-source: order=1242 original-lines=109853-109899 hash=4360689693f804ef
+# split-source: order=1243 original-lines=110006-110052 hash=4360689693f804ef
 
 APP_CSS += r"""
 .goal-bar{border:1px solid var(--teal-line);border-radius:var(--r-lg);background:var(--teal-soft);padding:7px 10px;margin-bottom:8px;font-size:12.5px;color:var(--fg-2)}
@@ -6912,7 +6912,7 @@ APP_CSS += r"""
 .goal-menu-foot.ok{color:var(--ok)}.goal-menu-foot.bad{color:var(--danger,#d4453c)}
 """
 
-# split-source: order=1243 original-lines=109900-109918 hash=e61fa6d36d88e37a
+# split-source: order=1244 original-lines=110053-110071 hash=e61fa6d36d88e37a
 
 APP_CSS += r"""
 .model-picker{display:inline-flex;align-items:center;gap:2px;max-width:min(36vw,380px);height:32px}.model-picker select{box-sizing:border-box;min-width:150px;max-width:min(22vw,230px);height:30px;min-height:30px;padding:0 28px 0 10px;line-height:1.2;border:0;border-radius:var(--r-sm) 0 0 var(--r-sm);appearance:none;-webkit-appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 4.75L6 2.25l2.5 2.5M3.5 7.25L6 9.75l2.5-2.5' fill='none' stroke='%238a93a3' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center;font-size:12.5px;font-weight:550;color:var(--fg)}.model-picker select:focus-visible{box-shadow:none}.model-picker:focus-within{border-color:var(--brand-line);box-shadow:var(--ring)}.model-picker .hidden{display:none}.model-picker button{box-sizing:border-box;flex:0 0 auto;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;line-height:1;border:0;border-radius:var(--r-xs);background:transparent;color:var(--muted)}.model-picker button:hover{background:var(--hover);color:var(--fg)}.model-picker #modelManageBtn{font-size:17px!important;font-weight:500;line-height:1}
@@ -6933,7 +6933,7 @@ html,body{scrollbar-gutter:auto}
 @media(hover:none),(pointer:coarse){*:active{scrollbar-color:var(--web-scrollbar-thumb) transparent}*:active::-webkit-scrollbar-thumb{background:var(--web-scrollbar-thumb)!important;background-clip:padding-box!important}}
 """
 
-# split-source: order=1244 original-lines=109919-109958 hash=3bb1241d6a6545d4
+# split-source: order=1245 original-lines=110072-110111 hash=3bb1241d6a6545d4
 
 APP_TS = """type SessionSummary={id:string;title:string;running:boolean;updated_at:number};
 type Msg={role:string;text:string;type?:string;data?:Record<string,unknown>;thinking?:string;agent_role?:string;[key:string]:unknown};

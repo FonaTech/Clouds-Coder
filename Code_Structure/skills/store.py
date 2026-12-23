@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=587 original-lines=6410-6430 hash=ac9abd71292008a3
+# split-source: order=588 original-lines=6414-6434 hash=ac9abd71292008a3
 
 
 def _skill_term_match(haystack: str, term: str) -> bool:
@@ -28,7 +28,7 @@ def _skill_term_match(haystack: str, term: str) -> bool:
             return True
         start = index + max(1, len(term))
 
-# split-source: order=1136 original-lines=23924-24032 hash=745fa615d6fc251e
+# split-source: order=1137 original-lines=23933-24041 hash=745fa615d6fc251e
 
 # ---------------------------------------------------------------------------
 # Built-in skill guides injected into SkillStore on reload.
@@ -139,7 +139,7 @@ _BUILTIN_SKILLS: dict[str, dict] = {
     },
 }
 
-# split-source: order=1137 original-lines=24033-25948 hash=8ed09b6b17bf4395
+# split-source: order=1138 original-lines=24042-25957 hash=8ed09b6b17bf4395
 
 # ============================================================================
 # Architecture / 架构 / アーキテクチャ

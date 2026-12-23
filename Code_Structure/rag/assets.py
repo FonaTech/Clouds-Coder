@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1321 original-lines=124400-124633 hash=6b9c7197241172c2
+# split-source: order=1322 original-lines=124553-124786 hash=6b9c7197241172c2
 
 RAG_ADMIN_INDEX_HTML = """<!doctype html>
 <html lang="en">
@@ -241,7 +241,7 @@ RAG_ADMIN_INDEX_HTML = """<!doctype html>
 </html>
 """
 
-# split-source: order=1322 original-lines=124634-124738 hash=51afdc7f5e465ae7
+# split-source: order=1323 original-lines=124787-124891 hash=51afdc7f5e465ae7
 
 RAG_ADMIN_CSS = """
 :root{
@@ -348,7 +348,7 @@ textarea{resize:vertical;min-height:120px}
 }
 """
 
-# split-source: order=1323 original-lines=124739-126976 hash=cfbbaafd6d3ddf31
+# split-source: order=1324 original-lines=124892-127129 hash=cfbbaafd6d3ddf31
 
 RAG_ADMIN_JS = """
 const S={config:null,library:null,tasks:null,graph:null,filesystem:null,query:null};
@@ -2588,7 +2588,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
 });
 """
 
-# split-source: order=1324 original-lines=126977-126991 hash=fee50d12aa905102
+# split-source: order=1325 original-lines=127130-127144 hash=fee50d12aa905102
 
 CODE_ADMIN_INDEX_HTML = (
     RAG_ADMIN_INDEX_HTML
@@ -2605,13 +2605,13 @@ CODE_ADMIN_INDEX_HTML = (
     )
 )
 
-# split-source: order=1325 original-lines=126992-126992 hash=15f04dc2c71b7801
+# split-source: order=1326 original-lines=127145-127145 hash=15f04dc2c71b7801
 RAG_ADMIN_INDEX_HTML = embed_service_logos(RAG_ADMIN_INDEX_HTML)
 
-# split-source: order=1326 original-lines=126993-126993 hash=198a8a07eaf166da
+# split-source: order=1327 original-lines=127146-127146 hash=198a8a07eaf166da
 CODE_ADMIN_INDEX_HTML = embed_service_logos(CODE_ADMIN_INDEX_HTML)
 
-# split-source: order=1327 original-lines=126994-127025 hash=88f7a877cb2a9a5c
+# split-source: order=1328 original-lines=127147-127178 hash=88f7a877cb2a9a5c
 
 CODE_ADMIN_CSS = (
     RAG_ADMIN_CSS
@@ -2645,7 +2645,7 @@ html,body{background:radial-gradient(circle at top left,#fff8fc 0,#ffeef5 42%,#f
 """
 )
 
-# split-source: order=1328 original-lines=127026-127030 hash=25e2546e58f05805
+# split-source: order=1329 original-lines=127179-127183 hash=25e2546e58f05805
 CODE_ADMIN_JS = (
     RAG_ADMIN_JS
     .replace("/api/rag/", "/api/code/")

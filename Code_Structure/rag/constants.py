@@ -246,7 +246,7 @@ RAG_PARSE_TIMEOUT_SECONDS = max(
     min(240, int(str(os.getenv("AGENT_RAG_PARSE_TIMEOUT", "75") or "75"))),
 )
 
-# split-source: order=1253 original-lines=111390-116023 hash=3cf5127aba1f993e
+# split-source: order=1254 original-lines=111543-116176 hash=3cf5127aba1f993e
 
 RAG_TERM_GROUPS = (
     # ── Batch 1 / 10 : 检索 · 研究 · CS基础 · 编程语言 ──────────────────────
@@ -4882,7 +4882,7 @@ RAG_TERM_GROUPS = (
     # ── Batch LLL end — 4000 groups reached ────────────────────────────────
 )
 
-# split-source: order=1254 original-lines=116024-116045 hash=16c96d4b2d9ea8e8
+# split-source: order=1255 original-lines=116177-116198 hash=16c96d4b2d9ea8e8
 RAG_RESEARCH_HINTS = (
     "abstract",
     "introduction",
@@ -4906,7 +4906,7 @@ RAG_RESEARCH_HINTS = (
     "论文",
 )
 
-# split-source: order=1255 original-lines=116046-116056 hash=636311fb17640a4e
+# split-source: order=1256 original-lines=116199-116209 hash=636311fb17640a4e
 RAG_CODE_HINTS = (
     "def ",
     "class ",
@@ -4919,7 +4919,7 @@ RAG_CODE_HINTS = (
     "public class",
 )
 
-# split-source: order=1256 original-lines=116057-116072 hash=4605c77eed589f3f
+# split-source: order=1257 original-lines=116210-116225 hash=4605c77eed589f3f
 RAG_SHORT_TOKEN_ALLOWLIST = {
     "2d",
     "3d",
@@ -4937,7 +4937,7 @@ RAG_SHORT_TOKEN_ALLOWLIST = {
     "vr",
 }
 
-# split-source: order=1257 original-lines=116073-116145 hash=527026fadb463036
+# split-source: order=1258 original-lines=116226-116298 hash=527026fadb463036
 RAG_EN_STOPWORDS = {
     "a",
     "an",
@@ -5012,7 +5012,7 @@ RAG_EN_STOPWORDS = {
     "yours",
 }
 
-# split-source: order=1258 original-lines=116146-116182 hash=7523a7a144f1f7c8
+# split-source: order=1259 original-lines=116299-116335 hash=7523a7a144f1f7c8
 RAG_ZH_STOPWORDS = {
     "一个",
     "一种",
@@ -5051,7 +5051,7 @@ RAG_ZH_STOPWORDS = {
     "可以",
 }
 
-# split-source: order=1259 original-lines=116183-116261 hash=fffc05a6e73ad1f0
+# split-source: order=1260 original-lines=116336-116414 hash=fffc05a6e73ad1f0
 RAG_GENERIC_ENTITY_TERMS_EN = {
     "acknowledgment",
     "acknowledgments",
@@ -5132,7 +5132,7 @@ RAG_GENERIC_ENTITY_TERMS_EN = {
     "theorems",
 }
 
-# split-source: order=1260 original-lines=116262-116304 hash=cd605de6a86d441a
+# split-source: order=1261 original-lines=116415-116457 hash=cd605de6a86d441a
 RAG_GENERIC_ENTITY_TERMS_ZH = {
     "图",
     "图谱",
@@ -5177,7 +5177,7 @@ RAG_GENERIC_ENTITY_TERMS_ZH = {
     "表格",
 }
 
-# split-source: order=1261 original-lines=116305-116323 hash=e90fa9ad0c5a4f61
+# split-source: order=1262 original-lines=116458-116476 hash=e90fa9ad0c5a4f61
 RAG_STRUCTURAL_ENTITY_PATTERNS = (
     re.compile(
         r"^(?:fig(?:ure)?s?|table|tables|sec(?:tion)?s?|chapter|chapters|appendix|appendices|"
@@ -5198,7 +5198,7 @@ RAG_STRUCTURAL_ENTITY_PATTERNS = (
     ),
 )
 
-# split-source: order=1293 original-lines=117281-117290 hash=bca531e8850a5266
+# split-source: order=1294 original-lines=117434-117443 hash=bca531e8850a5266
 
 
 
@@ -5210,7 +5210,7 @@ CODE_LIBRARY_IGNORED_DIRS = {
     "__pycache__", ".venv", "venv", "env", ".tox",
 }
 
-# split-source: order=1294 original-lines=117291-117347 hash=bc72eba2e2dbde18
+# split-source: order=1295 original-lines=117444-117500 hash=bc72eba2e2dbde18
 CODE_LIBRARY_LANGUAGE_BY_EXT = {
     ".py": "python",
     ".pyi": "python",
@@ -5269,7 +5269,7 @@ CODE_LIBRARY_LANGUAGE_BY_EXT = {
     ".md": "markdown",
 }
 
-# split-source: order=1295 original-lines=117348-117354 hash=9de27595b7cb2425
+# split-source: order=1296 original-lines=117501-117507 hash=9de27595b7cb2425
 CODE_LIBRARY_SPECIAL_FILENAMES = {
     "dockerfile": "docker",
     "makefile": "make",

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1092 original-lines=19521-19554 hash=494ce756bc5b35d8
+# split-source: order=1093 original-lines=19530-19563 hash=494ce756bc5b35d8
 
 
 def _ask_user_option_rows(raw_options: object, *, limit: int = 8) -> list[object]:
@@ -41,7 +41,7 @@ def _ask_user_option_rows(raw_options: object, *, limit: int = 8) -> list[object
             break
     return rows
 
-# split-source: order=1093 original-lines=19555-19560 hash=4bfe2fe5ea6ce1a8
+# split-source: order=1094 original-lines=19564-19569 hash=4bfe2fe5ea6ce1a8
 
 
 def _ask_user_option_value(option: object) -> str:
@@ -49,7 +49,7 @@ def _ask_user_option_value(option: object) -> str:
         return trim(str(option.get("value", option.get("id", option.get("label", ""))) or "").strip(), 400)
     return trim(str(option or "").strip(), 400)
 
-# split-source: order=1185 original-lines=32122-32135 hash=f19c222e839c27ec
+# split-source: order=1186 original-lines=32180-32193 hash=f19c222e839c27ec
 
 def tool_def(name: str, description: str, properties: dict, required: list[str] | None = None) -> dict:
     return {
@@ -65,20 +65,20 @@ def tool_def(name: str, description: str, properties: dict, required: list[str] 
         },
     }
 
-# split-source: order=1190 original-lines=32216-32219 hash=c37d208910e042cd
+# split-source: order=1191 original-lines=32274-32277 hash=c37d208910e042cd
 
 
 def bash_operation_is_observation(value: object) -> bool:
     return normalize_bash_operation(value, default="execute") in BASH_OBSERVATION_OPERATION_CODES
 
-# split-source: order=1191 original-lines=32220-32224 hash=f87dded082c0416a
+# split-source: order=1192 original-lines=32278-32282 hash=f87dded082c0416a
 
 
 def bash_operation_is_marked_observation(value: object) -> bool:
     operation = normalize_bash_operation(value, default="execute")
     return operation in BASH_OBSERVATION_OPERATION_CODES or operation.startswith("custom:")
 
-# split-source: order=1192 original-lines=32225-32863 hash=62fb661868ac8a4f
+# split-source: order=1193 original-lines=32283-32924 hash=0ee0351a714bfad8
 
 
 TOOLS = [
@@ -179,7 +179,8 @@ TOOLS = [
             "in_progress_index": {"type": "integer"},
             "preparation": {
                 "type": "object",
-                "description": "For the first list of this task/role/plan step, summarize understanding after sufficient context and skill consideration; do not include private reasoning. Existing progress updates do not need another preparation.",
+                "description": "First list only: assess the goal and give a separate, nonempty state grounded in the current evidence. Include skills, ready and missing. Existing progress updates can omit preparation.",
+                "required": ["goal", "state", "skills", "ready", "missing"],
                 "properties": {
                     "goal": {"type": "string", "description": "Summarize what the user wants done."},
                     "state": {"type": "string", "description": "Separately summarize what you know about the current inputs, implementation, or verification from the evidence. Supply this field even when the goal and inputs are clear."},
@@ -233,7 +234,8 @@ TOOLS = [
             "in_progress_index": {"type": "integer"},
             "preparation": {
                 "type": "object",
-                "description": "For the first list of this task/role/plan step, summarize understanding after sufficient context and skill consideration; do not include private reasoning. Existing progress updates do not need another preparation.",
+                "description": "First list only: assess the goal and give a separate, nonempty state grounded in the current evidence. Include skills, ready and missing. Existing progress updates can omit preparation.",
+                "required": ["goal", "state", "skills", "ready", "missing"],
                 "properties": {
                     "goal": {"type": "string"}, "state": {"type": "string"},
                     "skills": {
@@ -282,7 +284,8 @@ TOOLS = [
             "in_progress_index": {"type": "integer"},
             "preparation": {
                 "type": "object",
-                "description": "For the first list of this task/role/plan step, summarize understanding after sufficient context and skill consideration; do not include private reasoning. Existing progress updates do not need another preparation.",
+                "description": "First list only: assess the goal and give a separate, nonempty state grounded in the current evidence. Include skills, ready and missing. Existing progress updates can omit preparation.",
+                "required": ["goal", "state", "skills", "ready", "missing"],
                 "properties": {
                     "goal": {"type": "string"}, "state": {"type": "string"},
                     "skills": {
@@ -719,14 +722,14 @@ TOOLS = [
     ),
 ]
 
-# split-source: order=1193 original-lines=32864-32865 hash=3ee29b226eaf3576
+# split-source: order=1194 original-lines=32925-32926 hash=3ee29b226eaf3576
 
 TOOL_REQUIRED_ARGS: dict[str, list[str]] = {}
 
-# split-source: order=1194 original-lines=32866-32866 hash=08ea091c248842a3
+# split-source: order=1195 original-lines=32927-32927 hash=08ea091c248842a3
 TOOL_SPEC_BY_NAME: dict[str, dict] = {}
 
-# split-source: order=1195 original-lines=32867-32876 hash=5b49546953f9369c
+# split-source: order=1196 original-lines=32928-32937 hash=5b49546953f9369c
 for _tool in TOOLS:
     try:
         _fn = _tool.get("function", {})
@@ -738,17 +741,17 @@ for _tool in TOOLS:
     except Exception:
         continue
 
-# split-source: order=1196 original-lines=32877-32878 hash=bfed07d2aedc6126
+# split-source: order=1197 original-lines=32938-32939 hash=bfed07d2aedc6126
 
 TOOL_NAME_FUZZY_MAP: dict[str, str] = {}
 
-# split-source: order=1197 original-lines=32879-32882 hash=61dd6436d3455b98
+# split-source: order=1198 original-lines=32940-32943 hash=61dd6436d3455b98
 for _name in TOOL_SPEC_BY_NAME.keys():
     _key = re.sub(r"[^a-z0-9]+", "", str(_name or "").lower())
     if _key and _key not in TOOL_NAME_FUZZY_MAP:
         TOOL_NAME_FUZZY_MAP[_key] = str(_name)
 
-# split-source: order=1198 original-lines=32883-32900 hash=8c7992dc17a67107
+# split-source: order=1199 original-lines=32944-32961 hash=8c7992dc17a67107
 
 for _alias, _target in {
     "writefile": "write_file",
@@ -768,7 +771,7 @@ for _alias, _target in {
 }.items():
     TOOL_NAME_FUZZY_MAP[_alias] = _target
 
-# split-source: order=1199 original-lines=32901-32917 hash=a168e414b363725e
+# split-source: order=1200 original-lines=32962-32978 hash=a168e414b363725e
 
 
 def is_todo_resume_tool_name(raw: object) -> bool:
@@ -787,7 +790,7 @@ def is_todo_resume_tool_name(raw: object) -> bool:
         "resumetodos",
     }
 
-# split-source: order=1200 original-lines=32918-32936 hash=b3e6ffc2768f20fa
+# split-source: order=1201 original-lines=32979-32997 hash=b3e6ffc2768f20fa
 
 
 def canonicalize_tool_name(raw: object) -> str:
@@ -808,7 +811,7 @@ def canonicalize_tool_name(raw: object) -> str:
         return lowered
     return mapped or name
 
-# split-source: order=1201 original-lines=32937-32952 hash=b445806005f59898
+# split-source: order=1202 original-lines=32998-33013 hash=b445806005f59898
 
 
 def filter_tool_specs_for_runtime(tools: list[dict] | None, *, web_search_enabled: bool = DEFAULT_WEB_SEARCH_ENABLED) -> list[dict]:
@@ -826,7 +829,7 @@ def filter_tool_specs_for_runtime(tools: list[dict] | None, *, web_search_enable
         out.append(tool)
     return out
 
-# split-source: order=1202 original-lines=32953-32963 hash=9ed4253b5af25719
+# split-source: order=1203 original-lines=33014-33024 hash=9ed4253b5af25719
 
 
 # Fix F: orchestration / worktree / teammate-management tools a sync-mode developer
@@ -839,7 +842,7 @@ DEVELOPER_TOOL_DROP: set[str] = {
     "shutdown_request", "plan_approval", "scan_skills", "write_skill",
 }
 
-# split-source: order=1203 original-lines=32964-33027 hash=c3efb64c9011ad20
+# split-source: order=1204 original-lines=33025-33088 hash=c3efb64c9011ad20
 
 AGENT_TOOL_ALLOWLIST: dict[str, set[str]] = {
     "explorer": {

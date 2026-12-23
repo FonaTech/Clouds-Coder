@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-# split-source: order=1366 original-lines=142180-142588 hash=a3051a5117cc34c7
+# split-source: order=1367 original-lines=142333-142741 hash=a3051a5117cc34c7
 
 
 class TelemetryStore:
@@ -416,7 +416,7 @@ class TelemetryStore:
             "generated_at": current,
         }
 
-# split-source: order=1367 original-lines=142589-143398 hash=6620df1b5b9667dc
+# split-source: order=1368 original-lines=142742-143551 hash=6620df1b5b9667dc
 
 
 class ApplicationRegistry:
