@@ -50,6 +50,53 @@ class CacheRuntimeTests(unittest.TestCase):
         self.assertEqual(responses['prompt_tokens'], 120)
         self.assertEqual(native['cached_input_tokens'], responses['cached_input_tokens'])
 
+    def test_openai_stream_requests_usage_and_falls_back_on_rejected_option(self):
+        client = cc.OllamaClient('https://example.invalid/v1', 'qwen', provider='openai_compat')
+        history = [{'role': 'user', 'content': 'Question'}]
+        frames = [
+            'data: ' + json.dumps({'choices': [{'delta': {'content': 'OK'}, 'finish_reason': 'stop'}]}),
+            'data: ' + json.dumps({'choices': [], 'usage': {
+                'prompt_tokens': 100, 'completion_tokens': 1,
+                'prompt_tokens_details': {'cached_tokens': 70, 'created_cache_tokens': 20},
+            }}),
+            'data: [DONE]',
+        ]
+        with mock.patch.object(client, '_iter_response_lines_url_with_retries', return_value=iter(frames)) as send:
+            result = client.chat(history, response_stream=True)
+        self.assertEqual(send.call_args.args[1]['stream_options'], {'include_usage': True})
+        self.assertEqual(result['content'], 'OK')
+        usage = cc.OllamaClient._usage_tokens(result)
+        self.assertEqual((usage['cached_input_tokens'], usage['cache_creation_input_tokens']), (70, 20))
+        rejection = cc.OllamaError('Invalid request', status=400, body='unknown field include_usage')
+        with mock.patch.object(client, '_iter_response_lines_url_with_retries',
+                               side_effect=[rejection, iter(frames[:1])]) as send:
+            result = client.chat(history, response_stream=True)
+        first, second = [call.args[1] for call in send.call_args_list]
+        self.assertEqual(second, {key: value for key, value in first.items() if key != 'stream_options'})
+        self.assertFalse(cc.OllamaClient._usage_tokens(result).get('cache_metrics_available'))
+
+    def test_reset_preserves_answered_bootstrap_and_replay_checks_anchor(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            session = cc.SessionState(
+                'cache-cont', 'Continuation', root/'sessions', 'http://127.0.0.1:11434', 'qwen',
+                root/'skills', cc.CryptoBox(root/'Codes'), root/'repo', js_lib_root=root/'js',
+                js_lib_download_enabled=False, web_search_enabled=False, defer_initial_persist=True,
+            )
+            user = {'role': 'user', 'content': 'Task A', 'ts': 1}
+            control = {'role': 'user', 'content': '<single-no-plan-todo-bootstrap>prepare', 'ts': 2}
+            snapshot = {'anchor': cc.OllamaClient._runtime_state_snapshot_anchor(control), 'text': 'state A'}
+            answer = {'role': 'assistant', 'content': 'Done', cc.RUNTIME_STATE_SNAPSHOT_KEY: snapshot}
+            unused_hint = {'role': 'user', 'content': '<single-no-plan-todo-bootstrap-retry>retry', 'ts': 3}
+            session.messages = [user, control, answer, unused_hint]
+            self.assertEqual(session._reset_runtime_state_locked(purge_runtime_hints=True), 1)
+            self.assertEqual(session.messages, [user, control, answer])
+            request = session.ollama._prepare_request_messages(session.messages, 'openai_compat')
+            self.assertEqual(request[1]['content'], control['content'] + '\n\nstate A')
+            self.assertNotIn(cc.RUNTIME_STATE_SNAPSHOT_KEY, request[2])
+            shifted = session.ollama._prepare_request_messages([user, answer], 'openai_compat')
+            self.assertEqual(shifted[0]['content'], 'Task A')
+
     def test_native_empty_object_tool_arguments_and_thinking_fragments(self):
         client = cc.OllamaClient('http://127.0.0.1:11434', 'qwen3.6:latest')
         client.context_token_limit, client.strict_output_token_limit = 48000, True
@@ -190,6 +237,23 @@ class CacheRuntimeTests(unittest.TestCase):
         session.messages = [error, {'role':'user','content':'<tool-retry>Earlier</tool-retry>'}, hint]
         self.assertEqual(session._sanitize_runtime_context_for_model()['removed'], 1)
         self.assertEqual(session._model_history_with_retry_state(session.messages), ([error], hint))
+
+    def test_skill_metadata_changes_in_runtime_tail_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            session = cc.SessionState(
+                'skill-prefix', 'Skill metadata', root/'sessions', 'http://127.0.0.1:11434', 'qwen',
+                root/'skills', cc.CryptoBox(root/'Codes'), root/'repo', js_lib_root=root/'js',
+                js_lib_download_enabled=False, web_search_enabled=False, defer_initial_persist=True,
+            )
+            first, second = [], []
+            with mock.patch.object(session, '_skill_metadata_capsule', side_effect=['SKILL_A', 'SKILL_B']):
+                a = session._system_prompt(runtime_context=first)
+                b = session._system_prompt(runtime_context=second)
+            self.assertEqual(a, b)
+            self.assertIn('SKILL SYSTEM:', a)
+            self.assertIn('SKILL_A', first)
+            self.assertIn('SKILL_B', second)
 
     def test_runtime_tail_keeps_media_parts_and_repaired_tool_pairs(self):
         client = cc.OllamaClient('https://example.invalid', 'vision', provider='vllm')
