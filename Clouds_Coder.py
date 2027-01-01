@@ -36106,14 +36106,266 @@ class OllamaClient:
                 return True, True
         return False, False
 
+    @staticmethod
+    def _model_io_error(error, url):
+        """Report a transport category without printing body fragments or request headers."""
+        detail = getattr(error, "reason", error)
+        terminal = isinstance(detail, (ssl.SSLCertVerificationError, ssl.CertificateError))
+        if isinstance(detail, ssl.SSLError) and not isinstance(detail, (ssl.SSLEOFError, ssl.SSLZeroReturnError)):
+            terminal = True
+        tag = "IncompleteRead" if isinstance(detail, IncompleteRead) else type(detail).__name__
+        result = OllamaError("Connection error: " + tag, url=url, transient=not terminal, retryable=not terminal)
+        result.transport_terminal = terminal
+        result.wire_disconnect = not terminal
+        return result
+
+    def _http_failure(self, error, url):
+        # A second disconnect while reading a 4xx must not hide the original
+        # response status or turn an account error into a network retry.
+        headers = self._headers_to_dict(getattr(error, "headers", None))
+        try:
+            data = self._read_response_body(error)
+        except (OSError, IncompleteRead, EOFError, OllamaError) as exc:
+            data = getattr(exc, "partial", b"")
+        finally:
+            try:
+                error.close()
+            except Exception:
+                pass
+        body = data.decode("utf-8", errors="replace") if isinstance(data, bytes) else ""
+        return OllamaError(f"HTTP {error.code}: {body}", status=error.code, headers=headers,
+                           body=body, url=url, retry_after=self._parse_retry_after_seconds(headers, body))
+
+    @staticmethod
+    def _check_model_retry(cancel_check):
+        if not callable(cancel_check):
+            return
+        try:
+            if cancel_check():
+                raise OllamaError("interrupted by user", status=499)
+            pending = getattr(cancel_check, "retry_pending_input", None)
+            if callable(pending) and pending() is True:
+                error = OllamaError("new user input before model retry", status=499)
+                error.retry_pending_input = True
+                raise error
+        except OllamaError:
+            raise
+        except Exception:
+            pass
+
+    def _wait_for_model_retry(self, delay, cancel_check):
+        def check():
+            self._check_model_retry(cancel_check)
+            return False
+        check()
+        self._wait_with_cancel(delay, cancel_check=check if cancel_check is not None else None)
+        check()
+        self._effective_request_timeout()
+
+    @staticmethod
+    def _broken_model_reply():
+        # No tool, answer or usage from this attempt has been committed.
+        error = OllamaError("Connection error: incomplete model response", transient=True, retryable=False)
+        error.stream_emitted = True
+        return error
+
+    def _read_chat_stream(self, url, payload, headers=None, *, max_attempts=None, cancel_check=None, on_retry=None,
+                          on_content_delta=None, on_thinking_chunk=None, protocol="openai"):
+        """Retry the decoder and request together, never append two streams.
+
+        The line-level client remains non-replayable once a line escaped.
+        A decoder owns a disposable set of buffers and cannot dispatch tools.
+        Reversible UI previews can stream live. A plain callback is given
+        only the accepted generation. Every retry uses the original deadline.
+        """
+        budget = LLM_HTTP_RETRY_MAX_ATTEMPTS if max_attempts is None else max(0, int(max_attempts))
+        spent = 0
+        reset = getattr(on_retry, "reset_stream", None)
+        while True:
+            offset = spent
+            previews = []
+            visible = False
+
+            def notify(meta):
+                nonlocal spent
+                # Include pre-body retries in the same cap as stream restarts.
+                i = int(meta.get("attempt") or 0)
+                if meta.get("phase") == "request":
+                    spent = max(spent, offset + max(0, i - 1))
+                elif i and meta.get("reason") != "endpoint cooldown":
+                    spent = max(spent, offset + i)
+                if on_retry:
+                    on_retry(dict(meta, attempt=offset + i, retry_budget=budget))
+
+            notify.recover_action = getattr(on_retry, "recover_action", False) is True and not offset
+
+            def preview(callback):
+                if not callback:
+                    return None
+                def emit(text):
+                    nonlocal visible
+                    if callable(reset):
+                        visible = True
+                        callback(text)
+                    else:
+                        previews.append((callback, text))
+                return emit
+
+            lines = None
+            try:
+                if spent:
+                    self._check_model_retry(cancel_check)
+                lines = self._iter_response_lines_url_with_retries(
+                    url, payload, headers=headers, max_attempts=(budget - spent if spent else max_attempts),
+                    cancel_check=cancel_check, on_retry=notify,
+                )
+                packets = self._model_stream_packets(lines, protocol)
+                content = preview(on_content_delta)
+                if protocol == "ollama":
+                    result = self._ollama_stream_packets(packets, content, preview(on_thinking_chunk))
+                elif protocol == "anthropic":
+                    result = self._anthropic_stream_result_from_lines(packets, on_content_delta=content)
+                else:
+                    result = self._openai_stream_result_from_lines(packets, on_content_delta=content)
+            except OllamaError as exc:
+                if visible:
+                    try:
+                        reset_ok = reset() is True
+                    except Exception:
+                        reset_ok = False
+                    if not reset_ok:
+                        raise
+                if (not getattr(exc, "stream_emitted", False)
+                        or getattr(exc, "transport_exhausted", False)
+                        or not (self._is_retryable_connection_error(exc) or self._is_retryable_http_error(exc, url)[0])):
+                    raise
+                if spent >= budget:
+                    exc.transport_exhausted = True
+                    raise
+                self._request_local().last_retry_error = exc
+                self._check_model_retry(cancel_check)
+                self._effective_request_timeout()
+                delay = self._http_retry_delay(exc, spent)
+                spent += 1
+                if on_retry:
+                    try:
+                        on_retry({"provider": self._provider_retry_label(), "attempt": spent, "retry_budget": budget,
+                                  "delay": delay, "status": int(exc.status or 0), "stream_restart": True,
+                                  "reason": "incomplete model stream discarded"})
+                    except Exception:
+                        pass
+                self._wait_for_model_retry(delay, cancel_check)
+                continue
+            finally:
+                close = getattr(lines, "close", None)
+                if callable(close):
+                    try:
+                        close()
+                    except Exception:
+                        pass
+            for callback, piece in previews:
+                self._emit_content_delta(callback, piece)
+            return result
+
+    def _model_stream_packets(self, lines, protocol):
+        """Validate actual model frames before a parser can publish its result."""
+        partial = ""
+        event = ""
+        seen = complete = sse = False
+        try:
+            for raw in lines:
+                line = str(raw or "").rstrip("\r\n")
+                if not line:
+                    if partial:
+                        raise self._broken_model_reply()
+                    event = ""
+                    continue
+                if line.startswith((":", "id:", "retry:")):
+                    continue
+                if line.startswith("event:"):
+                    event = line[6:].strip()
+                    continue
+                if line.startswith("data:"):
+                    line = line[5:].lstrip()
+                    sse = True
+                if not line.strip() or (sse and line.strip() in {"ping","[PING]"}):
+                    continue
+                if line.strip() == "[DONE]":
+                    if partial or not seen or protocol == "ollama":
+                        raise self._broken_model_reply()
+                    return
+                if partial:
+                    line = partial + "\n" + line
+                try:
+                    part = json.loads(line)
+                except json.JSONDecodeError:
+                    if sse and line.lstrip().startswith("{") and len(line) < 1048576 and line.count("\n") < 128:
+                        partial = line
+                        continue
+                    raise self._broken_model_reply() from None
+                partial = ""
+                if not isinstance(part, dict):
+                    raise self._broken_model_reply()
+                if part.get("error") or part.get("type", event) == "error":
+                    detail = part.get("error")
+                    detail = detail if isinstance(detail, dict) else {}
+                    code = str(detail.get("type") or detail.get("code") or "").lower()
+                    status = {"overloaded_error": 503, "server_error": 500, "rate_limit_error": 429,
+                              "invalid_request_error": 400, "authentication_error": 401, "permission_error": 403,
+                              "insufficient_quota": 429}.get(code, 400)
+                    problem = OllamaError("Model stream returned an error", status=status, body=json_dumps(part))
+                    problem.stream_emitted = True
+                    raise problem
+                if protocol == "ollama":
+                    seen = seen or isinstance(part.get("message"), dict)
+                    complete = part.get("done") is True
+                elif protocol == "anthropic":
+                    kind = part.get("type") or event
+                    if event and not part.get("type"):
+                        part["type"] = event
+                    seen = seen or kind in ("message_start", "content_block_start", "content_block_delta")
+                    complete = kind == "message_stop"
+                else:
+                    choices = part.get("choices") or []
+                    if not isinstance(choices, list):
+                        raise self._broken_model_reply()
+                    for choice in choices:
+                        if not isinstance(choice, dict):
+                            raise self._broken_model_reply()
+                        seen = True
+                        if choice.get("finish_reason") or (not sse and isinstance(choice.get("message"), dict)):
+                            complete = True
+                    # NDJSON bridges can terminate with a usage-only frame.
+                    if not sse and seen and not part.get("choices") and isinstance(part.get("usage"), dict):
+                        complete = True
+                yield part
+                if complete and protocol in ("ollama", "anthropic"):
+                    return
+        except OllamaError as exc:
+            # Content is complete if a provider explicitly finished the
+            # generation and only the final usage/trailer went missing.
+            if (complete and seen and not partial and getattr(exc, "wire_disconnect", False)
+                    and self._is_retryable_connection_error(exc)):
+                return
+            raise
+        if partial or not complete or not seen:
+            raise self._broken_model_reply()
+
+
     def _is_retryable_connection_error(self, exc: OllamaError) -> bool:
         status = int(getattr(exc, "status", 0) or 0)
-        if status:
+        if (status or getattr(exc, "transport_terminal", False)
+                or getattr(exc, "deadline_exhausted", False) or getattr(exc, "account_refusal", "")):
             return False
         text = str(exc).lower()
         markers = (
             "connection error",
             "incomplete read",
+            "incompleteread",
+            "remotedisconnected",
+            "broken pipe",
+            "unexpected eof",
+            "connection aborted",
             "incomplete http response",
             "timed out",
             "timeout",
@@ -36127,6 +36379,11 @@ class OllamaClient:
 
     def _http_retry_delay(self, exc: OllamaError, attempt_index: int) -> float:
         retry_after = getattr(exc, "retry_after", None)
+        if (retry_after is None and self._is_retryable_connection_error(exc)
+                and not os.getenv("AGENT_LLM_HTTP_RETRY_DELAY_SECONDS")):
+            # A broken stream is local to a request. Do not stall unrelated
+            # reviewers for the provider-wide throttling interval.
+            return min(float(LLM_HTTP_RETRY_MAX_SECONDS), float(2 ** min(4,max(0,int(attempt_index)))))
         delay = LLM_HTTP_RETRY_DELAY_SECONDS
         try:
             if retry_after is not None:
@@ -36277,7 +36534,9 @@ class OllamaClient:
 
     def _post_json(self, path: str, payload: dict, *, max_attempts: int | None = None) -> dict:
         url = f"{self.base_url}{path}"
-        return self._post_json_url_with_retries(url, payload, max_attempts=max_attempts)
+        local = self._request_local()
+        return self._post_json_url_with_retries(url, payload, max_attempts=max_attempts,
+            cancel_check=getattr(local,"chat_cancel",None), on_retry=getattr(local,"chat_retry",None))
 
     def _post_json_url(self, url: str, payload: dict, headers: dict | None = None) -> dict:
         req_headers = {"Content-Type": "application/json"}
@@ -36293,21 +36552,35 @@ class OllamaClient:
         )
         try:
             with urlopen(req, timeout=self._effective_request_timeout()) as resp:
-                body = self._read_response_body(resp).decode("utf-8")
-                return json.loads(body) if body else {}
+                data = self._read_response_body(resp)
+                is_chat = isinstance(payload, dict) and ("messages" in payload or "prompt" in payload)
+                try:
+                    body = data.decode("utf-8")
+                    if is_chat and not body.strip():
+                        raise IncompleteRead(b"")
+                    return json.loads(body) if body else {}
+                except UnicodeDecodeError as exc:
+                    if is_chat and exc.end == len(data) and exc.reason == "unexpected end of data":
+                        raise IncompleteRead(b"") from exc
+                    raise OllamaError("Invalid response encoding", status=422, url=url) from exc
+                except json.JSONDecodeError as exc:
+                    tail = body[exc.pos:].rstrip()
+                    truncated = (not tail or exc.msg.startswith("Unterminated string")
+                                 or (exc.msg == "Expecting value" and tail in {
+                                     "t","tr","tru","f","fa","fal","fals","n","nu","nul","-"})
+                                 or (exc.msg.startswith("Invalid \\u") and len(tail) < 5))
+                    if is_chat and truncated and body.lstrip().startswith(("{","[")):
+                        raise IncompleteRead(b"") from exc
+                    raise OllamaError("Invalid model JSON response", status=422, url=url) from exc
         except HTTPError as exc:
-            text = exc.read().decode("utf-8", errors="replace")
-            hdrs = self._headers_to_dict(getattr(exc, "headers", None))
-            raise OllamaError(
-                f"HTTP {exc.code}: {text}",
-                status=exc.code,
-                headers=hdrs,
-                body=text,
-                url=url,
-                retry_after=self._parse_retry_after_seconds(hdrs, text),
-            ) from exc
-        except (URLError, TimeoutError, ConnectionResetError, ConnectionAbortedError, IncompleteRead) as exc:
-            raise OllamaError(f"Connection error: {exc}", url=url) from exc
+            raise self._http_failure(exc, url) from exc
+        except (URLError, ConnectionError, TimeoutError, IncompleteRead, EOFError, ssl.SSLError, socket.gaierror) as exc:
+            raise self._model_io_error(exc, url) from exc
+        except OSError as exc:
+            if exc.errno not in {errno.ECONNRESET, errno.ECONNABORTED, errno.ETIMEDOUT, errno.EPIPE,
+                                 errno.EHOSTUNREACH, errno.ENETUNREACH, errno.ENETDOWN}:
+                raise
+            raise self._model_io_error(exc, url) from exc
 
     @staticmethod
     def _return_failed_action_to_owner(error, payload, on_retry, elapsed):
@@ -36359,12 +36632,14 @@ class OllamaClient:
                         )
                     except Exception:
                         pass
-                self._wait_with_cancel(cooldown, cancel_check=cancel_check)
+                self._wait_for_model_retry(cooldown, cancel_check)
             if on_retry and (attempt or cooldown > 0):
                 try:
                     on_retry({"phase": "request", "attempt": attempt + 1, "retry_budget": retry_budget, "delay": 0, "status": 0})
                 except Exception:
                     pass
+            if attempt or cooldown > 0:
+                self._check_model_retry(cancel_check)
             started = time.monotonic()
             try:
                 return self._post_json_url(url, payload, headers=headers)
@@ -36381,10 +36656,14 @@ class OllamaClient:
                     exc.owner_action_retry = True
                     raise
                 if not retryable or attempt >= retry_budget:
+                    if retryable and conn_retryable and attempt >= retry_budget:
+                        exc.transport_exhausted = True
                     raise
+                self._check_model_retry(cancel_check)
                 self._effective_request_timeout()
                 delay = self._http_retry_delay(exc, attempt)
-                self._set_endpoint_cooldown(key, delay, exc)
+                if not conn_retryable:
+                    self._set_endpoint_cooldown(key, delay, exc)
                 if on_retry:
                     try:
                         on_retry(
@@ -36400,7 +36679,7 @@ class OllamaClient:
                         )
                     except Exception:
                         pass
-                self._wait_with_cancel(delay, cancel_check=cancel_check)
+                self._wait_for_model_retry(delay, cancel_check)
         if last_exc is not None:
             raise last_exc
         raise OllamaError("model HTTP request failed", url=url)
@@ -36435,25 +36714,27 @@ class OllamaClient:
                         if isinstance(remaining, int) and remaining > 0:
                             raise IncompleteRead(b"", remaining)
                         if buffer:
-                            yield buffer.decode("utf-8", errors="replace")
+                            try:
+                                yield buffer.decode("utf-8")
+                            except UnicodeDecodeError as exc:
+                                raise IncompleteRead(b"") from exc
                         break
                     buffer += line
                     while b"\n" in buffer:
                         complete, buffer = buffer.split(b"\n", 1)
-                        yield (complete + b"\n").decode("utf-8", errors="replace")
+                        try:
+                            yield (complete + b"\n").decode("utf-8")
+                        except UnicodeDecodeError as exc:
+                            raise IncompleteRead(b"") from exc
         except HTTPError as exc:
-            text = exc.read().decode("utf-8", errors="replace")
-            hdrs = self._headers_to_dict(getattr(exc, "headers", None))
-            raise OllamaError(
-                f"HTTP {exc.code}: {text}",
-                status=exc.code,
-                headers=hdrs,
-                body=text,
-                url=url,
-                retry_after=self._parse_retry_after_seconds(hdrs, text),
-            ) from exc
-        except (URLError, TimeoutError, ConnectionResetError, ConnectionAbortedError, IncompleteRead) as exc:
-            raise OllamaError(f"Connection error: {exc}", url=url) from exc
+            raise self._http_failure(exc, url) from exc
+        except (URLError, ConnectionError, TimeoutError, IncompleteRead, EOFError, ssl.SSLError, socket.gaierror) as exc:
+            raise self._model_io_error(exc, url) from exc
+        except OSError as exc:
+            if exc.errno not in {errno.ECONNRESET, errno.ECONNABORTED, errno.ETIMEDOUT, errno.EPIPE,
+                                 errno.EHOSTUNREACH, errno.ENETUNREACH, errno.ENETDOWN}:
+                raise
+            raise self._model_io_error(exc, url) from exc
 
     def _iter_response_lines_url_with_retries(
         self,
@@ -36488,12 +36769,14 @@ class OllamaClient:
                         )
                     except Exception:
                         pass
-                self._wait_with_cancel(cooldown, cancel_check=cancel_check)
+                self._wait_for_model_retry(cooldown, cancel_check)
             if on_retry and (attempt or cooldown > 0):
                 try:
                     on_retry({"phase": "request", "attempt": attempt + 1, "retry_budget": retry_budget, "delay": 0, "status": 0})
                 except Exception:
                     pass
+            if attempt or cooldown > 0:
+                self._check_model_retry(cancel_check)
             emitted = False
             started = time.monotonic()
             try:
@@ -36513,10 +36796,14 @@ class OllamaClient:
                     exc.owner_action_retry = True
                     raise
                 if not retryable or attempt >= retry_budget:
+                    if retryable and conn_retryable and attempt >= retry_budget:
+                        exc.transport_exhausted = True
                     raise
+                self._check_model_retry(cancel_check)
                 self._effective_request_timeout()
                 delay = self._http_retry_delay(exc, attempt)
-                self._set_endpoint_cooldown(key, delay, exc)
+                if not conn_retryable:
+                    self._set_endpoint_cooldown(key, delay, exc)
                 if on_retry:
                     try:
                         on_retry(
@@ -36532,7 +36819,7 @@ class OllamaClient:
                         )
                     except Exception:
                         pass
-                self._wait_with_cancel(delay, cancel_check=cancel_check)
+                self._wait_for_model_retry(delay, cancel_check)
 
     def _post_raw_url(self, url: str, payload: dict, headers: dict | None = None) -> tuple[bytes, str]:
         req_headers = {"Content-Type": "application/json"}
@@ -37280,10 +37567,13 @@ class OllamaClient:
 
         def _handle_payload(raw_text: str):
             nonlocal finish_reason, chunk_count
-            text = str(raw_text or "").strip()
-            if not text or text == "[DONE]":
-                return
-            part = parse_json_object(text, {})
+            if isinstance(raw_text, dict):
+                part = raw_text
+            else:
+                text = str(raw_text or "").strip()
+                if not text or text == "[DONE]":
+                    return
+                part = parse_json_object(text, {})
             if not isinstance(part, dict) or not part:
                 return
             chunk_count += 1
@@ -37325,6 +37615,9 @@ class OllamaClient:
                 self._merge_openai_tool_delta(tool_buffers, delta.get("tool_calls"))
 
         for raw_line in lines:
+            if isinstance(raw_line, dict):
+                _handle_payload(raw_line)
+                continue
             line = str(raw_line or "").rstrip("\r\n")
             if not line:
                 if sse_data_parts:
@@ -37976,15 +38269,15 @@ class OllamaClient:
         if response_stream:
             payload["stream_options"] = {"include_usage": True}
             try:
-                lines = self._iter_response_lines_url_with_retries(
+                return self._read_chat_stream(
                     endpoint,
                     payload,
                     headers=self._render_headers(),
                     max_attempts=http_retry_attempts,
                     cancel_check=cancel_check,
                     on_retry=on_http_retry,
+                    on_content_delta=on_content_delta,
                 )
-                return self._openai_stream_result_from_lines(lines, on_content_delta=on_content_delta)
             except OllamaError as exc:
                 err_text = str(exc).lower()
                 status_400 = int(getattr(exc, "status", 0) or 0) == 400
@@ -37994,11 +38287,11 @@ class OllamaClient:
                 ):
                     payload = {key: value for key, value in payload.items() if key != "stream_options"}
                     try:
-                        lines = self._iter_response_lines_url_with_retries(
+                        return self._read_chat_stream(
                             endpoint, payload, headers=self._render_headers(),
                             max_attempts=http_retry_attempts, cancel_check=cancel_check, on_retry=on_http_retry,
+                            on_content_delta=on_content_delta,
                         )
-                        return self._openai_stream_result_from_lines(lines, on_content_delta=on_content_delta)
                     except OllamaError as retry_exc:
                         exc = retry_exc
                         err_text = str(exc).lower()
@@ -38007,15 +38300,15 @@ class OllamaClient:
                 if rejected or (not getattr(exc, "stream_emitted", False) and self._is_ambiguous_invalid_parameter_error(exc)):
                     minimal_payload = payload if rejected else self._compat_payload_after_error(payload, reasoning_strip, exc)
                     try:
-                        lines = self._iter_response_lines_url_with_retries(
+                        return self._read_chat_stream(
                             endpoint,
                             minimal_payload,
                             headers=self._render_headers(),
                             max_attempts=http_retry_attempts,
                             cancel_check=cancel_check,
                             on_retry=on_http_retry,
+                            on_content_delta=on_content_delta,
                         )
-                        return self._openai_stream_result_from_lines(lines, on_content_delta=on_content_delta)
                     except OllamaError as retry_exc:
                         exc = retry_exc
                         err_text = str(retry_exc).lower()
@@ -38034,15 +38327,15 @@ class OllamaClient:
                     fallback_payload.pop("tools", None)
                     fallback_payload.pop("tool_choice", None)
                     fallback_payload["stream"] = True
-                    lines = self._iter_response_lines_url_with_retries(
+                    return self._read_chat_stream(
                         endpoint,
                         fallback_payload,
                         headers=self._render_headers(),
                         max_attempts=http_retry_attempts,
                         cancel_check=cancel_check,
                         on_retry=on_http_retry,
+                        on_content_delta=on_content_delta,
                     )
-                    return self._openai_stream_result_from_lines(lines, on_content_delta=on_content_delta)
                 # Tool choice is an optional compatibility optimization.  A
                 # number of otherwise OpenAI-compatible local gateways accept
                 # tools but reject this field; retry without it rather than
@@ -38050,27 +38343,27 @@ class OllamaClient:
                 if status_400 and "tool_choice" in payload:
                     stripped = dict(payload)
                     stripped.pop("tool_choice", None)
-                    lines = self._iter_response_lines_url_with_retries(
+                    return self._read_chat_stream(
                         endpoint,
                         stripped,
                         headers=self._render_headers(),
                         max_attempts=http_retry_attempts,
                         cancel_check=cancel_check,
                         on_retry=on_http_retry,
+                        on_content_delta=on_content_delta,
                     )
-                    return self._openai_stream_result_from_lines(lines, on_content_delta=on_content_delta)
                 # If the endpoint rejects the reasoning field, drop it and retry once.
                 if reasoning_strip and status_400:
                     stripped = self._compat_payload_after_error(payload, reasoning_strip, exc)
-                    lines = self._iter_response_lines_url_with_retries(
+                    return self._read_chat_stream(
                         endpoint,
                         stripped,
                         headers=self._render_headers(),
                         max_attempts=http_retry_attempts,
                         cancel_check=cancel_check,
                         on_retry=on_http_retry,
+                        on_content_delta=on_content_delta,
                     )
-                    return self._openai_stream_result_from_lines(lines, on_content_delta=on_content_delta)
                 raise exc
             except LLMGateBusy:
                 raise
@@ -38201,15 +38494,15 @@ class OllamaClient:
                 payload.update(reasoning_fields)
         if response_stream and bool(payload.get("stream", False)):
             try:
-                lines = self._iter_response_lines_url_with_retries(
+                return self._read_chat_stream(
                     endpoint,
                     payload,
                     headers=self._render_headers(),
                     max_attempts=http_retry_attempts,
                     cancel_check=cancel_check,
                     on_retry=on_http_retry,
+                    on_content_delta=on_content_delta,
                 )
-                return self._openai_stream_result_from_lines(lines, on_content_delta=on_content_delta)
             except (OllamaError, LLMGateBusy):
                 raise
             except Exception as exc:
@@ -38252,6 +38545,8 @@ class OllamaClient:
         on_content_delta=None,
         cancel_check=None,
         reasoning: dict | None = None,
+        on_http_retry=None,
+        http_retry_attempts: int | None = None,
     ) -> dict:
         endpoint = (self.endpoint or "").strip()
         if not endpoint:
@@ -38336,14 +38631,16 @@ class OllamaClient:
         if response_stream:
             payload["stream"] = True
             try:
-                lines = self._iter_response_lines_url(endpoint, payload, headers=headers, cancel_check=cancel_check)
-                return self._anthropic_stream_result_from_lines(lines, on_content_delta=on_content_delta)
+                return self._read_chat_stream(endpoint, payload, headers=headers, cancel_check=cancel_check,
+                    max_attempts=http_retry_attempts, on_retry=on_http_retry, on_content_delta=on_content_delta,
+                    protocol="anthropic")
             except OllamaError:
                 raise
             except Exception as exc:
                 raise OllamaError(f"anthropic stream response failed: {exc}", url=endpoint) from exc
         try:
-            raw = self._post_json_url(endpoint, payload, headers=headers)
+            raw = self._post_json_url_with_retries(endpoint, payload, headers=headers, cancel_check=cancel_check,
+                    max_attempts=http_retry_attempts, on_retry=on_http_retry)
         except OllamaError as exc:
             # Anthropic-compatible proxies do not all implement the optional
             # tool_choice field.  Keep the native tool schema and retry once
@@ -38351,7 +38648,8 @@ class OllamaClient:
             if int(getattr(exc, "status", 0) or 0) == 400 and "tool_choice" in payload:
                 fallback_payload = dict(payload)
                 fallback_payload.pop("tool_choice", None)
-                raw = self._post_json_url(endpoint, fallback_payload, headers=headers)
+                raw = self._post_json_url_with_retries(endpoint, fallback_payload, headers=headers, cancel_check=cancel_check,
+                    max_attempts=http_retry_attempts, on_retry=on_http_retry)
             else:
                 raise
         # If the provider returned OpenAI-format (has 'choices'), it's an OpenAI-compat endpoint
@@ -38359,7 +38657,8 @@ class OllamaClient:
         if isinstance(raw.get("choices"), list) and tools:
             payload["tools"] = tools  # original OpenAI-format tools
             payload.pop("tool_choice", None)
-            raw = self._post_json_url(endpoint, payload, headers=headers)
+            raw = self._post_json_url_with_retries(endpoint, payload, headers=headers, cancel_check=cancel_check,
+                    max_attempts=http_retry_attempts, on_retry=on_http_retry)
         content, tool_calls, thinking_content = self._extract_anthropic_message(raw)
         return {"content": content, "thinking": thinking_content, "tool_calls": tool_calls, "raw": raw}
 
@@ -38405,10 +38704,13 @@ class OllamaClient:
 
         def _handle_payload(raw_text: str):
             nonlocal chunk_count
-            text = str(raw_text or "").strip()
-            if not text:
-                return
-            part = parse_json_object(text, {})
+            if isinstance(raw_text, dict):
+                part = raw_text
+            else:
+                text = str(raw_text or "").strip()
+                if not text:
+                    return
+                part = parse_json_object(text, {})
             if not isinstance(part, dict) or not part:
                 return
             chunk_count += 1
@@ -38473,6 +38775,9 @@ class OllamaClient:
                     self._merge_stream_usage(usage, delta.get("usage"))
 
         for raw_line in lines:
+            if isinstance(raw_line, dict):
+                _handle_payload(raw_line)
+                continue
             line = str(raw_line or "").rstrip("\r\n")
             if not line:
                 if sse_data_parts:
@@ -38536,6 +38841,8 @@ class OllamaClient:
         on_thinking_chunk=None,
         on_content_delta=None,
         max_attempts: int | None = None,
+        on_http_retry=None,
+        cancel_check=None,
     ) -> dict:
         effective_max = max_tokens
         strict = bool(getattr(self, "strict_output_token_limit", False) or getattr(self._request_local(), "strict_output_token_limit", False))
@@ -38556,6 +38863,12 @@ class OllamaClient:
             payload["think"] = think if isinstance(think, str) and think else bool(think)
         if tools:
             payload["tools"] = tools
+        return self._read_chat_stream(
+            f"{self.base_url}/api/chat", payload, headers={"Content-Type":"application/json"},
+            max_attempts=max_attempts, cancel_check=cancel_check, on_retry=on_http_retry, protocol="ollama",
+            on_thinking_chunk=on_thinking_chunk, on_content_delta=on_content_delta)
+
+    def _ollama_stream_packets(self, packets, on_content_delta, on_thinking_chunk):
         full_content: list[str] = []
         full_thinking: list[str] = []
         tool_calls: list[dict] = []
@@ -38566,23 +38879,7 @@ class OllamaClient:
         ollama_tool_buffers: dict[int, dict] = {}
         done_reason = ""
         final_raw: dict = {}
-        # Use the retrying line iterator (same as /v1) so a flaky endpoint retries
-        # before any output is emitted. Its `emitted` guard never re-streams once
-        # data has started, so partial output is never duplicated. OllamaError
-        # (HTTP/connection) propagates directly.
-        for row_line in self._iter_response_lines_url_with_retries(
-            f"{self.base_url}/api/chat",
-            payload,
-            headers={"Content-Type": "application/json"},
-            max_attempts=max_attempts,
-        ):
-            row = str(row_line or "").strip()
-            if not row:
-                continue
-            try:
-                part = json.loads(row)
-            except Exception:
-                continue
+        for part in packets:
             msg = part.get("message", {}) if isinstance(part, dict) else {}
             raw_piece = msg.get("content") or ""
             # Stream chunks are arbitrary token boundaries. Stripping each
@@ -38742,6 +39039,8 @@ class OllamaClient:
                 response_stream=bool(response_stream),
                 on_content_delta=on_content_delta,
                 cancel_check=cancel_check,
+                on_http_retry=on_http_retry,
+                http_retry_attempts=http_retry_attempts,
                 reasoning=reasoning,
             )
         if provider == "custom_http":
@@ -38770,9 +39069,13 @@ class OllamaClient:
                     on_thinking_chunk=on_thinking_chunk,
                     on_content_delta=on_content_delta if response_stream else None,
                     max_attempts=http_retry_attempts,
+                    cancel_check=cancel_check,
+                    on_http_retry=on_http_retry,
                 )
-            except OllamaError:
-                if response_stream or native_context:
+            except OllamaError as exc:
+                if (response_stream or native_context or exc.status == 499 or exc.account_refusal
+                        or getattr(exc,"transport_exhausted",False) or getattr(exc,"transport_terminal",False)
+                        or getattr(exc,"deadline_exhausted",False) or getattr(exc,"stream_emitted",False)):
                     raise
         # Only pass the retry budget when one is set, so the default call
         # shape of ``_post_json(path, payload)`` is unchanged for main calls.
@@ -38788,17 +39091,18 @@ class OllamaClient:
             openai_payload["tools"] = tools
         try:
             if response_stream:
-                lines = self._iter_response_lines_url(
-                    f"{self.base_url}/v1/chat/completions",
-                    openai_payload,
-                    cancel_check=cancel_check,
-                )
-                return self._openai_stream_result_from_lines(lines, on_content_delta=on_content_delta)
+                return self._read_chat_stream(
+                    f"{self.base_url}/v1/chat/completions", openai_payload, cancel_check=cancel_check,
+                    on_retry=on_http_retry, max_attempts=http_retry_attempts, on_content_delta=on_content_delta)
             raw = self._post_json("/v1/chat/completions", openai_payload, **ollama_retry_kwargs)
             content, tool_calls, thinking_content = self._extract_openai_message(raw)
             return {"content": content, "thinking": thinking_content, "tool_calls": tool_calls, "raw": raw}
         except OllamaError as exc:
             status = int(getattr(exc, "status", 0) or 0)
+            if (exc.account_refusal or getattr(exc, "stream_emitted", False)
+                    or getattr(exc, "transport_exhausted", False) or getattr(exc, "transport_terminal", False)
+                    or getattr(exc, "deadline_exhausted", False)):
+                raise
             # Some Ollama deployments expose /v1 but may intermittently return 5xx.
             # Fall back to native /api/chat instead of failing the whole turn.
             fallback_status = {0, 400, 404, 405, 500, 501, 502, 503, 504}
@@ -38929,6 +39233,7 @@ class OllamaClient:
         prev_strict = getattr(local, "strict_output_token_limit", False)
         prev_deadline = getattr(local, "deadline", 0)
         prev_retry_error = getattr(local, 'last_retry_error', None)
+        prev_cancel, prev_retry = getattr(local,"chat_cancel",None), getattr(local,"chat_retry",None)
         previous_lane = getattr(local, "prefix_lane", "")
         timeout_override = self._normalize_request_timeout_override(request_timeout)
         if todo_scope and timeout_override is None:
@@ -39001,6 +39306,7 @@ class OllamaClient:
             # The retry helpers read this flag to skip (LLMGateBusy) instead
             # of waiting when another thread set a cooldown after (b).
             local.auxiliary = auxiliary or todo_scope
+            local.chat_cancel, local.chat_retry = cancel_check, on_http_retry
             # (e)
             response = self._chat_impl(
                 messages,
@@ -39085,6 +39391,7 @@ class OllamaClient:
             local.prefix_lane = previous_lane
             local.deadline = prev_deadline
             local.last_retry_error = prev_retry_error
+            local.chat_cancel, local.chat_retry = prev_cancel, prev_retry
             # (f) Clear the override and free the slot before telemetry I/O.
             local.timeout = prev_timeout
             local.auxiliary = prev_auxiliary
@@ -59714,6 +60021,7 @@ class SessionState:
                  "plan-preparation": "plan preparation incomplete. Continue with the collected evidence",
                  "plan-synthesis": "plan generation incomplete. Continue to retry before approval",
                  "quota": "configured model token limit cannot fit the next request",
+                 "model-connection": "model connection unavailable after automatic recovery. Work retained. Continue when ready",
                  "provider-billing": "model provider account balance or quota unavailable. Restore service and continue",
                  "goal-time": "goal time limit reached", "goal-tokens": "goal token limit reached",
                  "idle": "no progress within the idle timeout",
@@ -74830,6 +75138,23 @@ body{padding:18px}
                 "Use the existing evidence, do not repeat completed work. If verified, submit the full "
                 "answer through the normal completion gate.")
 
+    def _owner_call_needs_input_boundary(self, lane):
+        """The active owner will consume the inbox, once, at its own next boundary.
+
+        Never transfer, drain or acknowledge the queue from a model client.
+        Only the two owner loops supporting answer deferral can yield here.
+        """
+        if (lane!="agent turn" and not (lane=="developer turn" and getattr(self,"_sync_lead_active",False))):
+            return False
+        if (not getattr(self,"running",False) or not getattr(self,"pending_user_inputs",None)
+                or getattr(self,"cancel_requested",False) or getattr(self,"_persistence_closed",False)):
+            return False
+        with self.live_input_queue_lock:
+            return any(isinstance(row,dict) and type(row.get("id")) is int
+                       and 0<row["id"]<=self.live_input_seq and row.get("run_generation")==self.run_generation
+                       and not row.get("applied_count") and isinstance(row.get("content"),str)
+                       and row["content"].strip() for row in self.pending_user_inputs)
+
     def _chat_with_same_model_retry(
         self,
         messages: list[dict],
@@ -75438,6 +75763,47 @@ body{padding:18px}
             )
         )
 
+        def _retry_pending_input():
+            return (not media_inputs and priority == "main" and runtime_context is not None
+                    and self._owner_call_needs_input_boundary(label_low))
+
+        def _reset_retry_preview():
+            if stopped():
+                return False
+            if visible_response_stream:
+                self._clear_live_response()
+            if stream_thinking and on_thinking_chunk:
+                self._clear_live_thinking()
+            return not stopped()
+
+        stopped.retry_pending_input = _retry_pending_input
+
+        retry_tag = object()
+
+        def _show_retry_status(info=None):
+            # A late callback from an old request cannot overwrite the new
+            # owner's status. Keep the view ephemeral and free of response data.
+            if priority != "main" or generation != getattr(self, "run_generation", None):
+                return
+            try:
+                with self.lock:
+                    if generation != getattr(self, "run_generation", None):
+                        return
+                    current = getattr(self, "_model_retry_status", None)
+                    if info is not None:
+                        if stopped():
+                            return
+                        self._model_retry_status = (retry_tag, generation, info)
+                    elif current and current[0] is retry_tag:
+                        self._model_retry_status = None
+                    else:
+                        return
+                    view = self._delivery_view()
+                self._emit_transient("model_retry", {"delivery": view}, heartbeat=False)
+            except Exception:
+                # Losing a progress notification cannot invalidate a model reply.
+                pass
+
         def _emit_http_retry(meta: dict):
             if (meta or {}).get("phase") == "request":
                 return
@@ -75450,6 +75816,8 @@ body{padding:18px}
             attempt_no = int((meta or {}).get("attempt", 0) or 0)
             retry_budget = int((meta or {}).get("retry_budget", 0) or 0)
             reason = trim(str((meta or {}).get("reason", "") or ""), 160)
+            _show_retry_status({"attempt": attempt_no, "limit": retry_budget, "status": status,
+                                "generation": generation, "stream": bool((meta or {}).get("stream_restart"))})
             status_txt = f"HTTP {status}" if status else "network"
             if attempt_no > 0:
                 label = f"retry {attempt_no}/{retry_budget}"
@@ -75464,6 +75832,7 @@ body{padding:18px}
                         + (f": {reason}" if reason else "")
                     ),
                     "llm_http_retry": True,
+                    "stream_restart": bool((meta or {}).get("stream_restart")),
                     "provider": provider,
                     "status": status,
                     "delay": delay,
@@ -75481,6 +75850,9 @@ body{padding:18px}
             and bool(tools) and all(isinstance(t,dict) and isinstance(t.get("function"),dict)
             and t["function"].get("name") in {"submit_plan_proposal","read_plan_observation"} for t in tools)
             and any(t["function"]["name"]=="submit_plan_proposal" for t in tools))
+        # All UI callbacks belong to this generation. Other clients receive
+        # their buffered deltas only after a complete provider response.
+        _emit_http_retry.reset_stream = _reset_retry_preview
         _emit_http_retry.recover_action = bool(retry_budget and tools and not media_inputs
             and not answer_turn and not tool_choice and (planning_retry or (primary_turn
             and label_low in {"agent turn","developer turn"} and runtime_context is not None)))
@@ -75559,7 +75931,7 @@ body{padding:18px}
                         "context_label": trim(str(context_label or "agent"), 120),
                     },
                 )
-                if visible_response_stream:
+                if visible_response_stream and generation == getattr(self, "run_generation", None):
                     self._clear_live_response()
                     self._begin_live_response(
                         context_label=context_label,
@@ -75598,7 +75970,7 @@ body{padding:18px}
                     ),
                     progress_label=f"{context_label} model call",
                 )
-                if visible_response_stream:
+                if visible_response_stream and generation == getattr(self, "run_generation", None):
                     self._clear_live_response()
                 self._record_model_usage(
                     response,
@@ -75607,9 +75979,14 @@ body{padding:18px}
                 )
                 return accepted_response(response)
             except OllamaError as exc:
-                if visible_response_stream:
+                if visible_response_stream and generation == getattr(self, "run_generation", None):
                     self._clear_live_response()
                 last_exc = exc
+                if (getattr(exc, "retry_pending_input", False) and not stopped() and _retry_pending_input()):
+                    return {"_answer_deferred": True, "content": "", "tool_calls": []}
+                if (getattr(exc, "transport_terminal", False) or getattr(exc, "transport_exhausted", False)
+                        or getattr(exc, "deadline_exhausted", False) or exc.status == 499):
+                    raise
                 if stopped() or "interrupted by user" in str(exc).lower():
                     raise
                 if exc.account_refusal or exc.status in (401, 402, 403):
@@ -75786,7 +76163,7 @@ body{padding:18px}
                             ),
                             progress_label=f"{context_label} model call (no-media fallback)",
                         )
-                        if visible_response_stream:
+                        if visible_response_stream and generation == getattr(self, "run_generation", None):
                             self._clear_live_response()
                         self._record_model_usage(
                             response,
@@ -75795,7 +76172,7 @@ body{padding:18px}
                         )
                         return accepted_response(response, attach=False)
                     except OllamaError as fallback_error:
-                        if visible_response_stream:
+                        if visible_response_stream and generation == getattr(self, "run_generation", None):
                             self._clear_live_response()
                         if fallback_error.account_refusal or fallback_error.status in (401, 402, 403):
                             raise
@@ -75831,6 +76208,8 @@ body{padding:18px}
                     },
                 )
                 time.sleep(min(1.4, 0.35 * attempt))
+            finally:
+                _show_retry_status()
         raise last_exc if last_exc is not None else OllamaError("chat failed")
 
     def _is_allowed_absolute_write_path(self, raw_path: str) -> bool:
@@ -126449,7 +126828,11 @@ body{padding:18px}
         execution = self._execution_view()
         if phase != "completed" and execution["stage"] == "paused" and not running:
             phase = "stopped"
+        retry = getattr(self, "_model_retry_status", None)
+        active = (retry and retry[1] == getattr(self, "run_generation", 0) and running
+                  and not getattr(self, "cancel_requested", False) and phase != "completed")
         return {"state": phase, "reason": reason, "audit": dict(audit), "loop": execution,
+                **({"model_retry": dict(retry[2])} if active else {}),
                 "action_id": self._waiting_action_id(), "unapplied": missed, "revision": int(state.get("revision", 0)),
                 "pending_count": len(state.get("pending_paths") or []), "failed_count": len(failures),
                 "later_check": bool(reason == "validation-failed" and self._failed_later_validation(state)),
@@ -133825,6 +134208,12 @@ body{padding:18px}
             elif exc.account_refusal:
                 self._pause_execution(exc.account_refusal)
                 goal_run_error = None
+            elif (getattr(exc, "transport_exhausted", False)
+                    or (getattr(exc, "deadline_exhausted", False)
+                        and isinstance(exc.__cause__, OllamaError)
+                        and self.ollama._is_retryable_connection_error(exc.__cause__))):
+                self._pause_execution("model-connection")
+                goal_run_error = None
             else:
                 self._emit("error", {"summary": f"agent error: {exc}", "trace": traceback.format_exc()})
         except Exception as exc:
@@ -139658,6 +140047,28 @@ function renderDeliveryState(host,state,session,language='en',ack=null){
   const loopStatus=paused?loop.reason:(busy&&progressVisible?loop.stage:'');
   const marker=['','redirect','recover','stalled','idle','limit','quota','goal-time','goal-tokens'].indexOf(loopStatus);
   if(marker>0){labels.push(lc[marker]);if(paused)stage='waiting'}
+  const reconnect=d.model_retry;
+  const retryVisible=!!(busy&&sid&&!pending&&!waiting&&!paused&&d.state!=='completed'&&reconnect&&sameRun(reconnect));
+  if(retryVisible){
+    const words={
+      en:['Reconnecting to model','Retrying model request','Waiting for model service'],
+      'zh-CN':['模型连接中断，正在自动重试','正在自动重试模型请求','等待模型服务恢复'],
+      'zh-TW':['模型連線中斷，正在自動重試','正在自動重試模型請求','等待模型服務恢復'],
+      ja:['モデルに再接続中','モデルへの要求を再試行中','モデルの応答待ち']
+    };
+    const n=Number(reconnect.attempt)||0, cap=Number(reconnect.limit)||0;
+    const text=(words[language]||words.en)[!n?2:reconnect.status?1:0];
+    labels.push(text+(n>0?' '+n+'/'+cap:''));
+    if(stage==='working')stage='checking';
+  }
+  if(host.dataset.retry!==(retryVisible?'active':''))host.dataset.retry=retryVisible?'active':'';
+  if(paused&&loopStatus==='model-connection'){
+    const notice={en:'Model connection unavailable. Progress saved. Continue when connected.',
+      'zh-CN':'模型连接未恢复。已保存进度，网络恢复后可继续。',
+      'zh-TW':'模型連線未恢復。已儲存進度，網路恢復後可繼續。',
+      ja:'モデルへの接続が回復していません。進捗は保存済みです。接続後に続行できます。'};
+    labels.push(notice[language]||notice.en);stage='waiting';
+  }
   if(paused&&loopStatus==='provider-billing'){labels.push(lc[11]);stage='waiting'}
   if(paused&&['plan-preparation','plan-synthesis'].includes(loopStatus)){
     const msg=loopStatus==='plan-preparation'
@@ -139696,7 +140107,7 @@ function renderDeliveryState(host,state,session,language='en',ack=null){
       ja:'回答の件数に不足または矛盾があります。続行して回答を修正できます。'};
     labels.push(repair[language]||repair.en);stage='waiting';
   }
-  const resume=paused&&['limit','stalled','idle','quota','provider-billing','answer-format','answer-source','review-timeout','review-output','plan-preparation','plan-synthesis'].includes(loop.reason)&&typeof resumeExecutionFromStatus==='function';
+  const resume=paused&&['limit','stalled','idle','quota','model-connection','provider-billing','answer-format','answer-source','review-timeout','review-output','plan-preparation','plan-synthesis'].includes(loop.reason)&&typeof resumeExecutionFromStatus==='function';
   const actionId=d.action_id||'';
   const label=labels.join(' · '),key=stage+'|'+label+'|'+resume+'|'+actionId;
   if(host.dataset.loop!==(loopStatus||''))host.dataset.loop=loopStatus||'';
@@ -142368,6 +142779,10 @@ function _deltaApplyRuntimeEvent(evt,replay=false){
     const seq=Number(evt?.seq||0);
     if(Number.isFinite(seq)&&seq>0)S.lastEventSeq=Math.max(Number(S.lastEventSeq||0),seq);
     S.lastDeltaTs=Date.now();
+    return{handled:true,needsSnapshot:false};
+  }
+  if(typ==='model_retry'){
+    renderMainDelivery();
     return{handled:true,needsSnapshot:false};
   }
   if(typ==='task.todos'){
