@@ -75874,9 +75874,14 @@ body{padding:18px}
         """The active owner will consume the inbox, once, at its own next boundary.
 
         Never transfer, drain or acknowledge the queue from a model client.
-        Only the two owner loops supporting answer deferral can yield here.
+        The plan researcher may also yield during the owner's read-only
+        preparation phase. Synthesis, workers and reviewers never drain it.
         """
-        if (lane!="agent turn" and not (lane=="developer turn" and getattr(self,"_sync_lead_active",False))):
+        researching=(isinstance(lane,str) and lane.startswith("plan-mode explorer round ")
+                     and re.fullmatch(r"plan-mode explorer round [0-9]+",lane)
+                     and getattr(self,"active_agent_role","")=="explorer"
+                     and ((getattr(self,"blackboard",None) or {}).get("plan") or {}).get("phase")=="research")
+        if (not researching and lane!="agent turn" and not (lane=="developer turn" and getattr(self,"_sync_lead_active",False))):
             return False
         if (not getattr(self,"running",False) or not getattr(self,"pending_user_inputs",None)
                 or getattr(self,"cancel_requested",False) or getattr(self,"_persistence_closed",False)):
@@ -79043,8 +79048,14 @@ body{padding:18px}
         groups = []
         form = None
         begin = row = weight = pos = 0
+        # A few fixed categorical columns can coexist with numeric data.
+        # Require evidence of real variation. High-cardinality text, free
+        # text or a changing shape stays inline. No label text is cached.
+        labels=set()
+        keys=set()
         def close(line):
-            if form and line-row >= 96 and pos-begin >= 3072:
+            if (form and line-row >= 96 and pos-begin >= 3072
+                    and (not form[2] or (len(labels)<=16 and len(keys)>=16))):
                 groups.append((begin, pos, row, line-row, form[0], form[1], weight))
         for i,raw in enumerate(text.splitlines(keepends=True),1):
             line=raw.rstrip("\r\n")
@@ -79053,15 +79064,24 @@ body{padding:18px}
                 for sep in ("\t",",",";","|"):
                     if sep not in line:
                         continue
-                    fields=line.split(sep,48)
-                    if (2<=len(fields)<=48 and all(scalar.fullmatch(c.strip(" ")) for c in fields)
-                            and "://" not in line):
-                        shape=(sep,len(fields))
+                    fields=[c.strip(" ") for c in line.split(sep,48)]
+                    if 2<=len(fields)<=48 and "://" not in line:
+                        names=tuple(j for j,c in enumerate(fields) if not scalar.fullmatch(c))
+                        if not names or (len(names)<=min(4,len(fields)-2) and
+                                all(len(fields[j])<=16 and fields[j].isalpha() for j in names)):
+                            shape=(sep,len(fields),names)
                     break
             if form!=shape:
                 close(i)
+                labels.clear()
+                keys.clear()
                 form,begin,row,weight=shape,pos,i,0
             if shape:
+                if form[2]:
+                    if len(labels)<=16:
+                        labels.update((j,fields[j]) for j in form[2])
+                    if len(keys)<16:
+                        keys.add(tuple(c for j,c in enumerate(fields) if j not in form[2]))
                 weight+=len(pieces.findall(line))+1
             pos+=len(raw)
         close(i+1)
@@ -79212,8 +79232,23 @@ body{padding:18px}
                    f"{locator}. {lookup}Preview only, not exhaustive. "
                    "Read all relevant pages before aggregate or absence claims. Original row numbers follow.]")
             sample=[label]
+            represented=set()
+            categorical=()
             for i,line in enumerate(text[start:end].splitlines()):
                 edge=i in (0,count-1)
+                if not i:
+                    categorical=tuple(j for j,value in enumerate(line.split(sep)) if value.strip(" ").isalpha())
+                if categorical:
+                    # Show at least one intact row for each distinct label,
+                    # including singletons. Never displace a literal hit.
+                    cells=line.split(sep)
+                    if len(cells)!=cols:
+                        return text
+                    old=len(represented)
+                    represented.update((j,cells[j].strip(" ")) for j in categorical)
+                    if len(represented)>16:
+                        return text
+                    edge=edge or len(represented)!=old
                 if not edge and (shown>=16 or not terms or
                         not any(v.strip().casefold() in terms for v in line.split(sep))):
                     continue
@@ -98295,8 +98330,19 @@ body{padding:18px}
                 kwargs["temperature"] = self._review_retry_temperature(self.ollama, clipped)
             if not self._review_still_current(epoch):
                 raise InterruptedError("review superseded")
+            client = self.ollama
+            if (attempt and clipped and evidence_verdict and kwargs.get("label")=="todo_audit"
+                    and not kwargs.get("tools") and isinstance(client,OllamaClient)):
+                # On the existing second attempt use the same JSON contract
+                # as the frozen evidence reviewer. Never switch format while
+                # a reader may need a tool. The output format is part of the
+                # review key and is never changed on the owner's client.
+                isolated=copy.copy(client)
+                if isolated is not client:
+                    isolated.structured_json_output=True
+                    client=isolated
             response = self._review_model_call(
-                self.ollama, messages, evidence_verdict=evidence_verdict, **kwargs)
+                client, messages, evidence_verdict=evidence_verdict, **kwargs)
             if (OllamaClient._incomplete_generation(response, kwargs["max_tokens"])
                     or (not str(response.get("content") or response.get("text") or "").strip() and response.get("thinking"))):
                 if evidence_verdict:
@@ -110460,9 +110506,29 @@ body{padding:18px}
                 tuple((str(x.get("id","")),str(x.get("content",""))) for x in
                       (getattr(self,"_goal_amendments",None) or ()) if isinstance(x,dict)))
 
+    @staticmethod
+    def _control_list_value(value):
+        """Read only complete arrays in declarative control fields.
+
+        A transport can quote the entire argument and also one subfield.
+        Leave plain text and malformed entries for each field's validator.
+        Never unwrap row strings, edit requests or executable tool calls.
+        """
+        original=value
+        for _ in range(2):
+            if (not isinstance(value,str) or len(value)>256000
+                    or not value.lstrip().startswith(("[",'"'))):
+                break
+            try:
+                value=json.loads(value)
+            except (ValueError,RecursionError):
+                return original
+        return value if isinstance(value,list) else original
+
     def _remember_sync_outcomes(self,phrases,goal,board):
         """Store a count, not model-authored work. The owner must inspect the actual request."""
         self.__dict__.pop("_sync_independent_scope",None)
+        phrases=self._control_list_value(phrases)
         if (not isinstance(phrases,list) or not 2<=len(phrases)<=SyncTaskGroup.MAX_TASKS
                 or not all(isinstance(x,str) and 2<=len(x.strip())<=160 and len(x.splitlines())==1 for x in phrases)
                 or not self._sync_split_available() or getattr(self,"pending_user_inputs",None)):
@@ -120157,15 +120223,17 @@ body{padding:18px}
                 "and read selected workflows completely. Continue read-only discovery or ask_user for material gaps. "
                 "When ready, resubmit the same intended new rows (omit invented ids). "
                 + SINGLE_NO_PLAN_TODO_PREPARATION_INSTRUCTION)
-        goal_summary = str(preparation.get("goal", "") or "").strip()
-        state_summary = str(preparation.get("state", "") or "").strip()
-        skills = preparation.get("skills")
+        goal_summary = preparation.get("goal")
+        goal_summary = goal_summary.strip() if isinstance(goal_summary,str) else ""
+        state_summary = preparation.get("state")
+        state_summary = state_summary.strip() if isinstance(state_summary,str) else ""
+        skills = self._control_list_value(preparation.get("skills"))
         if isinstance(skills, list) and all(isinstance(name, str) and name.strip() for name in skills):
             skill_decision = ", ".join(name.strip() for name in skills) if skills else "No applicable skills selected."
         else:
             skill_decision = skills.strip() if isinstance(skills, str) else ""
         ready = self._optional_bool_value(preparation.get("ready"))
-        missing = preparation.get("missing", None if for_plan else [])
+        missing = self._control_list_value(preparation.get("missing", None if for_plan else []))
         basis = str(preparation.get("basis", "") or "").strip()
         if not basis:
             # Provenance is observable without filling in the model's account
@@ -120191,7 +120259,8 @@ body{padding:18px}
             invalid.append("basis must be user_context, observed_context, or continuation")
         if invalid:
             guidance = (
-                " Resolve the missing context before reassessing."
+                " Keep valid evidence. Correct only the named fields in one assess_task_preparation call. "
+                "Use an empty array only if no prerequisite is missing. Omit basis if unsure."
                 if for_plan else
                 " Keep the proposed items if they still fit. Do not repeat an unchanged request; use a focused read if the missing assessment needs evidence."
             )
@@ -130535,6 +130604,11 @@ body{padding:18px}
             step = self._plan_mode_explorer_turn(pinned_selection, round_idx=r,
                                                  close_preparation=closing or bool(stale_rounds), **check)
             status = str(step.get("status", "") or "")
+            if status=="user_input_pending" and self._goal_has_unapplied_user_input():
+                # No model decision or operation. The live inbox is committed
+                # once at the top of the loop, even on the final handoff.
+                r-=1
+                continue
             if step.get("question_returned"):
                 # One decision handoff even at the last research turn.
                 # A second untyped question is never routed back here.
@@ -131593,6 +131667,8 @@ body{padding:18px}
                     and not self._separate_plan_design(self._authoritative_user_goal_for_model()) else ""),
             retries=MODEL_OUTPUT_RETRY_TIMES,
         )
+        if response.get("_answer_deferred") and self._goal_has_unapplied_user_input():
+            return {"status": "user_input_pending","observation_ids":[]}
         if response.get("_generation_incomplete"):
             return {"status": "retry", "observation_ids": []}
         text = str(response.get("content") or "")
@@ -132940,6 +133016,24 @@ body{padding:18px}
 
 
 
+    @staticmethod
+    def _plan_binding_text(value):
+        """Admit a complete string or losslessly join ordered text clauses.
+
+        The plan store and both clients have the same per-field limit.
+        Never discard a late obligation by clipping, skipping or coercion.
+        A list is transport data only. It is never interpreted as actions.
+        """
+        if isinstance(value,list):
+            if (not value or len(value)>450
+                    or any(not isinstance(t,str) or not t.strip() for t in value)):
+                return None
+            value="\n".join(t.strip() for t in value)
+        if not isinstance(value,str):
+            return None
+        value=value.strip()
+        return value if len(value)<=900 and "\0" not in value else None
+
     def _normalize_plan_proposal_option(self, raw: dict, *, fallback_id: str) -> dict | None:
         if not isinstance(raw, dict):
             return None
@@ -132970,7 +133064,9 @@ body{padding:18px}
             text = normalize_embedded_newlines(item).strip()
             if not text:
                 return None
-            steps.append(trim(text, PLAN_STEP_FULL_CONTENT_MAX_CHARS))
+            if len(text)>PLAN_STEP_FULL_CONTENT_MAX_CHARS or "\0" in text:
+                return None
+            steps.append(text)
         root = str(getattr(self, "files_root", "") or "").rstrip("/")
         steps = [re.sub(r"(?m)^(\s*)N(?=\.\d|\.\s)", lambda m: m.group(1) + str(n),
                         text.replace(root + "/", "") if root else text)
@@ -132979,9 +133075,11 @@ body{padding:18px}
         cons = trim(str(raw.get("cons", "") or "").strip(), 400)
         risk = trim(str(raw.get("risk", "") or "").strip().lower(), 20)
         execution_brief = trim(str(raw.get("execution_brief", "") or "").strip(), 1200)
-        deliverables = trim(str(raw.get("deliverables", "") or "").strip(), 900)
-        quality_bar = trim(str(raw.get("quality_bar", "") or "").strip(), 900)
-        global_constraints = trim(str(raw.get("global_constraints", "") or "").strip(), 900)
+        deliverables = self._plan_binding_text(raw.get("deliverables",""))
+        quality_bar = self._plan_binding_text(raw.get("quality_bar",""))
+        global_constraints = self._plan_binding_text(raw.get("global_constraints",""))
+        if None in (deliverables,quality_bar,global_constraints):
+            return None
         if risk not in {"low", "medium", "high"}:
             risk = "medium"
         title = self._clean_plan_option_title(raw_title)
@@ -133017,8 +133115,10 @@ body{padding:18px}
         """
         fields = {"deliverables","quality_bar","global_constraints"}
         common = self._plan_json_field(common)
-        if (not isinstance(common,dict) or not set(common)<=fields
-                or not all(isinstance(x,str) and len(x.strip())<=900 for x in common.values())):
+        if not isinstance(common,dict) or not set(common)<=fields:
+            return None
+        common={key:self._plan_binding_text(val) for key,val in common.items()}
+        if any(v is None for v in common.values()):
             return None
         out=[]
         for entry in options[: max(1,PLAN_MODE_MAX_OPTIONS*2)]:
@@ -133027,8 +133127,8 @@ body{padding:18px}
                 return None
             expanded=dict(item)
             for key,shared in common.items():
-                local=item.get(key,"")
-                if not isinstance(local,str):
+                local=self._plan_binding_text(item.get(key,""))
+                if local is None:
                     return None
                 values=list(dict.fromkeys(t.strip() for t in (shared,local) if t.strip()))
                 text="\n".join(values)
@@ -133483,17 +133583,41 @@ body{padding:18px}
         if not dialogue_scope and self._read_only_lookup():
             problem += (" All steps must be feasible with observation-only access. Specify evidence, "
                         "reasoning and acceptance without requiring shell recipes, writes or scripts.")
+        repair_tools=synthesis_tools
+        repair_system=synthesis_system
+        if (not current and not first_attempt.get("incomplete")
+                and self._unusable_nested_plan(response)):
+            # Same trusted user prompt, source windows, scopes, observations
+            # and approval. Change only the transport on the existing repair.
+            # Never quote or execute the invalid fields.
+            repair_tools=self._flat_plan_tools(width)
+            repair_system+=" The flat tool replaces all earlier formatting instructions, including common and options."
+            prompt=("The previous nested format was unusable. Submit one flat submit_plan_proposal call. "
+                    "No nested records or options wrapper. Use one plain string for each stage in steps. "
+                    "Each string names the result, action, dependencies and a concrete acceptance check. "
+                    "Format as 1. Outcome\\n1.1 Work\\n1.2 Acceptance, numbering each stage in order. "
+                    "Keep every deliverable, basis, tradeoff, required path, restriction and test in EACH route. "
+                    +self._plan_route_instruction(width)
+                    +"Put the recommendation in title, summary and steps. "
+                    +("For B add alternative_title, alternative_summary and alternative_steps. " if width[1]>1 else "")
+                    +("For C add third_title, third_summary and third_steps. " if width[1]>2 else "")
+                    +("For independent work list one dispatch_subtasks batch and the integration in the same stage. "
+                      if not dialogue_scope and self._sync_split_available() else "")
+                    +"Keep the full scope. Do not solve the task or repeat shared background.")
+            self._emit("status", {"summary":"plan-mode: rebuilding the proposal from the same evidence using a simpler format",
+                                  "plan_repair":"structure"})
+        else:
+            prompt=(problem + "\nSubmit one submit_plan_proposal call with JSON arguments. "
+                    "Escape line breaks in strings. Each option needs id, title, summary and a "
+                    "steps array preserving meaningful stages and concrete acceptance criteria.")
+        if changed():
+            return {}
         try:
             repaired = self._synthesize_with_observations(
-                synthesis_ctx + [{
-                    "role": "user",
-                    "content": problem + "\nSubmit one submit_plan_proposal call with JSON arguments. "
-                               "Escape line breaks in strings. Each option needs id, title, summary and a "
-                               "steps array preserving meaningful stages and concrete acceptance criteria.",
-                    "ts": now_ts(),
-                }], sources, clipped, coverage=coverage,
-                tools=synthesis_tools,
-                system=synthesis_system,
+                synthesis_ctx + [{"role":"user","content":prompt,"ts":now_ts()}],
+                sources, clipped, coverage=coverage,
+                tools=repair_tools,
+                system=repair_system,
                 max_tokens=self.max_output_tokens,
                 think=False,
                 stream_thinking=False,
@@ -133579,6 +133703,39 @@ body{padding:18px}
             return "No option contained a usable steps array. Include actual work and a check."
         return "The required submit_plan_proposal call was absent."
 
+    def _unusable_nested_plan(self,response):
+        """A complete nested submission with no syntactically usable option.
+
+        Do not retry source or policy violations as formatting issues. A
+        partial generation or a missing native call follows its own path.
+        """
+        if not isinstance(response,dict) or response.get("_proposal_cut_short"):
+            return False
+        calls=response.get("tool_calls")
+        if not isinstance(calls,list) or len(calls)!=1:
+            return False
+        tc=calls[0]
+        if not isinstance(tc,dict) or tc.get("args_error"):
+            return False
+        fn=tc.get("function")
+        if not isinstance(fn,dict) or fn.get("name")!="submit_plan_proposal":
+            return False
+        parsed=self._plan_json_field(fn.get("arguments"))
+        if not isinstance(parsed,dict):
+            return False
+        options=self._plan_json_field(parsed.get("options"))
+        return (isinstance(options,(list,dict)) and bool(options)
+                and not self._normalize_plan_proposal_payload(parsed).get("options"))
+
+    @staticmethod
+    def _flat_plan_tools(width):
+        fields = {prefix+key: {"type": "array", "items": {"type": "string"}} if key=="steps" else {"type": "string"}
+                  for prefix in ("", "alternative_", "third_")[:width[1]] for key in ("title", "summary", "steps")}
+        fields["single_route_reason"] = {"type":"string"}
+        specs = [tool_def("submit_plan_proposal", "Submit executable routes using flat fields.",
+                          fields, ["title", "summary", "steps"])]
+        return specs
+
     def _synthesis_minimal_fallback(self, pinned_selection: str) -> dict:
         """Make a single flat call for providers that cannot encode nested options."""
         goal = self._authoritative_user_goal_for_model() or str(
@@ -133608,11 +133765,7 @@ body{padding:18px}
             "Do not predict results or add extra files. The host manages approval, Todos and chat. "
             + model_language_instruction(self.ui_language)
         )
-        fields = {prefix+key: {"type": "array", "items": {"type": "string"}} if key=="steps" else {"type": "string"}
-                  for prefix in ("", "alternative_", "third_")[:width[1]] for key in ("title", "summary", "steps")}
-        fields["single_route_reason"] = {"type":"string"}
-        specs = [tool_def("submit_plan_proposal", "Submit executable routes using flat fields.",
-                          fields, ["title", "summary", "steps"])]
+        specs = self._flat_plan_tools(width)
         try:
             response = self._synthesize_with_observations(
                 [self._planning_request_row(prompt)], sources, clipped, tools=specs,
